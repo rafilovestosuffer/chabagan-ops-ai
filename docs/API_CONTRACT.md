@@ -45,6 +45,7 @@ type AIResult = components["schemas"]["AIResult"];
 | GET | `/health` | – | `{"ok": true}` | BE | |
 | GET | `/examples` | – | `Example[]` | BE | |
 | POST | `/analyze` | `{ "input": string }` | `AIResult` | AI | |
+| GET | `/observability` | – | `Observability` (`backend/app/schemas.py`) | BE | built (14B dashboard) |
 
 ### Example: `POST /analyze`
 Request
@@ -55,3 +56,10 @@ Response
 ```json
 { "summary": "...", "items": ["..."], "confidence": 0.82, "sources": ["..."], "model": "gemini-...", "cached": false }
 ```
+
+### `GET /observability` (statement 14B live dashboard)
+Schema: `Observability` in `backend/app/schemas.py` (generated into `frontend/lib/api-types.ts`). Computed on read, nothing stored:
+- `window`: the latest replayed observation window (newest incident), or `null` before any scenario has run.
+- `services[]`: per service of the scenario context. `state` = `measured` (has edge request observations: request rate of first attempts, user-visible error rate, every ladder tier with long/short burn, budget remaining, requests removed per exclusion rule), `measurement_point` (gateway-edge), `downstream` (on the edge path but no requests of its own), `internal_only` (off the edge path), `no_window`. Non-measured rows carry `null` numbers and a `note`, never zeros.
+- `platform`: state store, `worker`/`queue` as `{built: false, reason}` until 14A exists, action counts from history events, and the API's own request rate and per-route p50/p95 latency measured by middleware (`app/adapters/selfmetrics.py`, per instance, in memory).
+- `alerts[]`: `page-burn`, `worker-stall` (`not_built`), `self-heal-revert`, each with condition, window, recovery, state and last fired/cleared times replayed from stored events.

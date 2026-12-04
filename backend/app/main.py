@@ -4,6 +4,7 @@ Boots without any API key; the database is created on start-up. Errors use one b
 from __future__ import annotations
 
 import os
+import time
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -11,9 +12,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app import config as config_mod
-from app.adapters import fixtures, store
-from app.application import service
+from app.adapters import fixtures, selfmetrics, store
+from app.application import observability, service
 from app.application.service import ApiError
+from app.schemas import Observability
 
 def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env")) -> None:
     """Read backend/.env (git-ignored) into the environment without overriding variables already set.
@@ -32,6 +34,23 @@ load_dotenv()
 app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0")
 INSTANCE = os.environ.get("INSTANCE_NAME", "api")
 store.init()
+
+
+@app.middleware("http")
+async def measure(request: Request, call_next):
+    """14B: record the server-side wall time of every /api request (route template, status, concurrency at start)."""
+    if not request.url.path.startswith("/api"):
+        return await call_next(request)
+    concurrency = selfmetrics.enter()
+    start = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        route = request.scope.get("route")
+        selfmetrics.leave(getattr(route, "path", request.url.path), request.method, status_code, (time.perf_counter() - start) * 1000, concurrency)
 
 
 @app.exception_handler(ApiError)
@@ -178,6 +197,12 @@ def verification(incident_id: str, body: Actor) -> dict:
 @app.post("/api/incidents/{incident_id}/closure")
 def closure(incident_id: str, body: ClosureRequest) -> dict:
     return service.close(incident_id, body.actor, body.role, body.note)
+
+
+@app.get("/api/observability", response_model=Observability)
+def observability_view() -> dict:
+    """14B live dashboard: per-service indicator of the latest observation window, platform health and the three alerts."""
+    return observability.build(INSTANCE)
 
 
 @app.get("/api/history/{entity_id}")

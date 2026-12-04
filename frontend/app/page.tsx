@@ -2,6 +2,7 @@
 // The incident console: header controls (role, autonomy, kill switch, reasoning adapter), Scenario Lab on the left,
 // and the selected incident's four answers and stage cards. Polls every 2 s, so either API instance can serve it.
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,6 +95,10 @@ export default function Home() {
           <h1 className="text-lg font-semibold">CHA-BAGAN OPS AI</h1>
           <div className="text-muted-foreground text-xs">Incident commander for Kolapata Pay: the AI investigates, a human decides</div>
         </div>
+        <nav className="flex items-center gap-1 text-sm">
+          <span className="bg-secondary rounded-md px-2.5 py-1 font-medium" aria-current="page">Incidents</span>
+          <Link href="/observability" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Observability</Link>
+        </nav>
         <div className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5">
           <Control label="Acting as">
             <select className="bg-transparent text-sm" value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>

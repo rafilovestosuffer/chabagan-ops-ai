@@ -118,3 +118,9 @@ platform = ["confirm_attribution", "correct_attribution", "approve", "reject", "
 service_owner = ["confirm_attribution", "correct_attribution"]
 manager = ["close"]
 auto-agent = ["execute"]
+
+[observability]
+# 14B alerts. platform_service is the name the platform's own log lines carry in the telemetry (alert 3).
+platform_service = "cha-bagan-ops"
+worker_stall_seconds = 30
+queue_age_threshold_seconds = 60

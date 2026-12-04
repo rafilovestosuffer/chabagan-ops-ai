@@ -79,3 +79,9 @@ Format: date + time (Asia/Dhaka) — decision · why · rejected alternatives ·
 - **Why:** the organizers said every commit must come after 15:00; the old repo `cha-bagan-ops-ai` has commits from before 15:00.
 - **Rejected:** rewriting history in the old repo (force-push is blocked and the old timestamps would remain in the fork network).
 - **Status:** locked. Old repo is not submitted; locally its history is branch `old-main`, remote `old-origin`.
+
+## 2026-12-04 18:40 — 14B observability dashboard reads the latest observation window
+- Decision: GET /api/observability computes every number on read from stored incidents and events. Service rows and alerts use the newest replayed window (the newest incident); alerts 1 and 3 fire and clear by replaying the stored detection and recovery events in time order. Worker and queue panels and alert 2 say "Not built yet" because no separate worker or queue exists (14A).
+- Why: the platform replays 5-minute fixture windows, so "now" is the latest window; computing on read keeps the dashboard equal to the incident console and makes an objective change recompute it. Platform latency is measured in-process (ASGI middleware, per instance, in memory) and labelled with route, percentile, window, concurrency and method.
+- Rejected: Grafana/Prometheus (out of scope, not demo-safe); showing zeros for the worker/queue (would be a made-up value).
+- Evidence: `backend/tests/test_observability.py` (matches the incident view, follows the objective, alerts fire and clear). Status: provisional.
