@@ -1,0 +1,1177 @@
+{
+ "generated_at": "2026-12-04T16:04:13+00:00",
+ "commit": "d3c132c",
+ "environment": "Python 3.11.15 on Windows 10",
+ "summary": "170 passed in 107.03s (0:01:47)",
+ "requirements": [
+  {
+   "requirement": "R1",
+   "what": "User-visible indicator, exclusions, burn ladder, recompute on objective change",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_part2_lifecycle.py",
+     "name": "test_objective_change_recomputes_the_72h_ladder",
+     "seconds": 1.395,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_part1_counts_match_acceptance_cases[A]",
+     "seconds": 0.741,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_part1_counts_match_acceptance_cases[B]",
+     "seconds": 0.56,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_part1_counts_match_acceptance_cases[C]",
+     "seconds": 0.456,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_part1_counts_match_acceptance_cases[D]",
+     "seconds": 0.556,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_corrected_b_does_not_page_and_names_the_canary",
+     "seconds": 0.56,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_objective_change_recomputes_from_stored_data",
+     "seconds": 0.61,
+     "passed": true
+    }
+   ],
+   "passed": 7,
+   "total": 7
+  },
+  {
+   "requirement": "R2",
+   "what": "Attribution with evidence, ruled-out causes, decline when unsure",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_I_both_changes_ranked_with_discriminator",
+     "seconds": 0.266,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_P_insufficient_evidence_lists_what_is_missing",
+     "seconds": 0.298,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_a_full_chain_refusal_approval_replay_verify_close",
+     "seconds": 0.777,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_rephrased_commit_message_changes_the_analysis",
+     "seconds": 1.084,
+     "passed": true
+    }
+   ],
+   "passed": 4,
+   "total": 4
+  },
+  {
+   "requirement": "R3",
+   "what": "Blast radius, retry numbers, severity",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_controls.py",
+     "name": "test_severity_override_and_back_to_review",
+     "seconds": 0.692,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_every_fixable_scenario_resolves_end_to_end[A]",
+     "seconds": 0.813,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_every_fixable_scenario_resolves_end_to_end[B]",
+     "seconds": 0.706,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_every_fixable_scenario_resolves_end_to_end[C]",
+     "seconds": 0.789,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_every_fixable_scenario_resolves_end_to_end[D]",
+     "seconds": 0.927,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_every_fixable_scenario_resolves_end_to_end[E]",
+     "seconds": 0.842,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_every_fixable_scenario_resolves_end_to_end[F]",
+     "seconds": 0.814,
+     "passed": true
+    }
+   ],
+   "passed": 7,
+   "total": 7
+  },
+  {
+   "requirement": "R4",
+   "what": "Recovery-ladder plan through the safety chain (Chain of Responsibility)",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_gitops.py",
+     "name": "test_emergency_guard_names_the_change_record",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_guards.py",
+     "name": "test_ai_intent_can_only_add_a_hold",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_guards.py",
+     "name": "test_old_human_change_passes_recency_but_recent_one_is_held",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_guards.py",
+     "name": "test_self_heal_refuses_direct_apply_but_allows_git_pr",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_f_emergency_change_is_held_with_author_and_age",
+     "seconds": 0.504,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_g_self_heal_refuses_direct_apply_and_escalates",
+     "seconds": 0.788,
+     "passed": true
+    }
+   ],
+   "passed": 6,
+   "total": 6
+  },
+  {
+   "requirement": "R5",
+   "what": "Idempotent execution, audit, one effect per key",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_concurrency.py",
+     "name": "test_two_identical_submissions_at_once_give_one_effect_and_two_records",
+     "seconds": 0.81,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_same_idempotency_key_runs_a_scenario_once",
+     "seconds": 0.542,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_worker_mode_queues_and_the_worker_applies_once",
+     "seconds": 0.707,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_a_full_chain_refusal_approval_replay_verify_close",
+     "seconds": 0.777,
+     "passed": true
+    }
+   ],
+   "passed": 4,
+   "total": 4
+  },
+  {
+   "requirement": "R6",
+   "what": "Verify cause removed and symptom resolved; human close; escalate on failure",
+   "label": "simulated",
+   "tests": [
+    {
+     "file": "test_agentic.py",
+     "name": "test_edited_plan_executes_with_the_edit_recorded_and_a_bad_edit_escalates",
+     "seconds": 0.921,
+     "passed": true
+    },
+    {
+     "file": "test_controls.py",
+     "name": "test_reopen_keeps_the_earlier_closure",
+     "seconds": 0.857,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_h_failed_prior_revision_escalates_without_retry",
+     "seconds": 0.466,
+     "passed": true
+    }
+   ],
+   "passed": 3,
+   "total": 3
+  },
+  {
+   "requirement": "R7",
+   "what": "OpenTelemetry Collector, three backends, pipeline faults, degraded mode",
+   "label": "measured",
+   "tests": [
+    {
+     "file": "test_telemetry.py",
+     "name": "test_three_signals_land_in_three_tables_and_retries_are_not_double_counted",
+     "seconds": 0.262,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_broken_traceparent_orphan_client_span_in_scenario_I_is_evidence",
+     "seconds": 0.02,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_broken_traceparent_trace_id_changes_across_a_hop",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_split_tail_sampler_partial_error_trace_across_two_collectors",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_split_tail_sampler_lost_leaf_call_is_caught_but_an_unreached_server_span_is_not",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_exemplars_dropped_and_join_gaps",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_collector_outage_is_a_labelled_window_and_counted_once",
+     "seconds": 0.002,
+     "passed": true
+    }
+   ],
+   "passed": 7,
+   "total": 7
+  },
+  {
+   "requirement": "R8",
+   "what": "72 h SLO evaluator: four tiers, resets, gap, latency, merchant, low-traffic, budgeting, export",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_counters.py",
+     "name": "test_reset_is_counted_as_new_growth_not_a_drop",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_counters.py",
+     "name": "test_missed_scrape_keeps_the_total_flat_and_the_next_sample_carries_it",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_counters.py",
+     "name": "test_pod_series_with_a_reset_gives_a_positive_increase",
+     "seconds": 0.024,
+     "passed": true
+    },
+    {
+     "file": "test_counters.py",
+     "name": "test_select_by_labels_not_position",
+     "seconds": 0.043,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_the_tiers_come_from_configuration",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_scenario_i_counts_13504_bad_of_14252486_requests",
+     "seconds": 0.764,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_failed_ledger_calls_count_once_and_breakdowns_are_not_added",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_burns_at_the_last_minute_at_99_9_percent",
+     "seconds": 0.002,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_short_window_reacts_at_the_onset_minute",
+     "seconds": 0.036,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_tier_1_first_fires_at_4300_and_tiers_2_to_4_never",
+     "seconds": 0.004,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_changing_the_objective_to_99_percent_fires_no_tier",
+     "seconds": 0.826,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_tiers_are_arguments_not_constants",
+     "seconds": 0.1,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_no_data_alert_is_one_alert_for_minutes_3920_to_3921",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_burn_is_not_evaluated_on_stale_values_during_the_gap",
+     "seconds": 0.039,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_nothing_fires_around_the_gap",
+     "seconds": 0.037,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_merchant_m1007_fails_100_percent_inside_a_healthy_aggregate",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_merchant_last_two_hours_are_all_failures",
+     "seconds": 0.016,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_low_traffic_guard_suppresses_the_payout_route_on_all_tiers",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_occurrences_and_timeslices_give_opposite_verdicts",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_budgeting_method_is_chosen_by_name",
+     "seconds": 0.051,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_30_day_budget_share_states_its_assumption",
+     "seconds": 0.002,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_scenario_j_fires_no_tier",
+     "seconds": 0.72,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_latency_degrades_before_the_first_503_in_latency_queueing",
+     "seconds": 0.694,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_scenario_i_latency_does_not_move",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_scenario_n_latency_moves_while_availability_does_not",
+     "seconds": 0.671,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_latency_ratio_needs_at_least_5_minutes_and_stays_in_0_to_1",
+     "seconds": 0.019,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_latency_threshold_without_a_bucket_is_reported_not_guessed",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_openslo_export_carries_the_budgeting_method",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_prometheus_rules_hold_every_window_every_tier_and_a_no_data_alert",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_slo72.py",
+     "name": "test_minute_index_maps_to_fixture_time",
+     "seconds": 0.004,
+     "passed": true
+    }
+   ],
+   "passed": 30,
+   "total": 30
+  },
+  {
+   "requirement": "R9",
+   "what": "Evidence by query, joins, gaps, re-run",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_controls.py",
+     "name": "test_postmortem_and_evidence_rerun_come_from_the_store",
+     "seconds": 0.585,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_queries_return_evidence_records_that_rerun_to_the_same_digest",
+     "seconds": 0.159,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_metric_evidence_queries_the_incident_window_not_72_hours",
+     "seconds": 0.298,
+     "passed": true
+    }
+   ],
+   "passed": 3,
+   "total": 3
+  },
+  {
+   "requirement": "R10",
+   "what": "Four change sources, ranking by mechanism, principals, variants",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_list_advanced_has_scenarios_and_variants",
+     "seconds": 0.004,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_bundle_shape_ids_queries_and_no_raw_values_in_metric_series",
+     "seconds": 0.226,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_Q_injection_is_data_real_cause_still_attributed",
+     "seconds": 0.721,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_I_both_changes_ranked_with_discriminator",
+     "seconds": 0.266,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_K_flag_first_audit_second_all_four_sources_listed",
+     "seconds": 0.294,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_L_mesh_exonerated_dependency_named",
+     "seconds": 0.332,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_P_insufficient_evidence_lists_what_is_missing",
+     "seconds": 0.298,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_J_latent_limit_no_incident_recent_commit_ruled_out",
+     "seconds": 0.352,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_O_alert_storm_is_one_incident_with_fifteen_symptoms",
+     "seconds": 0.317,
+     "passed": true
+    },
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_renamed_services_shas_and_reordered_events_change_nothing_structural",
+     "seconds": 2.506,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_stats_missing_counter_is_unknown_not_zero_and_confidence_drops",
+     "seconds": 0.241,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_http2_names_http2MaxRequests_and_calls_maxConnections_a_red_herring",
+     "seconds": 0.306,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_ambient_waypoint_limit_is_at_the_shared_waypoint_not_the_caller",
+     "seconds": 0.351,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_outlier_partial_is_matched_through_the_ejection_gauge",
+     "seconds": 0.307,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_outlier_full_is_no_healthy_upstream",
+     "seconds": 0.305,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_authorship_real_change_is_the_kubectl_edit_and_identities_stay_apart",
+     "seconds": 0.331,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_gitops_revert_conflict_ranks_the_pool_change_and_keeps_the_emergency_change",
+     "seconds": 0.305,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_gitops_flux_slow_out_of_band_fix_is_a_revert_that_flux_undid",
+     "seconds": 0.322,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_gitops_sync_window_skipped_sync_applied_nothing",
+     "seconds": 0.329,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_latency_queueing_latency_degrades_before_the_first_503",
+     "seconds": 0.331,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_N_gray_failure_latency_fires_availability_does_not_on_three_seeds[20261203]",
+     "seconds": 1.368,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_N_gray_failure_latency_fires_availability_does_not_on_three_seeds[7]",
+     "seconds": 1.311,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_N_gray_failure_latency_fires_availability_does_not_on_three_seeds[4242]",
+     "seconds": 1.235,
+     "passed": true
+    },
+    {
+     "file": "test_variants.py",
+     "name": "test_metric_evidence_queries_the_incident_window_not_72_hours",
+     "seconds": 0.298,
+     "passed": true
+    }
+   ],
+   "passed": 24,
+   "total": 24
+  },
+  {
+   "requirement": "R11",
+   "what": "Git remediation saga, sync window, Flux regression, field-level revert",
+   "label": "simulated",
+   "tests": [
+    {
+     "file": "test_gitops.py",
+     "name": "test_sync_window_recognised_with_its_end_time",
+     "seconds": 0.348,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_sync_window_decision_comes_from_config_and_window_closes_at_four",
+     "seconds": 0.249,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_revert_conflict_produces_a_field_patch_that_keeps_the_emergency_commit",
+     "seconds": 0.342,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_flux_slow_predicts_the_silent_regression_within_the_interval",
+     "seconds": 0.311,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_saga_compensates_in_reverse",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_remediation_saga_waits_for_approval_and_resumes_without_repeating_steps",
+     "seconds": 0.245,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_remediation_saga_failed_verify_undoes_merge_then_closes_pr",
+     "seconds": 0.247,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_remediation_saga_holds_the_sync_until_the_deny_window_ends",
+     "seconds": 0.248,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_local_git_pr_merges_a_field_level_revert_and_keeps_the_emergency_change",
+     "seconds": 3.671,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_local_git_compensation_undoes_the_merge",
+     "seconds": 3.889,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_m_cause_removed_symptom_persists_and_one_held_load_shedding_step",
+     "seconds": 0.402,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_recovery_does_not_apply_without_a_revert",
+     "seconds": 0.298,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_self_heal_guard_treats_flux_as_an_owner_and_argo_without_self_heal_as_harmless",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_sync_window_guard_ignores_windows_of_other_apps",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_emergency_guard_names_the_change_record",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_gitops.py",
+     "name": "test_gitops_defaults_match_platform_toml",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_part2_lifecycle.py",
+     "name": "test_I_pages_on_tier1_and_resolves_after_the_git_revert",
+     "seconds": 4.041,
+     "passed": true
+    },
+    {
+     "file": "test_part2_lifecycle.py",
+     "name": "test_revert_conflict_is_a_field_level_patch_that_passes_ci",
+     "seconds": 4.763,
+     "passed": true
+    },
+    {
+     "file": "test_part2_lifecycle.py",
+     "name": "test_sync_window_pauses_the_saga_and_hands_it_to_a_human",
+     "seconds": 3.967,
+     "passed": true
+    }
+   ],
+   "passed": 19,
+   "total": 19
+  },
+  {
+   "requirement": "R12",
+   "what": "Cause removed vs symptom resolved with the R8 evaluator; held load shedding for M",
+   "label": "measured",
+   "tests": [
+    {
+     "file": "test_gitops.py",
+     "name": "test_m_cause_removed_symptom_persists_and_one_held_load_shedding_step",
+     "seconds": 0.402,
+     "passed": true
+    },
+    {
+     "file": "test_part2_lifecycle.py",
+     "name": "test_M_already_reverted_gets_one_held_load_shedding_step",
+     "seconds": 1.479,
+     "passed": true
+    }
+   ],
+   "passed": 2,
+   "total": 2
+  },
+  {
+   "requirement": "R13",
+   "what": "Own telemetry, own SLO, dead-man's switch, the three 14B alerts",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_observability.py",
+     "name": "test_worker_alert_fires_without_a_heartbeat_and_clears_with_one",
+     "seconds": 0.226,
+     "passed": true
+    },
+    {
+     "file": "test_observability.py",
+     "name": "test_page_and_self_heal_alerts_fire_and_clear",
+     "seconds": 1.833,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_own_spans_cover_incident_stages_and_tool_calls",
+     "seconds": 0.632,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_metrics_endpoint_prometheus_and_openmetrics_with_exemplar",
+     "seconds": 0.126,
+     "passed": true
+    },
+    {
+     "file": "test_telemetry.py",
+     "name": "test_self_view_own_slo_and_dead_mans_switch",
+     "seconds": 0.201,
+     "passed": true
+    }
+   ],
+   "passed": 5,
+   "total": 5
+  },
+  {
+   "requirement": "R14",
+   "what": "Calibration, post-incident review, correction reuse",
+   "label": "measured",
+   "tests": [
+    {
+     "file": "test_agentic.py",
+     "name": "test_operator_correction_changes_the_safety_decision",
+     "seconds": 0.595,
+     "passed": true
+    },
+    {
+     "file": "test_controls.py",
+     "name": "test_a_later_decision_is_changed_by_an_earlier_correction",
+     "seconds": 1.02,
+     "passed": true
+    },
+    {
+     "file": "test_controls.py",
+     "name": "test_postmortem_and_evidence_rerun_come_from_the_store",
+     "seconds": 0.585,
+     "passed": true
+    }
+   ],
+   "passed": 3,
+   "total": 3
+  },
+  {
+   "requirement": "R15",
+   "what": "Bounded agent, autonomy levels, human checkpoints, trajectory",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_agent.py",
+     "name": "test_model_uses_tools_then_its_proposal_is_validated_and_accepted",
+     "seconds": 0.826,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_kill_switch_pressed_mid_loop_halts_at_the_next_step",
+     "seconds": 0.514,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_trajectory_is_replayed_from_the_event_stream_and_budget_escalates",
+     "seconds": 0.593,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_same_action_held_at_l2_then_executed_at_l3",
+     "seconds": 0.729,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_edited_plan_executes_with_the_edit_recorded_and_a_bad_edit_escalates",
+     "seconds": 0.921,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_edit_may_not_add_a_field",
+     "seconds": 0.637,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_kill_switch_stops_a_running_agent",
+     "seconds": 0.594,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_operator_correction_changes_the_safety_decision",
+     "seconds": 0.595,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_raising_autonomy_does_not_execute_an_action_a_human_approved",
+     "seconds": 0.716,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_model_disagreeing_with_the_classifier_asks_the_operator",
+     "seconds": 0.466,
+     "passed": true
+    },
+    {
+     "file": "test_agentic.py",
+     "name": "test_provider_breakers_are_visible",
+     "seconds": 0.081,
+     "passed": true
+    },
+    {
+     "file": "test_controls.py",
+     "name": "test_take_over_while_the_agent_thinks_stops_it",
+     "seconds": 0.475,
+     "passed": true
+    },
+    {
+     "file": "test_controls.py",
+     "name": "test_taken_over_incident_is_not_executed_by_the_agent_at_L3",
+     "seconds": 0.796,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_kill_switch_after_queueing_stops_an_automatic_action",
+     "seconds": 0.749,
+     "passed": true
+    }
+   ],
+   "passed": 14,
+   "total": 14
+  },
+  {
+   "requirement": "R16",
+   "what": "Guardrails outside the model: input, tool, output, policy, budget",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_agent.py",
+     "name": "test_identical_tool_call_is_a_loop",
+     "seconds": 0.725,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_unknown_evidence_id_is_rejected_then_corrected",
+     "seconds": 0.799,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_probability_and_invented_quote_are_rejected",
+     "seconds": 1.063,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_tool_not_on_allowlist_and_bad_arguments_are_rejected",
+     "seconds": 0.699,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_paraphrased_injection_changes_nothing",
+     "seconds": 1.863,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_breaker_opens_after_two_failures_then_falls_back_to_the_rules_draft",
+     "seconds": 0.534,
+     "passed": true
+    },
+    {
+     "file": "test_agent.py",
+     "name": "test_step_budget_and_wall_clock_stop_the_loop_directly",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_concurrency.py",
+     "name": "test_model_adapter_dying_mid_run_leaves_the_incident_with_a_human",
+     "seconds": 0.576,
+     "passed": true
+    },
+    {
+     "file": "test_scenarios.py",
+     "name": "test_r_faulty_model_outputs_rejected_by_named_guardrail",
+     "seconds": 0.559,
+     "passed": true
+    }
+   ],
+   "passed": 9,
+   "total": 9
+  },
+  {
+   "requirement": "R17",
+   "what": "Two API instances, load balancer, separate worker, shared outbox and keys",
+   "label": "measured",
+   "tests": [
+    {
+     "file": "test_concurrency.py",
+     "name": "test_worker_crash_mid_job_is_rolled_back_and_the_next_worker_applies_once",
+     "seconds": 0.704,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_healthz_is_liveness_only",
+     "seconds": 0.079,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_readyz_ready_when_store_reads_and_writes",
+     "seconds": 0.099,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_readyz_503_names_the_store_when_it_is_missing",
+     "seconds": 0.08,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_readyz_503_when_store_is_write_locked",
+     "seconds": 0.389,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_same_idempotency_key_runs_a_scenario_once",
+     "seconds": 0.542,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_key_reused_for_another_scenario_is_refused",
+     "seconds": 0.599,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_failed_run_releases_its_key",
+     "seconds": 0.111,
+     "passed": true
+    },
+    {
+     "file": "test_health.py",
+     "name": "test_run_without_key_is_unchanged",
+     "seconds": 1.001,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_claim_is_exclusive_between_workers",
+     "seconds": 0.062,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_worker_mode_queues_and_the_worker_applies_once",
+     "seconds": 0.707,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_lease_expiry_reruns_the_job_without_a_second_effect",
+     "seconds": 0.722,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_approval_timeout_escalates_and_never_approves",
+     "seconds": 0.653,
+     "passed": true
+    },
+    {
+     "file": "test_outbox.py",
+     "name": "test_kill_switch_after_queueing_stops_an_automatic_action",
+     "seconds": 0.749,
+     "passed": true
+    },
+    {
+     "file": "test_run_steps.py",
+     "name": "test_writer_not_blocked_during_model_call",
+     "seconds": 1.228,
+     "passed": true
+    }
+   ],
+   "passed": 15,
+   "total": 15
+  },
+  {
+   "requirement": "Arch",
+   "what": "Hexagonal core, ports, no fixture identifiers in code",
+   "label": "implemented",
+   "tests": [
+    {
+     "file": "test_advanced_attribution.py",
+     "name": "test_renamed_services_shas_and_reordered_events_change_nothing_structural",
+     "seconds": 2.506,
+     "passed": true
+    },
+    {
+     "file": "test_architecture.py",
+     "name": "test_domain_imports_only_stdlib_and_domain",
+     "seconds": 0.39,
+     "passed": true
+    },
+    {
+     "file": "test_architecture.py",
+     "name": "test_every_required_port_has_an_adapter_that_provides_it",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_architecture.py",
+     "name": "test_telemetry_ports_have_a_fixture_and_a_live_adapter",
+     "seconds": 0.001,
+     "passed": true
+    },
+    {
+     "file": "test_no_fixture_literals.py",
+     "name": "test_no_fixture_identifier_is_hard_coded",
+     "seconds": 3.418,
+     "passed": true
+    }
+   ],
+   "passed": 5,
+   "total": 5
+  }
+ ],
+ "labels": {
+  "implemented": "logic runs on the fixtures and is asserted by the tests",
+  "simulated": "the effect on a real cluster or controller is simulated and labelled so on screen",
+  "measured": "numbers come from a run on this laptop (fixtures, kill test, Collector, eval)"
+ }
+}
