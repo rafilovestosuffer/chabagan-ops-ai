@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from app import config as config_mod
 from app.adapters import fixtures, store
-from app.application import service
+from app.application import advanced, service
 from app.application.service import ApiError
 
 def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env")) -> None:
@@ -178,6 +178,28 @@ def verification(incident_id: str, body: Actor) -> dict:
 @app.post("/api/incidents/{incident_id}/closure")
 def closure(incident_id: str, body: ClosureRequest) -> dict:
     return service.close(incident_id, body.actor, body.role, body.note)
+
+
+# ---------- Part II: 72 h fixtures (scenarios I-Q) ----------
+
+@app.exception_handler(advanced.AdvancedError)
+async def advanced_error(_: Request, exc: advanced.AdvancedError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content={"error": exc.code, "message": exc.message, "detail": "see GET /api/advanced/scenarios"})
+
+
+class AdvancedRun(BaseModel):
+    actor: str = "sre-demo"
+
+
+@app.get("/api/advanced/scenarios")
+def advanced_scenarios() -> dict:
+    return {"scenarios": advanced.list_scenarios()}
+
+
+@app.post("/api/advanced/scenarios/{scenario_id}/run")
+def advanced_run(scenario_id: str, body: AdvancedRun) -> dict:
+    """R8 evaluation + R10 ranking + held plan for one 72 h scenario; recorded as RUN-<id>-<n> events."""
+    return advanced.run(scenario_id, body.actor) | {"instance": INSTANCE}
 
 
 @app.get("/api/history/{entity_id}")
