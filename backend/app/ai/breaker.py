@@ -6,6 +6,8 @@ Full Flow:
   STEP 2: record_success() closes the breaker; record_failure() counts consecutive failures and opens it at the
           threshold (default 2 failures -> open 60 s), or re-opens it when the half-open trial fails
   STEP 3: list_breakers() is the read-only view a dashboard can call (state, failures, seconds until retry)
+  STEP 4: rest_model() puts one model on a short rest after a quota error or a timeout; the chain skips it until
+          model_rest() says the rest is over, so the next incident goes straight to a model that answers
 
 State lives in this process only: each API instance protects its own outbound calls.
 """
@@ -25,6 +27,7 @@ HALF_OPEN = "half_open"
 
 _LOCK = threading.Lock()
 _BREAKERS: dict[str, dict] = {}
+_RESTING: dict[str, tuple[float, str]] = {}  # model -> (rest ends at, error that caused it)
 
 
 def read_clock() -> float:
@@ -91,7 +94,21 @@ def list_breakers() -> list[dict]:
     return rows
 
 
+def rest_model(model: str, seconds: float, error: str) -> None:
+    """Skip one model for a few seconds after a quota error or a timeout (it would fail the same way again)."""
+    with _LOCK:
+        _RESTING[model] = (read_clock() + seconds, error)
+
+
+def model_rest(model: str) -> str | None:
+    """Return the error that put the model on rest while the rest lasts, else None."""
+    with _LOCK:
+        until, error = _RESTING.get(model, (0.0, ""))
+        return error if read_clock() < until else None
+
+
 def reset_breakers() -> None:
-    """Forget every breaker (tests, and a fresh demo start)."""
+    """Forget every breaker and model rest (tests, and a fresh demo start)."""
     with _LOCK:
         _BREAKERS.clear()
+        _RESTING.clear()

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pct } from "@/lib/api";
 import type { Action, Incident } from "@/lib/incident";
+import { AiDownNote } from "@/components/incident/ai-down";
 
 type Handlers = {
   busy: boolean;
@@ -73,7 +74,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
   const cause = f?.object ? `${f.object} (${f.fields?.map((x) => field(x.field)).join(", ")})` : f?.statement ?? f?.reason ?? "no single cause found";
   const who = <>You are acting as <b>{h.actingAs}</b>. Every decision is recorded with your name, role, time and reason.</>;
   const aiDown = (inc.ai.status === "unavailable" || inc.ai.status === "manual_review") && (
-    <div className="rounded-md border border-amber-300 bg-white p-2 text-xs"><b>AI unavailable</b> ({inc.ai.error ?? "no answer"}). The rules reading is shown; your input is kept.</div>
+    <div className="rounded-md border border-amber-300 bg-white p-2 text-xs"><AiDownNote error={inc.ai.error} tail="The rules reading is shown; your input is kept." /></div>
   );
 
   const reasonBox = (placeholder: string, onEnter?: () => void) => (

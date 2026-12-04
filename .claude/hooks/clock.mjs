@@ -10,9 +10,8 @@ const EVENTS = [
   ["2026-12-04T13:10:00+06:00", "plan, contract and issues ready, build starts (target)"],
   ["2026-12-04T16:00:00+06:00", "Checkpoint 1 (understanding, planning, initial development)"],
   ["2026-12-04T22:00:00+06:00", "Checkpoint 2 (core functionality)"],
-  ["2026-12-05T02:00:00+06:00", "feature freeze (after this: fixes, polish and demo safety only)"],
-  ["2026-12-05T07:55:00+06:00", "tag `freeze` on main"],
-  ["2026-12-05T08:00:00+06:00", "Checkpoint 3 and code freeze"],
+  ["2026-12-05T08:55:00+06:00", "tag `freeze` on main"],
+  ["2026-12-05T09:00:00+06:00", "code freeze (no feature freeze before it; Rafi, 4 Dec 23:40)"],
 ].map(([at, what]) => [new Date(at), what]);
 
 const now = process.env.CLOCK_NOW ? new Date(process.env.CLOCK_NOW) : new Date();
@@ -30,6 +29,4 @@ const next = EVENTS.find(([at]) => at > now);
 let line = `Clock: ${fmt(now)} (Asia/Dhaka).`;
 if (next) line += ` Next: ${next[1]} at ${fmt(next[0])}, in ${until(next[0])}.`;
 else line += " Code freeze has passed: no more changes to main.";
-const at = (prefix) => EVENTS.find(([, what]) => what.startsWith(prefix))[0];
-if (now >= at("feature freeze") && now < at("Checkpoint 3")) line += " Feature freeze is on: only fixes, polish and demo safety.";
 console.log(line);

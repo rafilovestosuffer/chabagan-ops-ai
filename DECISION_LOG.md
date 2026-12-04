@@ -100,6 +100,11 @@ Format: date + time (Asia/Dhaka) — decision · why · rejected alternatives ·
 - **Evidence:** `backend/tests/test_concurrency.py` (4 tests); proof board at d3c132c: 170 passed. The pipeline stage table (`application/pipeline.py`) and an event-replay rebuild of incident state were **not built**: listed as gaps in `docs/ARCHITECTURE.md`.
 - **Status:** locked.
 
+## 2026-12-04 23:40 — No feature freeze; code freeze moves to 09:00
+- **Decision (Rafi):** there is no 02:00 feature freeze. Features and fixes continue until the code freeze at 09:00 Sat 5 Dec; tag `freeze` at 08:55. Supersedes "No new feature starts after 02:00" (19:25 entry) and the 08:00 freeze in AGENTS.md / CLAUDE.md / the clock hook.
+- **Why:** Rafi's instruction in chat, 23:40.
+- **Status:** locked.
+
 ## 2026-12-04 23:50 — LLM guardrails hardened, registered and red-teamed
 - **Decision:** the guardrails around the model are one inspectable system: `backend/app/ai/guardrails.py` (input rail: normalise NFKC + look-alikes + zero-width, flag instructions and fake prompt structure, redact secrets and e-mails from the model's copy, fence data with a random per-call boundary, rules in the system role and data in the user role; output rail: quoted log words must be in the cited line, the owner must exist, free text may not claim approval/autonomy or carry a secret), `max_tokens` on every call and a prompt cap; the input decision is trajectory step 0. `backend/app/ai/registry.py` lists every guardrail (layer, failure behaviour, code, test, OWASP LLM 2025 / Agentic 2026 risk) and a test fails when a row names a missing test. A red-team suite (`backend/app/ai/eval/redteam.py`, cases in `redteam_cases.json`) runs every attack through the real API with a fake model and writes `docs/evidence/redteam.json`. Served by `GET /api/guardrails` and `POST /api/guardrails/check` (playground, no model), shown on `/guardrails`; explained in `docs/GUARDRAILS.md`.
 - **Why:** judges weigh guardrails heavily and ask "how do you know it holds?"; the review found a fixed data fence a log line could close, no redaction before third-party calls, unchecked log quotes and owners, unchecked model free text, and detector evasion by invisible or look-alike characters.

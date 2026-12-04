@@ -46,7 +46,9 @@ GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 # Groq production text models listed on console.groq.com/docs/models (checked 4 Dec 2026).
 GROQ_MODELS = "llama-3.3-70b-versatile,openai/gpt-oss-20b"
 GROQ_BASE = "https://api.groq.com/openai/v1"
-PER_MODEL_TIMEOUT_S = 15  # one slow model must not block the console
+PER_MODEL_TIMEOUT_S = 12  # a hung model (seen 4 Dec 23:45: 3.5-flash no answer in 30 s) still leaves time for another; tiny prompts take up to 8.5 s
+QUOTA_REST_S = 600  # HTTP 429: the model's quota is used up; asking again within minutes fails the same way
+TIMEOUT_REST_S = 120  # a model that timed out is likely overloaded; skip it for the next few incidents
 TOTAL_BUDGET_S = 25  # used when the caller gives no deadline; stays under the frontend proxy's wait
 MAX_OUTPUT_TOKENS = 4096  # OWASP LLM10: no single answer may run unbounded (thinking models count toward it)
 
@@ -171,10 +173,23 @@ def _post_chat(base: str, key: str, model: str, prompt: str | dict, timeout: flo
         raise ProviderError("malformed response body") from None
 
 
+def rest_after_error(model: str, error: str) -> None:
+    """Rest a model after a quota error (429) or a timeout; other errors are retried on the next incident."""
+    if error == "HTTP 429":
+        breaker.rest_model(model, QUOTA_REST_S, "quota used up (HTTP 429)")
+    elif "Timeout" in error:
+        breaker.rest_model(model, TIMEOUT_REST_S, f"no answer in time ({error})")
+
+
 def call_provider(provider: dict, prompt: str, deadline: float, attempts: list[dict]) -> tuple[dict | None, str | None]:
     """Try each model of one provider until one answers or the deadline passes. Returns ({raw, model, usage, ms}, None) or (None, error)."""
     last_error = "no model tried"
+    awake = [m for m in provider["models"] if not breaker.model_rest(m)]
     for model in provider["models"]:
+        rest = breaker.model_rest(model)
+        if rest and awake:  # when every model rests, try them all rather than give up without a call
+            attempts.append({"provider": provider["name"], "model": model, "ms": 0, "error": f"skipped: resting after {rest}"})
+            continue
         remaining = deadline - time.monotonic()
         if remaining <= 1:
             attempts.append({"provider": provider["name"], "model": model, "ms": 0, "error": "skipped: time budget used up"})
@@ -186,6 +201,7 @@ def call_provider(provider: dict, prompt: str, deadline: float, attempts: list[d
         except ProviderError as exc:
             attempts.append({"provider": provider["name"], "model": model, "ms": round((time.monotonic() - t0) * 1000), "error": str(exc)})
             last_error = str(exc)
+            rest_after_error(model, last_error)
             continue
         ms = round((time.monotonic() - t0) * 1000)
         attempts.append({"provider": provider["name"], "model": model, "ms": ms, "ok": True})

@@ -3,14 +3,14 @@
 Updated: 2026-12-04 22:00 (Asia/Dhaka). Facts only; each "done" item names its evidence.
 
 ## Current focus
-CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in execution: `docs/FINAL_PLAN.md`. CP2 visit 22:00 (card `docs/checkpoints/CP2.md`); next: freeze 08:00; no new feature after 02:00. Build mode (Rafi, 14:00): Claude on the leader's laptop builds; teammates check, test, explain and commit docs/tests from their own accounts.
+CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in execution: `docs/FINAL_PLAN.md`. CP2 visit 22:00 (card `docs/checkpoints/CP2.md`); next: code freeze 09:00 Sat 5 Dec; no feature freeze before it (Rafi, 23:40). Build mode (Rafi, 14:00): Claude on the leader's laptop builds; teammates check, test, explain and commit docs/tests from their own accounts.
 
 ## Checkpoints
 | Checkpoint | Time | Status | Tag |
 |---|---|---|---|
 | CP1 understanding, planning, initial development | 4 Dec 16:00 | tagged (c871db7, A–H verified) | `cp1` |
 | CP2 core functionality | 4 Dec 22:00 | tagged on 91b0d8a (commit 20:38; Part I + Part II I–Q, 79 tests) | `cp2` |
-| CP3 completion (code freeze) | 5 Dec 08:00 | – | `freeze` |
+| CP3 completion (code freeze) | 5 Dec 09:00 | – | `freeze` |
 
 ## Verified (with evidence)
 - Repo (MAIN hackathon repo, Rafi 15:44): https://github.com/rafilovestosuffer/chabagan-ops-ai (private, fresh history from 2026-12-04 15:4x: organizers require every commit after 15:00). Teammates shahedtheboss and Nabil421-t invited. The old repo cha-bagan-ops-ai holds pre-15:00 commits: do not submit it.
@@ -45,7 +45,7 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in ex
 ## Next steps (order)
 1. Commit and push tonight's work after 22:00; CI green.
 2. Review the docs agent's output; frontend `npm run build`; browser walk A–R at 1440 and 390 px; readability pass (no new features after 02:00).
-3. Phases 4–5: proof board, EVIDENCE.md, eval, ADRs, C4, README; tag `freeze` 07:55; Team Submission Form before 10:00 Sat (Rafi).
+3. Phases 4–5: proof board, EVIDENCE.md, eval, ADRs, C4, README; tag `freeze` 08:55; Team Submission Form before 10:00 Sat (Rafi).
 
 ## Open questions / blockers (Rafi)
 - Teammates' GitHub usernames (invites). Revoke the Gemini key pasted in chat after the event.
@@ -56,6 +56,7 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in ex
 - Rerunning the 12:50 workflows: both finished later (results in `docs/research/`).
 
 ## Log
+- 2026-12-05 00:05: no feature freeze, code freeze 09:00 (Rafi). Model chain: per-model timeout 15 → 12 s; a model that returns 429 rests 10 min, one that times out rests 2 min (`breaker.rest_model`), so a hung or out-of-quota model no longer eats the 25 s budget (A then answered live in 5 s, O in 29 s; 4 Dec 23:58). "AI unavailable" banner shortened to one line with raw errors under Details (browser-checked on INC-012). Still needed: `GROQ_API_KEY` in `backend/.env` (Rafi) — Gemini free tier returned 503s/timeouts on several models tonight.
 - 2026-12-04 22:25–23:05: cross-check of every scenario and variant (A–H both readings, I–Q, 10 variants, fault adapter): 90 incidents driven through the API to their end state and opened in the console. Fixed: console crash on a missing failure mode or plan field (plus a per-card error boundary); 500 when confirming K (non-Git cause in the revert plan); L/N/P stuck in review after confirm; approval of a guard-refused action parked H in AWAITING_APPROVAL; Close button shown where the API refuses. Hero flow A clicked end to end. CI green on dfdcfca, 171 tests.
 - 2026-12-04 21:00–22:00: R17 platform, outbox worker, Git saga, R7/R13, bounded agent, human controls, rename-proofing, Proof Board, chaos tests; 169 tests.
 - 2026-12-04 17:00–21:05: final plan approved and Phase 1 built (agentic checks, R8 evaluator, R10 ranking, I–Q in the console); tag `cp2`.

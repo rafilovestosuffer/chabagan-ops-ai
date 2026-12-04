@@ -13,6 +13,7 @@ import { ChangeList } from "@/components/incident/action-panel";
 import { bst, pct } from "@/lib/api";
 import { shortTime } from "@/lib/ui";
 import type { Action, Chain, Incident } from "@/lib/incident";
+import { AiDownNote } from "@/components/incident/ai-down";
 
 export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
   const styles = {
@@ -207,7 +208,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
               <div className="mt-1">Ask the author: {inc.ai.llm.question_for_author}</div>
             </>
           ) : inc.ai.status === "unavailable" || inc.ai.status === "manual_review" ? (
-            <span className="text-amber-800">AI unavailable ({inc.ai.error}). The rules reading is used and the record stays in review.</span>
+            <div className="text-amber-800"><AiDownNote error={inc.ai.error} tail="The rules reading is used and the record stays in review." /></div>
           ) : inc.ai.adapter === "rules" ? "AI reasoning is off (reasoning = rules)." : inc.ai.status}
         </div>
       </div>

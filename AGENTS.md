@@ -1,7 +1,7 @@
 # AGENTS.md — shared rules for every coding agent on this team
 
 Read by Claude Code (via `CLAUDE.md` → `@AGENTS.md`). Keep under 150 lines.
-Event: AI Builders Hackathon 2026 finale. Code freeze 08:00. Judges score at 16:00, 22:00 and 08:00, and may ask any member to explain their own code. Rules, timeline and scoring: `docs/RULES.md`. The problem statement (`docs/PROBLEM.md`) overrides any default below.
+Event: AI Builders Hackathon 2026 finale. Code freeze 09:00 on 5 Dec, no feature freeze before it (Rafi, 4 Dec 23:40). Judges score at 16:00, 22:00 and the final review, and may ask any member to explain their own code. Rules, timeline and scoring: `docs/RULES.md`. The problem statement (`docs/PROBLEM.md`) overrides any default below.
 
 ## Product context (filled by `/hack-plan` after the solution is chosen; how we got here: `docs/SOLVE.md`)
 - Problem: see `docs/PROBLEM.md`. Requirements R1..Rn: `docs/KICKOFF.md`. Locked problem (user, pain, evidence): `docs/BRIEF.md`. Chosen solution: `docs/SOLUTION.md`.
@@ -37,7 +37,7 @@ The leader may fix integration bugs in any area (commit `fix(<area>): ...`) and 
 - `git pull --rebase` only replays your own unpushed commits. Never force-push, never `reset --hard`, never rewrite pushed history. To undo a pushed commit: `git revert <hash>` and push.
 - CI runs on every push to `main` as an alarm, not a gate. `/next` reads the latest result first; the owner of a red job fixes it before their next task. If your push breaks the hero flow and you cannot fix it in 15 minutes, revert it.
 - Contract: `backend/app/schemas.py` implements exactly what `docs/API_CONTRACT.md` says. To change the contract, post it in chat; the leader approves and updates `API_CONTRACT.md`, then the schema change and the regenerated types go in one commit. Only the leader edits `backend/app/ai/client.py`, `AGENTS.md` and `.github/`.
-- Tags: `cp1`, `cp2` on `main` before each checkpoint visit, `freeze` at 07:55. The final demo runs from `freeze`.
+- Tags: `cp1`, `cp2` on `main` before each checkpoint visit, `freeze` at 08:55. The final demo runs from `freeze`.
 - Never commit `.env`, keys, tokens, `node_modules/`, `.venv/`, large data files. The pre-commit hook blocks keys and `.env` files: run `git config core.hooksPath .githooks` once after cloning.
 
 ## Verification (automatic, do not disable)
@@ -73,4 +73,4 @@ These defaults cover LLM calls. If the problem needs another kind of model (visi
 
 ## Commands (`.claude/commands/`) and saved workflows (`.claude/workflows/`)
 Everyone: `/next` (every task: next issue → build → verify → `/push`) · `/push [issue]` (send work to `main`) · `/research <lane>` (10:20, once your scaffold is pushed) · `/explain-my-part <AI|FE|BE|BIZ>` (before CP2 and CP3).
-Leader: `/hack-understand` (10:00; `/kickoff` if workflows fail) · `/hack-research` · `/hack-solutions` · `/hack-plan` (about 12:40) · `/sync` (every ~2 h) · `/hack-verify` (before each checkpoint) · `/checkpoint 1|2|3` · `/demo-check` (after 02:00 and before 07:30). When and how: `docs/SOLVE.md`.
+Leader: `/hack-understand` (10:00; `/kickoff` if workflows fail) · `/hack-research` · `/hack-solutions` · `/hack-plan` (about 12:40) · `/sync` (every ~2 h) · `/hack-verify` (before each checkpoint) · `/checkpoint 1|2|3` · `/demo-check` (before the 09:00 freeze). When and how: `docs/SOLVE.md`.

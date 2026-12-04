@@ -20,7 +20,7 @@
 ## How work flows during the event
 - Teammates run `/next` for every task: it takes their next GitHub issue (the issue body is the full brief), builds it, verifies it and pushes it to `main` with `/push`, which closes the issue.
 - The leader's session orchestrates: `/hack-plan` writes the briefs and creates the issues; `/sync` reviews what landed since the last sync, checks that `main` runs, and fixes integration bugs (`fix(...)` commits); `/sync` and `/checkpoint` keep `HANDOFF.md` and the task status current with direct commits.
-- A hook adds a `Clock:` line with the Dhaka time and the next deadline to every prompt. Plan the work to fit it; after 02:00 on 5 Dec only fixes, polish and demo safety.
+- A hook adds a `Clock:` line with the Dhaka time and the next deadline to every prompt. Plan the work to fit it. There is no feature freeze: features and fixes continue until the code freeze at 09:00 on 5 Dec (Rafi, 4 Dec 23:40; replaces the old 02:00 feature freeze and 08:00 freeze).
 
 ## Working mode for this repo during the event (takes priority over personal defaults)
 - Work through a whole task autonomously: implement, run the checks and the app yourself, fix, then report what you verified. Do not stop to ask the human to run commands and paste output.

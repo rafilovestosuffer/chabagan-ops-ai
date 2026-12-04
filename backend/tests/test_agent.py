@@ -254,3 +254,26 @@ def test_step_budget_and_wall_clock_stop_the_loop_directly():
 def test_a_hold_from_the_intent_reading_always_carries_a_question():
     body = proposal(question_for_operator=None)["propose_attribution"]
     assert "a41f9c2" in reasoning.map_llm_reading(body)["question_for_author"]
+
+
+def test_a_model_that_hit_quota_or_timed_out_is_skipped_on_the_next_incident(c, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "test-key-not-real")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_MODELS", "gem-quota,gem-slow,gem-ok")
+    posts = []
+
+    def chat(base, key, model, prompt, timeout):
+        posts.append(model)
+        if model == "gem-quota":
+            raise reasoning.ProviderError("HTTP 429")
+        if model == "gem-slow":
+            raise reasoning.ProviderError("ReadTimeout")
+        return '{"ok": true}', {}
+
+    monkeypatch.setattr(reasoning, "_post_chat", chat)
+    raw, meta = reasoning._llm_call("{}", {"agent": {}})
+    assert meta["model"] == "gem-ok" and posts == ["gem-quota", "gem-slow", "gem-ok"]
+    raw, meta = reasoning._llm_call("{}", {"agent": {}})
+    assert meta["model"] == "gem-ok" and posts[3:] == ["gem-ok"]  # both resting models skipped without a call
+    assert [a["error"] for a in meta["attempts"][:2]] == ["skipped: resting after quota used up (HTTP 429)",
+                                                          "skipped: resting after no answer in time (ReadTimeout)"]
