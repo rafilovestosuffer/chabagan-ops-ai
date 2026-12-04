@@ -41,7 +41,7 @@ def _window(inc: dict, detected: dict) -> dict:
 @lru_cache(maxsize=4)
 def _catalogue(fixture_dir: str) -> tuple[dict, ...]:
     """The service catalogue from the fixtures, used only before any scenario has run."""
-    return tuple(fixtures.load(fixture_dir, "A")["context"]["services"])
+    return tuple(fixtures.catalogue(fixture_dir)["services"])
 
 
 def _ladder(groups: list[dict], inc: dict, cfg: dict) -> tuple[dict, dict]:

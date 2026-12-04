@@ -4,6 +4,7 @@ columnar request observations (Appendix A.2). Any file with the same shape works
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -34,3 +35,12 @@ def load(relative: str, scenario_id: str) -> dict:
 def load_llm_faults() -> list[dict]:
     path = REPO / "fixtures" / "agentic" / "llm-faults.json"
     return json.loads(path.read_text(encoding="utf-8"))["outputs"]
+
+
+@lru_cache(maxsize=4)
+def catalogue(relative: str) -> dict:
+    """Service directory and edge path, read from the first scenario in the index. Every scenario file carries the
+    same directory, so no scenario is singled out by name."""
+    first = list_scenarios(relative)[0]["id"]
+    context = load(relative, first)["context"]
+    return {"services": context["services"], "edge_path": context["edge_path"]}

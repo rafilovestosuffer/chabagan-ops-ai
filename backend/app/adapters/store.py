@@ -40,6 +40,8 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=10000")
+    # NORMAL is safe against a killed process in WAL mode and avoids one disk flush per commit.
+    conn.execute("PRAGMA synchronous=NORMAL")
     return conn
 
 
@@ -119,6 +121,18 @@ def list_incidents() -> list[dict]:
         inc["version"] = r["version"]
         out.append(inc)
     return out
+
+
+def list_incident_rows() -> list[dict]:
+    """Newest first, only the columns a list needs. The console polls this every 2 s, so it must not parse every
+    incident's full JSON record."""
+    query = (
+        "SELECT id, scenario, reading, status, severity, json_extract(data, '$.title') AS title, "
+        "json_extract(data, '$.severity_reason') AS severity_reason FROM incidents ORDER BY seq DESC"
+    )
+    with closing(connect()) as c:
+        rows = c.execute(query).fetchall()
+    return [dict(r) for r in rows]
 
 
 def read_incident(incident_id: str) -> dict | None:

@@ -118,7 +118,7 @@ def readyz() -> JSONResponse:
 @app.get("/api/status")
 def status() -> dict:
     cfg = config_mod.effective()
-    incidents = store.list_incidents()
+    incidents = store.list_incident_rows()
     return {
         "instance": INSTANCE, "state_store": store.reachable(), "autonomy_level": config_mod.autonomy_level(cfg),
         "kill_switch": cfg["autonomy"]["kill_switch"], "reasoning_adapter": cfg["agent"]["reasoning_adapter"],
@@ -140,8 +140,7 @@ def set_config(body: ConfigChange) -> dict:
 @app.get("/api/services")
 def services() -> dict:
     cfg = config_mod.effective()
-    data = fixtures.load(cfg["reading"]["corrected"]["fixtures"], "A")
-    return {"services": data["context"]["services"], "edge_path": data["context"]["edge_path"]}
+    return fixtures.catalogue(cfg["reading"]["corrected"]["fixtures"])
 
 
 @app.get("/api/slo")
@@ -164,8 +163,7 @@ def run(scenario_id: str, body: RunRequest) -> dict:
 
 @app.get("/api/incidents")
 def incidents() -> dict:
-    rows = store.list_incidents()
-    return {"incidents": [{k: i.get(k) for k in ("id", "scenario", "title", "reading", "status", "severity", "severity_reason")} for i in rows]}
+    return {"incidents": store.list_incident_rows()}
 
 
 @app.get("/api/incidents/{incident_id}")

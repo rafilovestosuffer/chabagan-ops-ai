@@ -156,6 +156,19 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
     }
     obs = observe(inc, cfg)
     att = attribution_mod.attribute(bundle, cfg["safety"])
+    inc["attribution"] = att
+    _record_detection(inc, obs, applied)
+    # The model call can take 25 s. It runs with no database lock held, so the kill switch, approvals and the
+    # other API instance keep working while it thinks.
+    inc["ai"] = reasoning.read(inc, cfg)
+    _decide_after_reasoning(inc)
+    return view(inc["id"])
+
+
+def _record_detection(inc: dict, obs: dict, applied: list[str]) -> None:
+    """First short transaction: the incident exists, its indicator is recorded and attribution has started."""
+    att = inc["attribution"]
+    scenario_id, reading = inc["scenario"], inc["reading"]
     with store.transaction() as conn:
         inc["id"], seq = store.next_incident_id(conn)
         store.insert_incident(conn, inc, seq)
@@ -167,8 +180,17 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
                         f'5m burn {obs["ladder"]["single_window_burn"]}x; objective {obs["objective"]}; prior period {obs["prior_period"]}',
                         {"rules": [{k: r[k] for k in ("id", "removed")} for r in obs["indicator"]["rules"]], "objective": obs["objective"]}, inc["scenario_now"])
         _transition(conn, inc, "ATTRIBUTING", SYSTEM, None, "correlating metrics, logs, traces and change history")
-        inc["attribution"] = att
-        inc["ai"] = reasoning.read(inc, cfg)
+        store.save_incident(conn, inc)
+
+
+def _decide_after_reasoning(inc: dict) -> None:
+    """Second short transaction: record what the reasoning step returned, then attribute and plan. Configuration is
+    read again here, so a kill switch or autonomy change made while the model was thinking applies to this step."""
+    cfg = config_mod.effective()
+    att = inc["attribution"]
+    bundle = inc["bundle"]
+    obs = observe(inc, cfg)
+    with store.transaction() as conn:
         if inc["ai"].get("guardrail_rejections"):
             for rej in inc["ai"]["guardrail_rejections"]:
                 store.add_event(conn, inc["id"], "guardrail_decision", "guardrail", None, rej["reason"], rej, inc["scenario_now"])
@@ -195,7 +217,6 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
                 inc["chain"] = {a["id"]: safety.run_chain(a, att.get("finding") or {}, _env(inc, cfg), []) for a in inc["plan"]["actions"]}
                 store.add_event(conn, inc["id"], "plan_proposed", SYSTEM, None, "draft plan for review: " + ", ".join(f'{a["action"]} via {a["channel"]}' for a in inc["plan"]["actions"]), {}, inc["scenario_now"])
         store.save_incident(conn, inc)
-    return view(inc["id"])
 
 
 def _set_severity(conn, inc: dict, obs: dict) -> None:
@@ -445,7 +466,7 @@ def verify(incident_id: str, actor: str, role: str) -> dict:
             store.add_event(conn, inc["id"], "verification_failed", actor, role, reason, result, inc["scenario_now"])
             _transition(conn, inc, "PLANNING", actor, role, f"recovery not observed: {reason}")
             _transition(conn, inc, "ESCALATED", SYSTEM, None,
-                        f"no further automatic rung after a failed remediation; escalating with the evidence bundle instead of retrying",
+                        "no further automatic rung after a failed remediation; escalating with the evidence bundle instead of retrying",
                         {"evidence_bundle": [e["id"] for e in inc["attribution"]["evidence"]], "executions": inc["executions"], "verification": result})
             store.add_event(conn, inc["id"], "incident_escalated", SYSTEM, None, "failed remediation escalated (no loop)", {}, inc["scenario_now"])
         store.save_incident(conn, inc)
