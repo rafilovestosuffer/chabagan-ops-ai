@@ -320,7 +320,7 @@ export default function Home() {
                 <Progress status={inc.status} onJump={jump} />
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                   <SummaryTiles inc={inc} />
-                  <BurnHero inc={inc} />
+                  <BurnHero key={inc.id} inc={inc} />
                 </div>
               </section>
               <div id="next-decision" className="scroll-mt-16">
@@ -401,7 +401,22 @@ const SEV_STRIP: Record<string, string> = { "SEV-1": "bg-[#f2541b]", "SEV-2": "b
 
 /** The burn ladder as a picture. It turns ember orange when a tier pages on-call, so the urgent case is obvious at a glance. */
 function BurnHero({ inc }: { inc: Incident }) {
-  const tiers = ladderOf(inc.observe);
+  // What-if: the operator drags a different objective; every burn is rescaled in the browser (no backend call).
+  // burn = error rate ÷ allowed error rate, allowed = 1 − objective, so a new objective multiplies each burn by
+  // (1 − real objective) ÷ (1 − what-if objective). At the real objective the platform's own tiers are shown unchanged.
+  const realPct = Math.round(inc.observe.objective * 10000) / 100;
+  const [whatIf, setWhatIf] = useState(realPct);
+  const isReal = Math.abs(whatIf - realPct) < 0.001;
+  const allowedReal = 1 - realPct / 100;
+  const allowedNew = 1 - whatIf / 100;
+  const k = allowedReal / allowedNew;
+  const base = ladderOf(inc.observe);
+  const tiers = isReal ? base : base.map((t) => {
+    const long = t.long === null ? null : t.long * k;
+    const short = t.short === null ? null : t.short * k;
+    return { ...t, long, short, firing: long !== null && short !== null && long >= t.factor && short >= t.factor };
+  });
+  const t1 = tiers[0];
   const firing = tiers.filter((t) => t.firing);
   const page = firing.some((t) => t.action === "page");
   const verdict = page ? "Paging on-call" : firing.length ? "Ticket raised" : "Quiet: no tier fired";
@@ -427,6 +442,24 @@ function BurnHero({ inc }: { inc: Incident }) {
         <span className="text-[12px] text-white/65">bars: long and short window · dashed: threshold</span>
       </div>
       <div className="relative"><BurnLadder tiers={tiers} /></div>
+      {/* What-if objective slider and the one line of maths behind it. */}
+      <div className="relative mt-4 space-y-2 rounded-2xl border border-white/10 bg-black/20 p-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor={`whatif-${inc.id}`} className="text-[13px] text-white/80">What if the objective were</label>
+          <input id={`whatif-${inc.id}`} type="range" min={99} max={99.99} step={0.01} value={whatIf}
+            onChange={(e) => setWhatIf(Number(e.target.value))} className="min-w-32 flex-1 accent-[#10b981]" aria-valuetext={`${whatIf.toFixed(2)} percent`} />
+          <span className="font-mono text-sm font-semibold">{whatIf.toFixed(2)}%</span>
+          {isReal ? <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] text-white/70">real</span>
+            : <button type="button" onClick={() => setWhatIf(realPct)} className="min-h-8 rounded-full border border-white/20 px-3 text-[12px] text-white/85 hover:bg-white/10">Reset to {realPct.toFixed(2)}%</button>}
+        </div>
+        <div className="space-y-0.5 font-mono text-[11.5px] leading-relaxed text-white/75">
+          <div>burn = error rate ÷ (1 − objective) · allowed {(allowedReal * 100).toFixed(2)}% → {(allowedNew * 100).toFixed(2)}% · every bar × {k.toFixed(2)}</div>
+          {t1 && t1.short !== null && (
+            <div>tier 1: short {(base[0].short ?? 0).toFixed(1)}x × {k.toFixed(2)} = <b className="text-white">{t1.short.toFixed(1)}x</b> {t1.short >= t1.factor ? "≥" : "<"} {t1.factor}x → <b className={t1.firing ? "text-[#fdba74]" : "text-emerald-300"}>{t1.firing ? "fires" : "quiet"}</b></div>
+          )}
+          {!isReal && <div className="text-white/50">what-if only: nothing is changed, and the low-traffic guard is not applied</div>}
+        </div>
+      </div>
     </section>
   );
 }

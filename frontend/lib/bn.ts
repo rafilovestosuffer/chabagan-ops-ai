@@ -345,6 +345,13 @@ export const BN: Record<string, string> = {
   "users hit:": "User-দের উপর প্রভাব:",
   "Changed but not on the hurting path:": "Change হয়েছে, কিন্তু সমস্যার path-এ নেই:",
   ". No user impact from it yet.": "। এখনও user-দের উপর প্রভাব নেই।",
+  // What-if objective slider
+  "What if the objective were": "যদি objective হতো",
+  "real": "আসল",
+  "Reset to": "ফিরে যান",
+  "what-if only: nothing is changed, and the low-traffic guard is not applied": "শুধু what-if: কিছুই change হয় না, আর low-traffic guard ধরা হয়নি",
+  "fires": "fire করবে",
+  "quiet": "fire নেই",
   // Toasts and common
   "Cause confirmed": "Cause confirm হয়েছে",
   "Cause declined": "Cause decline হয়েছে",
