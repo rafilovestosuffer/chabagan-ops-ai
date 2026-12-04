@@ -1,0 +1,174 @@
+"""AuditStore adapter on SQLite (one shared file, WAL mode, so two API instances and the worker see the same state).
+Every state change and its history events are written in one transaction; nothing is ever deleted or rewritten."""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+DB_PATH = Path(os.environ.get("CHA_DB_PATH", Path(__file__).resolve().parents[2] / "data" / "platform.db"))
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS incidents (
+  id TEXT PRIMARY KEY, seq INTEGER, status TEXT NOT NULL, severity TEXT, scenario TEXT, reading TEXT,
+  data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, entity_id TEXT NOT NULL, event_type TEXT NOT NULL, actor TEXT NOT NULL,
+  role TEXT, ts TEXT NOT NULL, scenario_ts TEXT, note TEXT, data TEXT
+);
+CREATE INDEX IF NOT EXISTS events_entity ON events(entity_id);
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  key TEXT PRIMARY KEY, request_hash TEXT NOT NULL, incident_id TEXT NOT NULL, action_id TEXT NOT NULL,
+  outcome TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);
+"""
+
+
+def now_utc() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=10000")
+    return conn
+
+
+def init() -> None:
+    with closing(connect()) as c:
+        c.executescript(SCHEMA)
+
+
+def reachable() -> bool:
+    try:
+        with closing(connect()) as c:
+            c.execute("SELECT 1").fetchone()
+        return True
+    except sqlite3.Error:
+        return False
+
+
+@contextmanager
+def transaction():
+    """BEGIN IMMEDIATE serialises writers across processes: one writer at a time, readers never block."""
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        yield conn
+        conn.execute("COMMIT")
+    except Exception as exc:
+        # A refusal (409/403/...) keeps the incident unchanged but its history event must be kept: the
+        # application marks such errors with commit_on_raise. Anything else rolls the whole transaction back.
+        conn.execute("COMMIT" if getattr(exc, "commit_on_raise", False) else "ROLLBACK")
+        raise
+    finally:
+        conn.close()
+
+
+def add_event(conn, entity_id: str, event_type: str, actor: str, role: str | None, note: str, data: dict | None = None, scenario_ts: str | None = None) -> None:
+    conn.execute(
+        "INSERT INTO events(entity_id, event_type, actor, role, ts, scenario_ts, note, data) VALUES (?,?,?,?,?,?,?,?)",
+        (entity_id, event_type, actor, role, now_utc(), scenario_ts, note, json.dumps(data or {})),
+    )
+
+
+def next_incident_id(conn) -> tuple[str, int]:
+    row = conn.execute("SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM incidents").fetchone()
+    return f"INC-{row['n']:03d}", row["n"]
+
+
+def insert_incident(conn, inc: dict, seq: int) -> None:
+    ts = now_utc()
+    conn.execute(
+        "INSERT INTO incidents(id, seq, status, severity, scenario, reading, data, version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)",
+        (inc["id"], seq, inc["status"], inc.get("severity"), inc.get("scenario"), inc.get("reading"), json.dumps(inc), ts, ts),
+    )
+
+
+def save_incident(conn, inc: dict) -> None:
+    conn.execute(
+        "UPDATE incidents SET status=?, severity=?, data=?, version=version+1, updated_at=? WHERE id=?",
+        (inc["status"], inc.get("severity"), json.dumps(inc), now_utc(), inc["id"]),
+    )
+
+
+def get_incident(conn, incident_id: str) -> dict | None:
+    row = conn.execute("SELECT data, version FROM incidents WHERE id=?", (incident_id,)).fetchone()
+    if not row:
+        return None
+    inc = json.loads(row["data"])
+    inc["version"] = row["version"]
+    return inc
+
+
+def list_incidents() -> list[dict]:
+    with closing(connect()) as c:
+        rows = c.execute("SELECT data, version FROM incidents ORDER BY seq DESC").fetchall()
+    out = []
+    for r in rows:
+        inc = json.loads(r["data"])
+        inc["version"] = r["version"]
+        out.append(inc)
+    return out
+
+
+def read_incident(incident_id: str) -> dict | None:
+    with closing(connect()) as c:
+        return get_incident(c, incident_id)
+
+
+def history(entity_id: str) -> list[dict]:
+    with closing(connect()) as c:
+        rows = c.execute("SELECT * FROM events WHERE entity_id=? ORDER BY id", (entity_id,)).fetchall()
+    return [dict(r) | {"data": json.loads(r["data"] or "{}")} for r in rows]
+
+
+def all_events(limit: int = 200) -> list[dict]:
+    with closing(connect()) as c:
+        rows = c.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) | {"data": json.loads(r["data"] or "{}")} for r in rows]
+
+
+def get_key(conn, key: str) -> dict | None:
+    row = conn.execute("SELECT * FROM idempotency_keys WHERE key=?", (key,)).fetchone()
+    return dict(row) | {"outcome": json.loads(row["outcome"])} if row else None
+
+
+def put_key(conn, key: str, request_hash: str, incident_id: str, action_id: str, outcome: dict) -> None:
+    conn.execute(
+        "INSERT INTO idempotency_keys(key, request_hash, incident_id, action_id, outcome, created_at) VALUES (?,?,?,?,?,?)",
+        (key, request_hash, incident_id, action_id, json.dumps(outcome), now_utc()),
+    )
+
+
+def get_settings() -> dict:
+    with closing(connect()) as c:
+        rows = c.execute("SELECT key, value FROM settings").fetchall()
+    return {r["key"]: json.loads(r["value"]) for r in rows}
+
+
+def put_setting(conn, key: str, value) -> None:
+    conn.execute(
+        "INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        (key, json.dumps(value), now_utc()),
+    )
+
+
+def reset() -> None:
+    """Demo reset: drop all records (used by `make reset`-style seeding only, never by the API)."""
+    if DB_PATH.exists():
+        DB_PATH.unlink()
+    for suffix in ("-wal", "-shm"):
+        p = Path(str(DB_PATH) + suffix)
+        if p.exists():
+            p.unlink()
+    init()

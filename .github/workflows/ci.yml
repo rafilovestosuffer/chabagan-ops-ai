@@ -1,0 +1,116 @@
+# CI on every push to main (and on any pull request). It is an alarm, not a gate: nobody waits for it.
+# /next reads the latest result before each task and the owner of a red job fixes it first.
+# Three jobs, always reported (steps skip themselves until frontend/ or backend/ exist): frontend, backend, contract.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Frontend not created yet
+        if: hashFiles('frontend/package-lock.json') == ''
+        run: echo "frontend/package-lock.json not found; frontend checks skipped"
+
+      - uses: actions/setup-node@v7.1.0
+        if: hashFiles('frontend/package-lock.json') != ''
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        if: hashFiles('frontend/package-lock.json') != ''
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        if: hashFiles('frontend/package-lock.json') != ''
+        working-directory: frontend
+        run: npm run lint --if-present
+
+      - name: Type check
+        if: hashFiles('frontend/package-lock.json') != ''
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Production build
+        if: hashFiles('frontend/package-lock.json') != ''
+        working-directory: frontend
+        run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Backend not created yet
+        if: hashFiles('backend/pyproject.toml') == ''
+        run: echo "backend/pyproject.toml not found; backend checks skipped"
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        if: hashFiles('backend/pyproject.toml') != ''
+
+      - name: Install
+        if: hashFiles('backend/pyproject.toml') != ''
+        working-directory: backend
+        run: uv sync
+
+      - name: Real-bug lint (syntax errors, undefined names)
+        if: hashFiles('backend/pyproject.toml') != ''
+        working-directory: backend
+        run: uv run --with ruff ruff check --select E9,F63,F7,F82 .
+
+      - name: App boots without API keys
+        if: hashFiles('backend/app/main.py') != ''
+        working-directory: backend
+        run: uv run python -c "import app.main"
+
+      - name: Tests (no live model calls)
+        if: hashFiles('backend/tests/**/*.py') != ''
+        working-directory: backend
+        run: uv run --with pytest pytest -q
+
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Generated types not present yet
+        if: hashFiles('frontend/lib/api-types.ts') == '' || hashFiles('backend/app/main.py') == ''
+        run: echo "frontend/lib/api-types.ts or backend/app/main.py not found; contract check skipped"
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        if: hashFiles('frontend/lib/api-types.ts') != '' && hashFiles('backend/app/main.py') != ''
+
+      - uses: actions/setup-node@v7.1.0
+        if: hashFiles('frontend/lib/api-types.ts') != '' && hashFiles('backend/app/main.py') != ''
+        with:
+          node-version: 24
+
+      - name: Install backend
+        if: hashFiles('frontend/lib/api-types.ts') != '' && hashFiles('backend/app/main.py') != ''
+        working-directory: backend
+        run: uv sync
+
+      - name: frontend/lib/api-types.ts matches backend schemas
+        if: hashFiles('frontend/lib/api-types.ts') != '' && hashFiles('backend/app/main.py') != ''
+        run: node scripts/gen-types.mjs --check

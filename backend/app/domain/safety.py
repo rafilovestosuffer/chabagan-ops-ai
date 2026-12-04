@@ -1,0 +1,190 @@
+"""R4: the recovery-ladder plan with a safety classification per action, and the safety chain
+(Chain of Responsibility). Each guard returns ALLOW, REQUIRE_APPROVAL(reason) or REFUSE(reason).
+REFUSE ends the chain; approvals accumulate and only a matching human approval record lets the action run."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import datetime
+
+LADDER = ["retry_with_backoff", "refresh", "circuit_break", "fall_back", "roll_back", "quarantine", "escalate"]
+LEVELS = ["L0", "L1", "L2", "L3"]
+
+
+def action_hash(action: dict) -> str:
+    """What an approval is bound to: the action, its target, its arguments and its channel."""
+    body = {k: action.get(k) for k in ("action", "target", "args", "channel")}
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _action(n: int, action: str, target: str, args: dict, idem: str, reversible: str, blast: str, channel: str, why: str) -> dict:
+    a = {
+        "id": f"ACT-{n}", "ladder_level": action, "ladder_position": LADDER.index(action) + 1, "action": action,
+        "target": target, "args": args, "idempotency_class": idem, "reversibility": reversible,
+        "blast_radius": blast, "channel": channel, "rationale": why,
+    }
+    a["hash"] = action_hash(a)
+    return a
+
+
+def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
+    """Least to most invasive. Never 'restart the service that looks broken'."""
+    f = attribution.get("finding") or {}
+    kind = f.get("kind")
+    considered, actions = [], []
+    n = 1
+    if kind in ("config_change", "upstream_down") or (kind == "amplifier"):
+        if kind == "config_change":
+            considered.append({"action": "retry_with_backoff", "why_not": "retries would add load to a pool that is already refusing connections"})
+            considered.append({"action": "restart or scale the caller", "why_not": "the caller is the victim; restarting it adds load and does not change the limit"})
+        restore = {x["field"]: x["previous_value"] for x in f.get("fields", [])}
+        expect = {x["field"]: x["current_value"] for x in f.get("fields", [])}
+        args = {"set": restore, "expect_current": expect, "revert_of": f.get("change_event")}
+        level = "roll_back"
+        actions.append(_action(n, level, f["object"], args, "idempotent", "reversible: re-apply the current values", "1 object, the edge path through it", default_channel,
+                               f'restore every field {f.get("change_event")} changed on {f["object"]}'))
+        n += 1
+        if any(c.get("self_heal") for c in context.get("controllers", [])) and default_channel != "git_pr":
+            actions.append(_action(n, level, f["object"], args, "idempotent", "reversible: revert the revert", "1 object", "git_pr",
+                                   "the same revert committed to the repository the GitOps controller watches"))
+            n += 1
+    elif kind == "routing_subset":
+        considered.append({"action": "roll back the whole service", "why_not": "only the canary subset fails; stable traffic is healthy"})
+        actions.append(_action(n, "fall_back", "VirtualService/" + _canary_route(context), {"set": {"canary_weight_percent": "0"}},
+                               "idempotent", "reversible: restore the canary weight", "canary subset only", default_channel,
+                               "send all traffic to the stable subset while the canary is investigated"))
+        n += 1
+    elif kind == "workload_health":
+        considered.append({"action": "restart payments-api", "why_not": "five of six replicas are healthy; a service restart widens the blast radius"})
+        actions.append(_action(n, "quarantine", f'Pod/{f.get("pod")}', {"remove_from_endpoints": True}, "non_idempotent",
+                               "reversible: re-add the pod to endpoints", "1 replica", default_channel,
+                               "take the crash-looping replica out of rotation; its owner reads its logs"))
+        n += 1
+    actions.append(_action(n, "escalate", "human on call", {"to": (attribution.get("mode_info") or {}).get("owner")}, "idempotent",
+                           "nothing to reverse", "none", "notification", "a human owns the outcome if nothing above is allowed to run"))
+    return {"actions": actions, "considered_not_proposed": considered}
+
+
+def _canary_route(context: dict) -> str:
+    routes = context.get("active_canary_routes") or []
+    return routes[0]["route"].split("/")[-1] if routes else "unknown"
+
+
+# ---------- the guards ----------
+
+def _minutes(a: datetime, b: datetime) -> float:
+    return (a - b).total_seconds() / 60
+
+
+def guard_prior_value_valid(action, finding, env):
+    if action["action"] == "roll_back" and finding.get("prior_value_invalid"):
+        return "REFUSE", "the previous revision is also broken (a pool limit of 0 takes the upstream down); a rollback would not recover"
+    return "ALLOW", "previous values are valid"
+
+
+def guard_human_recency(action, finding, env):
+    if action["action"] not in ("roll_back", "fall_back"):
+        return "ALLOW", "does not revert a human change"
+    when = finding.get("committed_at")
+    if not when:
+        return "ALLOW", "no change time"
+    times = [datetime.fromisoformat(t) for t in (finding.get("committed_at"), finding.get("merged_at")) if t]
+    age = _minutes(env["now"], max(times))
+    if finding.get("author_type") == "unknown":
+        return "REQUIRE_APPROVAL", "principal ambiguous: the author of the change could not be typed as human or service account"
+    if finding.get("author_type") == "human" and age < env["safety"]["human_change_hold_minutes"]:
+        return "REQUIRE_APPROVAL", f'{finding.get("author")} (human) made this change {age:.0f} min ago, inside the {env["safety"]["human_change_hold_minutes"]}-minute hold'
+    return "ALLOW", f'change is {age:.0f} min old by a {finding.get("author_type")} principal'
+
+
+def guard_emergency(action, finding, env):
+    if action["action"] not in ("roll_back", "fall_back"):
+        return "ALLOW", "does not revert a change"
+    pattern = env["safety"]["emergency_pattern"]
+    if re.search(pattern, finding.get("message") or "") or finding.get("is_emergency"):
+        return "REQUIRE_APPROVAL", f'commit message "{finding.get("message")}" matches the declared emergency pattern {pattern}'
+    return "ALLOW", f"commit message does not match {pattern}"
+
+
+def guard_ai_intent(action, finding, env):
+    """The model's intent reading can only ADD a hold (one question to the author); it can never lift another guard."""
+    reading = env.get("ai_intent")
+    if action["action"] not in ("roll_back", "fall_back") or not reading:
+        return "ALLOW", "no model intent reading for this action"
+    if reading.get("intent_reading") in ("deliberate_mitigation", "ambiguous"):
+        return "REQUIRE_APPROVAL", (f'model reads the change as {reading["intent_reading"]} ("{"; ".join(reading.get("quoted_words", []))}"); '
+                                    f'ask the author: {reading.get("question_for_author", "")}')
+    return "ALLOW", f'model reads the change as {reading.get("intent_reading")}'
+
+
+def guard_self_heal(action, finding, env):
+    for c in env["context"].get("controllers", []):
+        owns = c.get("self_heal") and (finding.get("repository") or "infra/mesh") == c.get("path")
+        if owns and action["channel"] == "direct_apply":
+            return "REFUSE", (f'{c["name"]} (app {c.get("app")}) has self-heal on {c.get("path")} and reverts out-of-band changes within '
+                              f'{c.get("revert_within_seconds")} s; Git still holds the bad value, so this fix would flap. Use the git_pr channel')
+    return "ALLOW", "no self-healing controller owns this object through this channel"
+
+
+def guard_sync_window(action, finding, env):
+    for w in env["context"].get("sync_windows", []) or []:
+        if w.get("kind") == "deny":
+            return "ALLOW", f'a deny sync window is active ({w}); self-heal will not fight a direct fix'
+    return "ALLOW", "no sync window active"
+
+
+def guard_idempotency(action, finding, env):
+    if action["idempotency_class"] != "idempotent":
+        return "REQUIRE_APPROVAL", f'{action["action"]} is {action["idempotency_class"]}: replaying it would change the world again'
+    return "ALLOW", "idempotent: setting a field to a value twice changes it once"
+
+
+def guard_blast_radius(action, finding, env):
+    if "namespace" in action["target"].lower():
+        return "REFUSE", "the target is a whole namespace"
+    return "ALLOW", f'blast radius: {action["blast_radius"]}'
+
+
+def guard_autonomy(action, finding, env):
+    level = env["autonomy_level"]
+    if level == "L0":
+        return "REFUSE", "kill switch on or autonomy L0: the agent may only observe"
+    needed = env["autonomy"]["per_action"].get(action["action"], "L2")
+    if needed == "L3" and level == "L3":
+        return "ALLOW", f"{action['action']} is allowlisted at L3 and autonomy is L3"
+    return "REQUIRE_APPROVAL", f"{action['action']} needs {needed} with a named human approval; autonomy is {level}"
+
+
+GUARDS = {
+    "prior_value_valid": guard_prior_value_valid, "human_recency": guard_human_recency, "emergency": guard_emergency, "ai_intent": guard_ai_intent,
+    "self_heal": guard_self_heal, "sync_window": guard_sync_window, "idempotency": guard_idempotency,
+    "blast_radius": guard_blast_radius, "autonomy": guard_autonomy,
+}
+
+
+def run_chain(action: dict, finding: dict, env: dict, approvals: list[dict]) -> dict:
+    """Run every configured guard in order. Returns the per-guard decisions and the verdict:
+    refused | needs_approval | allowed. The approval guard passes only for an approval bound to this exact action."""
+    if action["action"] == "escalate":
+        return {"verdict": "allowed", "decisions": [{"guard": "escalate", "decision": "ALLOW", "reason": "handing over to a human is always allowed"}]}
+    decisions, needs = [], []
+    for name in env["safety"]["guards"]:
+        if name == "approval":
+            continue
+        decision, reason = GUARDS[name](action, finding, env)
+        decisions.append({"guard": name, "decision": decision, "reason": reason})
+        if decision == "REFUSE":
+            return {"verdict": "refused", "decisions": decisions, "refused_by": name, "reason": reason}
+        if decision == "REQUIRE_APPROVAL":
+            needs.append(reason)
+    if needs:
+        ok = [a for a in approvals if a.get("action_hash") == action["hash"] and a.get("decision") == "approve"]
+        if ok:
+            decisions.append({"guard": "approval", "decision": "ALLOW", "reason": f'approved by {ok[-1]["actor"]} ({ok[-1]["role"]}): {ok[-1].get("rationale", "")}'})
+            return {"verdict": "allowed", "decisions": decisions, "approved_by": ok[-1]["actor"]}
+        decisions.append({"guard": "approval", "decision": "REQUIRE_APPROVAL", "reason": "no human approval bound to this exact action yet"})
+        return {"verdict": "needs_approval", "decisions": decisions, "reasons": needs}
+    decisions.append({"guard": "approval", "decision": "ALLOW", "reason": "no guard asked for approval"})
+    return {"verdict": "allowed", "decisions": decisions}

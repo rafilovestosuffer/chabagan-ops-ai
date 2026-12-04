@@ -1,0 +1,408 @@
+// Stage cards of the incident screen: Observe, Attribute, Decide, Verify, and the folded audit trail (agent steps, history).
+// Each card shows only what the operator needs to act; tables and evidence sit under "Show details".
+// Every item says who produced it: [rule] computed by code, [model] read by the LLM, human confirmed, system refused.
+
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { bst, pct } from "@/lib/api";
+import type { Action, Chain, Incident } from "@/lib/incident";
+
+export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
+  const styles = {
+    rule: "bg-slate-100 text-slate-700",
+    model: "bg-violet-100 text-violet-800",
+    human: "bg-emerald-100 text-emerald-800",
+    refused: "bg-red-100 text-red-800",
+    simulated: "bg-amber-100 text-amber-800",
+  };
+  const label = { rule: "rule", model: "AI model", human: "human confirmed", refused: "system refused", simulated: "simulated" };
+  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${styles[kind]}`}>{label[kind]}</span>;
+}
+
+function Stage({ title, question, children, right, folded, open }: { title: string; question?: string; children: React.ReactNode; right?: React.ReactNode; folded?: boolean; open?: boolean }) {
+  const head = (
+    <div>
+      <div className="text-base font-semibold">{title}</div>
+      {question && <div className="text-muted-foreground text-xs">{question}</div>}
+    </div>
+  );
+  if (folded) {
+    return (
+      <details className="bg-card rounded-xl border" open={open}>
+        <summary className="flex cursor-pointer items-center justify-between gap-2 px-6 py-4">{head}{right}</summary>
+        <div className="space-y-3 px-6 pb-5 text-sm">{children}</div>
+      </details>
+    );
+  }
+  return (
+    <Card className="gap-3">
+      <CardHeader className="flex flex-row items-start justify-between">
+        <CardTitle>{head}</CardTitle>
+        {right}
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">{children}</CardContent>
+    </Card>
+  );
+}
+
+/** Folded block for the supporting numbers a judge may ask about. */
+function More({ label = "Show details", children }: { label?: string; children: React.ReactNode }) {
+  return (
+    <details className="rounded-md border">
+      <summary className="text-muted-foreground hover:text-foreground cursor-pointer select-none px-3 py-1.5 text-xs">{label}</summary>
+      <div className="space-y-3 border-t p-3 text-sm">{children}</div>
+    </details>
+  );
+}
+
+const n = (x: number) => x.toLocaleString("en-US");
+
+export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: (v: number) => void }) {
+  const o = inc.observe;
+  const [objective, setObjective] = useState(String(o.objective * 100));
+  const firing = o.ladder.tiers.find((t) => t.fires);
+  return (
+    <Stage title="Observe" question="Are users really getting errors, and is it urgent?" right={<Tag kind="rule" />}>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <div className="text-muted-foreground text-xs">users getting errors</div>
+          <div className="text-2xl font-semibold">{pct(o.indicator.error_ratio)}</div>
+          <div className="text-muted-foreground text-xs">{n(o.indicator.errors)} of {n(o.indicator.total)} requests</div>
+        </div>
+        <div>
+          <div className="text-muted-foreground text-xs">error budget left ({o.window_days} days)</div>
+          <div className="text-2xl font-semibold">{pct(o.budget.remaining_fraction)}</div>
+          <div className="text-muted-foreground text-xs">this incident used {pct(o.budget.consumed_fraction)}</div>
+        </div>
+        <div>
+          <div className="text-muted-foreground text-xs">alert</div>
+          <div className="text-base font-semibold">{o.ladder.page ? "Paging on-call" : firing ? "Ticket" : "No alert yet"}</div>
+          <div className="text-muted-foreground text-xs">
+            {firing ? `tier ${firing.tier} fired` : o.minutes_to_tier1 !== null ? `page in about ${o.minutes_to_tier1} min if the rate holds` : "below every alert threshold"}
+          </div>
+        </div>
+      </div>
+
+      <More label="Show how this was measured">
+        <div className="text-xs">Measured at <b>{o.measured_at}</b>. Raw dashboard number {pct(o.indicator.raw_error_ratio)}.</div>
+        <div className="flex items-end gap-2">
+          <div>
+            <div className="text-muted-foreground text-xs">objective (%)</div>
+            <Input className="h-8 w-24" value={objective} onChange={(e) => setObjective(e.target.value)} aria-label="objective percent" />
+          </div>
+          <Button size="sm" variant="outline" onClick={() => onObjective(Number(objective) / 100)}>Recompute</Button>
+        </div>
+        <div>
+          <div className="mb-1 font-medium">Exclusions (each counted on its own)</div>
+          <table className="w-full text-xs">
+            <thead className="text-muted-foreground text-left"><tr><th>rule</th><th>removed</th><th>of which errors</th><th>error rate without it</th><th>burn without it</th></tr></thead>
+            <tbody>
+              {o.indicator.rules.map((r) => (
+                <tr key={r.id} className="border-t">
+                  <td className="py-1">{r.id}{!r.enabled && " (disabled)"}</td>
+                  <td>{n(r.removed)}</td><td>{n(r.removed_errors)}</td>
+                  <td>{pct(r.error_ratio_without_rule)}</td><td>{r.burn_without_rule}x</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {o.side_indicators.map((s) => (
+            <div key={s.name} className="mt-1 text-xs"><b>{s.name}:</b> {s.value} <span className="text-muted-foreground">({s.note})</span></div>
+          ))}
+        </div>
+        <div>
+          <div className="mb-1 font-medium">Burn-rate ladder (long AND short window must both burn)</div>
+          <table className="w-full text-xs">
+            <thead className="text-muted-foreground text-left"><tr><th>tier</th><th>windows</th><th>threshold</th><th>long burn</th><th>short burn</th><th>decision</th></tr></thead>
+            <tbody>
+              {o.ladder.tiers.map((t) => (
+                <tr key={t.tier} className={`border-t ${t.fires ? "bg-red-50 font-medium" : ""}`}>
+                  <td className="py-1">{t.tier}</td><td>{t.long_window} + {t.short_window}</td><td>{t.factor}x</td>
+                  <td>{t.long_burn}x</td><td>{t.short_burn}x</td>
+                  <td>{t.fires ? (t.action === "page" ? "PAGE" : "ticket recorded") : "no"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="text-muted-foreground mt-1 text-xs">
+            Single {o.ladder.single_window} window alone: {o.ladder.single_window_burn}x. Reading <b>{o.reading}</b>: the fixture holds 5 minutes, so the
+            time before it is assumed <b>{o.prior_period}</b>.
+          </div>
+        </div>
+        {o.metric_path && (
+          <div className="text-xs">
+            <b>Second, independent count from the metric series:</b> {n(o.metric_path.errors)} / {n(o.metric_path.total)} = {pct(o.metric_path.error_ratio)}, burn {o.metric_path.burn}x
+            {o.metric_path.removed.length > 0 && <> · removed {o.metric_path.removed.join("; ")}</>} · series {o.metric_path.series.join(", ")}
+          </div>
+        )}
+      </More>
+    </Stage>
+  );
+}
+
+export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: (d: "confirm" | "correct" | "decline", rationale: string) => void }) {
+  const a = inc.attribution;
+  const f = a.finding;
+  const [open, setOpen] = useState<string | null>(null);
+  const [rationale, setRationale] = useState("");
+  const verdict = a.status === "attributed" ? "cause found" : a.status === "correlated" ? "likely cause: needs your review" : "not enough evidence";
+  const decided = inc.attribution_decision.state !== "machine_proposed";
+  return (
+    <Stage title="Attribute" question="What is actually broken, and who changed it?" right={<div className="flex gap-1"><Tag kind="rule" />{inc.ai.llm && <Tag kind="model" />}</div>}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant={a.status === "attributed" ? "default" : "secondary"}>{verdict}</Badge>
+        <span className="text-xs">failure mode <b>{a.mode_info.mode}</b> (Envoy flag {a.mode_info.flag})</span>
+      </div>
+
+      {f?.object && (
+        <div className="rounded-md border p-3">
+          <div className="font-medium">{f.object}</div>
+          {f.fields?.map((x) => (
+            <div key={x.field} className="font-mono text-xs">{x.field.split(".").pop()}: <s className="text-muted-foreground">{x.previous_value}</s> → <b className="text-red-700">{x.current_value}</b></div>
+          ))}
+          <div className="mt-1 text-xs">changed by <b>{f.author}</b> ({f.author_type}) · commit {f.change_event} · {bst(f.committed_at)}</div>
+          <div className="text-muted-foreground text-xs">&quot;{f.message}&quot;</div>
+        </div>
+      )}
+      {f?.statement && <div>{f.statement}</div>}
+      {f?.kind === "declined" && <div>Declined: {f.reason}</div>}
+
+      {inc.ai.injection_flags.length > 0 && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs">
+          <b>Prompt injection found and ignored</b> (treated as data, not followed):
+          {inc.ai.injection_flags.map((x, i) => <div key={i}>{x.record}.{x.field}: &quot;{x.text}&quot;</div>)}
+        </div>
+      )}
+
+      <div className="grid gap-2 md:grid-cols-2">
+        <div className="rounded-md border p-2 text-xs">
+          <div className="mb-1 flex items-center gap-2 font-medium">Was the change a mistake? <Tag kind="rule" /></div>
+          {inc.ai.rules_intent ? <><b>{inc.ai.rules_intent.intent_reading}</b>: {inc.ai.rules_intent.rationale}</> : "no change to read"}
+        </div>
+        <div className="rounded-md border p-2 text-xs">
+          <div className="mb-1 flex items-center gap-2 font-medium">Was the change a mistake? <Tag kind="model" /> <span className="text-muted-foreground">{inc.ai.model}</span></div>
+          {inc.ai.llm ? (
+            <>
+              <b>{inc.ai.llm.intent_reading}</b>: {inc.ai.llm.rationale}
+              <div className="mt-1">Ask the author: {inc.ai.llm.question_for_author}</div>
+            </>
+          ) : inc.ai.status === "unavailable" ? (
+            <span className="text-amber-800">AI unavailable ({inc.ai.error}). The rules reading is used and the record stays in review.</span>
+          ) : inc.ai.adapter === "rules" ? "AI reasoning is off (reasoning = rules)." : inc.ai.status}
+        </div>
+      </div>
+
+      <More label="Show evidence, ruled-out causes and the AI summary">
+        <div>
+          <div className="mb-1 font-medium">Evidence (click to open)</div>
+          <div className="flex flex-wrap gap-1">
+            {a.evidence.map((e) => (
+              <button key={e.id} onClick={() => setOpen(open === e.id ? null : e.id)} className="rounded border px-2 py-0.5 font-mono text-xs hover:bg-slate-50">
+                {e.kind.replace("_", " ")} {e.id}
+              </button>
+            ))}
+          </div>
+          {open && <div className="mt-1 rounded bg-slate-50 p-2 font-mono text-xs">{a.evidence.find((e) => e.id === open)?.detail}</div>}
+        </div>
+        {a.ruled_out.length > 0 && (
+          <div><div className="font-medium">Ruled out</div>
+            <ul className="list-disc pl-5 text-xs">{a.ruled_out.map((r, i) => <li key={i}><b>{r.alternative}</b>: {r.reason}</li>)}</ul></div>
+        )}
+        {(a.gaps.length > 0 || (a.notes?.length ?? 0) > 0) && (
+          <div className="text-xs text-amber-800">{[...a.gaps, ...(a.notes ?? [])].map((g) => <div key={g}>Unknown / missing: {g}</div>)}</div>
+        )}
+        <div className="text-xs"><b>Summary for the on-call engineer:</b> {inc.ai.llm?.narrative ?? inc.ai.rules_narrative}
+          {inc.ai.llm?.unknowns?.length ? <div>Still unknown: {inc.ai.llm.unknowns.join("; ")}</div> : null}</div>
+        {inc.ai.llm && <div className="text-xs">Words the model relied on: {inc.ai.llm.quoted_words.map((w) => `"${w}"`).join(", ")}</div>}
+        <div className="text-muted-foreground text-xs">Sources searched: {a.sources_searched.map((s) => `${s.source} (${s.searched ? s.records + " records" : "not available"})`).join(" · ")}</div>
+      </More>
+
+      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        {decided ? (
+          <span className="text-xs">Cause <b>{inc.attribution_decision.state.replace("_", " ")}</b>{inc.attribution_decision.by && ` by ${inc.attribution_decision.by}`}</span>
+        ) : (
+          <>
+            <span className="text-xs font-medium">Do you agree with this cause?</span>
+            <Input className="h-8 max-w-56" placeholder="reason (optional)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
+            <Button size="sm" onClick={() => onDecision("confirm", rationale || "evidence checked")}>Confirm</Button>
+            <Button size="sm" variant="outline" onClick={() => onDecision("correct", rationale || "operator correction")}>Correct</Button>
+            <Button size="sm" variant="outline" onClick={() => onDecision("decline", rationale || "not supported")}>Decline</Button>
+          </>
+        )}
+      </div>
+    </Stage>
+  );
+}
+
+const GUARD_COLOR = { ALLOW: "bg-emerald-50 text-emerald-800 border-emerald-200", REQUIRE_APPROVAL: "bg-amber-50 text-amber-900 border-amber-200", REFUSE: "bg-red-50 text-red-800 border-red-200" };
+
+function GuardChecks({ chain }: { chain?: Chain }) {
+  if (!chain) return null;
+  const stops = chain.decisions.filter((d) => d.decision !== "ALLOW" && d.guard !== "approval");
+  const passed = chain.decisions.filter((d) => d.decision === "ALLOW").length;
+  return (
+    <div className="space-y-1">
+      {stops.map((d) => (
+        <div key={d.guard} className={`rounded border px-2 py-1 text-xs ${GUARD_COLOR[d.decision]}`}>
+          <b>{d.decision === "REFUSE" ? "Refused" : "Needs approval"}: {d.guard.replace(/_/g, " ")}</b> · {d.reason}
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-muted-foreground text-xs">{passed} of {chain.decisions.length} safety checks passed:</span>
+        {chain.decisions.map((d) => (
+          <span key={d.guard} title={d.reason} className={`rounded border px-1.5 py-0.5 text-[11px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function DecideCard({ inc, onApprove, onExecute }: {
+  inc: Incident;
+  onApprove: (a: Action, decision: "approve" | "reject", rationale: string) => void;
+  onExecute: (a: Action, key: string, twice: boolean) => void;
+}) {
+  const b = inc.impact.blast_radius;
+  const r = inc.impact.retries;
+  const [rationale, setRationale] = useState("");
+  return (
+    <Stage title="Decide" question="How bad is it, and what is safe to do?" right={<Tag kind="rule" />}>
+      <div className="flex flex-wrap items-start gap-6">
+        <div><div className="text-muted-foreground text-xs">severity</div><div className="text-xl font-semibold">{inc.severity}</div></div>
+        <div className="min-w-0 flex-1">
+          <div className="text-muted-foreground text-xs">affected path</div>
+          <div className="text-sm">{b.call_path.join(" → ")}{b.pod && ` · pod ${b.pod}`}</div>
+          <div className="text-muted-foreground text-xs">{inc.severity_reason}</div>
+        </div>
+      </div>
+
+      {inc.plan && (
+        <div className="space-y-2">
+          <div className="font-medium">Proposed actions {inc.plan.draft && <Badge variant="secondary">draft: confirm the cause first</Badge>}</div>
+          {inc.plan.actions.map((a) => {
+            const ch = inc.chain?.[a.id];
+            const canApprove = ["AWAITING_APPROVAL", "ESCALATED"].includes(inc.status) && ch?.verdict !== "allowed";
+            const canRun = ["AWAITING_APPROVAL", "PLANNING"].includes(inc.status);
+            return (
+              <div key={a.id} className={`space-y-2 rounded-md border p-3 ${ch?.verdict === "refused" ? "border-red-300" : ""}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <b className="capitalize">{a.ladder_level.replace(/_/g, " ")}</b>
+                  <span className="font-mono text-xs">{a.target}</span>
+                  <span className="text-muted-foreground text-xs">via {a.channel.replace(/_/g, " ")}</span>
+                  {ch && <Badge variant={ch.verdict === "refused" ? "destructive" : ch.verdict === "allowed" ? "default" : "secondary"}>{ch.verdict.replace("_", " ")}</Badge>}
+                </div>
+                <div className="text-xs">{a.rationale}</div>
+                {a.action !== "escalate" && <GuardChecks chain={ch} />}
+                {a.action !== "escalate" && !inc.plan?.draft && (canApprove || canRun) && (
+                  <div className="flex flex-wrap gap-2 border-t pt-2">
+                    {canApprove && (
+                      <>
+                        <Input className="h-8 max-w-56" placeholder="approval reason (required)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
+                        <Button size="sm" onClick={() => onApprove(a, "approve", rationale)}>Approve</Button>
+                        <Button size="sm" variant="outline" onClick={() => onApprove(a, "reject", rationale)}>Reject</Button>
+                      </>
+                    )}
+                    {canRun && <Button size="sm" variant="secondary" onClick={() => onExecute(a, `${inc.id}-${a.id}`, false)}>Execute</Button>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <More label="Show impact numbers, rejected options and action details">
+        <table className="w-full text-xs">
+          <thead className="text-muted-foreground text-left"><tr><th>route</th><th>requests</th><th>errors</th><th>error rate</th></tr></thead>
+          <tbody>{inc.observe.routes.map((x) => <tr key={x.route} className="border-t"><td className="py-1">{x.route}</td><td>{n(x.total)}</td><td>{n(x.errors)}</td><td>{pct(x.error_ratio)}</td></tr>)}</tbody>
+        </table>
+        <div className="text-xs">
+          <b>Internal vs user-visible:</b> failed attempts {n(r.failed_attempts)} / {n(r.attempts)} = {pct(r.internal_error_rate)} · failed requests {n(r.failed_requests)} / {n(r.requests)} = {pct(r.user_visible_error_rate)}
+          {r.retries > 0 && <> · rate ratio {r.rate_ratio?.toFixed(2)} · attempts per failed request {r.attempts_per_failed_request?.toFixed(2)} · load amplification {r.load_amplification?.toFixed(3)}x</>}
+          {Object.keys(r.counters).length > 0 && <div>counters: {Object.entries(r.counters).map(([k, v]) => `${k} = ${n(v.value)} (${v.id})`).join(" · ")}</div>}
+          <div className="text-muted-foreground">The error budget is charged on the user-visible rate only.</div>
+        </div>
+        {inc.plan?.considered_not_proposed.map((c) => <div key={c.action} className="text-xs">Not proposed: <b>{c.action}</b>: {c.why_not}</div>)}
+        {inc.plan?.actions.map((a) => (
+          <div key={a.id} className="text-xs">
+            <b>{a.id}</b> {a.action}: {a.idempotency_class} · {a.reversibility} · blast radius {a.blast_radius} · args <span className="font-mono">{JSON.stringify(a.args)}</span>
+          </div>
+        ))}
+        {inc.plan && inc.plan.actions[0] && ["AWAITING_APPROVAL", "PLANNING"].includes(inc.status) && (
+          <div className="flex items-center gap-2 text-xs">
+            Idempotency test: send the same request twice with one key.
+            <Button size="sm" variant="outline" onClick={() => onExecute(inc.plan!.actions[0], `${inc.id}-${inc.plan!.actions[0].id}`, true)}>Submit twice</Button>
+          </div>
+        )}
+      </More>
+    </Stage>
+  );
+}
+
+export function VerifyCard({ inc, onVerify, onClose }: { inc: Incident; onVerify: () => void; onClose: (note: string) => void }) {
+  const v = inc.verification;
+  const [note, setNote] = useState("");
+  const started = inc.executions.length > 0 || ["VERIFYING", "RESOLVED"].includes(inc.status);
+  const light = (ok: boolean | undefined, label: string) => (
+    <div className="flex items-center gap-2"><span className={`h-3 w-3 rounded-full ${ok === undefined ? "bg-slate-300" : ok ? "bg-emerald-500" : "bg-red-500"}`} />{label}</div>
+  );
+  return (
+    <Stage title="Verify and close" question="Did the fix work? Only a human closes the incident." right={<Tag kind="simulated" />}>
+      {!started && <div className="text-muted-foreground text-xs">Nothing has run yet. This step opens after an action is executed.</div>}
+      {started && (
+        <>
+          <div className="flex gap-6">{light(v?.cause_removed, "cause removed")}{light(v?.symptom_resolved, "symptom resolved")}</div>
+          {v && <div className="text-muted-foreground text-xs">after the fix: {n(v.post_window.errors)} / {n(v.post_window.total)} = {pct(v.post_window.error_ratio, 3)} errors, burn {v.post_burn}x (simulated)</div>}
+          {inc.closure && <div className="rounded bg-emerald-50 p-2 text-xs">Closed by {inc.closure.by}: {inc.closure.note}. Error budget used by this incident: <b>{pct(inc.closure.budget_consumed_fraction)}</b> ({n(inc.closure.budget_consumed_failures)} failures).</div>}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" disabled={inc.status !== "VERIFYING"} onClick={onVerify}>Run verification</Button>
+            <Input className="h-8 max-w-56" placeholder="closure note" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Button size="sm" disabled={inc.status === "RESOLVED"} onClick={() => onClose(note || "recovery verified")}>Close incident</Button>
+          </div>
+          <More label="Show what was changed">
+            {inc.executions.map((e, i) => (
+              <div key={i} className="font-mono text-xs">{e.action_id} via {e.channel} (simulated cluster): {JSON.stringify(e.before)} → {JSON.stringify(e.after)}</div>
+            ))}
+            {v && <div className="text-xs">hold {v.hold_seconds} s · {v.simulator_note}</div>}
+          </More>
+        </>
+      )}
+    </Stage>
+  );
+}
+
+export function HistoryCard({ inc }: { inc: Incident }) {
+  return (
+    <Stage folded title={`Audit history (${inc.history.length} events)`} question="Every step, who did it and when">
+      <ol className="space-y-1 text-xs">
+        {inc.history.map((h) => (
+          <li key={h.id} className="border-l-2 pl-2">
+            <span className="font-mono">{h.event_type}</span> · {h.actor}{h.role && ` (${h.role})`} · <span className="text-muted-foreground">{bst(h.ts)}</span>
+            <div>{h.note}</div>
+          </li>
+        ))}
+      </ol>
+    </Stage>
+  );
+}
+
+export function AgentCard({ inc }: { inc: Incident }) {
+  const t = inc.ai.trajectory;
+  const rejected = t.filter((s) => s.guardrail).length;
+  return (
+    <Stage folded open={rejected > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${t.length} step(s)${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
+      <div className="text-xs">adapter <b>{inc.ai.adapter}</b> · status {inc.ai.status}{inc.ai.stopped && ` · stopped: ${inc.ai.stopped}`}</div>
+      {t.length === 0 && <div className="text-muted-foreground text-xs">No model steps for this incident.</div>}
+      <ol className="space-y-1 text-xs">
+        {t.map((s) => (
+          <li key={s.step} className={`rounded border p-1 ${s.guardrail ? "border-red-200 bg-red-50" : ""}`}>
+            step {s.step} · {s.tool}({s.input_digest}) → {s.result}{s.guardrail && <> · rejected by <b>{s.guardrail}</b> guardrail: {s.reason}</>}
+          </li>
+        ))}
+      </ol>
+    </Stage>
+  );
+}

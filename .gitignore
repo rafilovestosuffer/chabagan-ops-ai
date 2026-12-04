@@ -1,0 +1,51 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# node / next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# data and local files
+*.sqlite
+*.db
+data/raw/
+*.log
+.DS_Store
+Thumbs.db
+CLAUDE.local.md
+
+# generated-type check temp files
+shared/.openapi.check.json
+frontend/lib/.api-types.check.ts
+
+# prep material on the leader's laptop only (rulebook, playbook, research); never committed
+/_prep/
+/research_notes/
+
+# local tool state, caches, build output, keys, model weights
+.claude/settings.local.json
+.claude/worktrees/
+.hive/
+.claude/*.lock
+.ruff_cache/
+.mypy_cache/
+coverage/
+/build
+dist/
+.vercel
+*.pem
+*.pt
+*.onnx
+*.gguf
+*.safetensors

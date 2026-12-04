@@ -1,0 +1,36 @@
+"""Fixture adapter (telemetry ports for Part I): reads the organizers' compact scenario files and expands the
+columnar request observations (Appendix A.2). Any file with the same shape works, including a regenerated seed."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def fixture_dir(relative: str) -> Path:
+    return REPO / relative
+
+
+def list_scenarios(relative: str) -> list[dict]:
+    index = json.loads((fixture_dir(relative) / "index.json").read_text(encoding="utf-8"))
+    return [{"id": s["id"], "title": s["title"], "file": s["file"]} for s in index["scenarios"]]
+
+
+def load(relative: str, scenario_id: str) -> dict:
+    """Return the scenario with request_observations expanded to named-field rows (ids REQ-00001...)."""
+    known = {s["id"]: s["file"] for s in list_scenarios(relative)}
+    if scenario_id not in known:
+        raise KeyError(scenario_id)
+    data = json.loads((fixture_dir(relative) / known[scenario_id]).read_text(encoding="utf-8"))
+    cols = data["request_observations"]["columns"]
+    rows = [dict(zip(cols, r), id=f"REQ-{n:05d}") for n, r in enumerate(data["request_observations"]["rows"], start=1)]
+    data["request_rows"] = rows
+    data.pop("request_observations")
+    return data
+
+
+def load_llm_faults() -> list[dict]:
+    path = REPO / "fixtures" / "agentic" / "llm-faults.json"
+    return json.loads(path.read_text(encoding="utf-8"))["outputs"]

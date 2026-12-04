@@ -1,0 +1,482 @@
+"""Application layer: the pipeline (Collect -> Observe -> Correlate/Attribute -> Decide -> Remediate -> Verify)
+and the human commands. Moves the lifecycle only through recorded transitions; every decision writes a history event."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import re
+
+from app import config as config_mod
+from app.adapters import fixtures, store
+from app.ai import reasoning
+from app.domain import attribution as attribution_mod
+from app.domain import impact, lifecycle, safety, simulator, slo
+
+
+class ApiError(Exception):
+    """An answer to the caller. Raised inside a transaction it commits the events written so far (the refusal
+    record) without saving any state change, because callers only save the incident on success."""
+
+    commit_on_raise = True
+
+    def __init__(self, status: int, code: str, message: str, detail: str = ""):
+        super().__init__(message)
+        self.status, self.code, self.message, self.detail = status, code, message, detail
+
+
+SYSTEM = "platform"
+
+
+# ---------- helpers ----------
+
+def _transition(conn, inc: dict, target: str, actor: str, role: str | None, note: str, data: dict | None = None) -> None:
+    event = lifecycle.check(inc["status"], target)
+    previous = inc["status"]
+    inc["status"] = target
+    store.add_event(conn, inc["id"], event, actor, role, f"{previous} -> {target}: {note}", (data or {}) | {"from": previous, "to": target}, inc.get("scenario_now"))
+
+
+def _env(inc: dict, cfg: dict) -> dict:
+    return {
+        "now": attribution_mod.parse_time(inc["scenario_now"]), "safety": cfg["safety"], "autonomy": cfg["autonomy"],
+        "autonomy_level": config_mod.autonomy_level(cfg), "context": inc["bundle"].get("context", {}),
+        "ai_intent": (inc.get("ai") or {}).get("llm"),
+    }
+
+
+def _apply_edits(bundle: dict, edits: dict) -> list[str]:
+    """Judge rephrasing (Scenario Lab): replace the commit message / proxy log text before the analysis runs."""
+    applied = []
+    if edits.get("commit_message"):
+        for r in bundle.get("config_revisions", []):
+            r["message"] = edits["commit_message"]
+            r["is_emergency"] = bool(re.search(r"^EMERGENCY-", edits["commit_message"]))
+        applied.append(f'commit message replaced with "{edits["commit_message"]}"')
+    if edits.get("log_message"):
+        for line in bundle.get("log_lines", []):
+            if line.get("level") in ("warn", "error"):
+                body = json.loads(line["message"]) if line["message"].startswith("{") else {}
+                body["msg"] = edits["log_message"]
+                line["message"] = json.dumps(body)
+                line.pop("response_flags", None)
+        applied.append(f'proxy log text replaced with "{edits["log_message"]}"')
+    if edits.get("strip_span_flags"):
+        for s in bundle.get("trace_spans", []):
+            s.get("attributes", {}).pop("response_flags", None)
+        applied.append("response_flags removed from every span")
+    return applied
+
+
+# ---------- observe (computed on read, so a changed objective recomputes from stored counts) ----------
+
+def observe(inc: dict, cfg: dict) -> dict:
+    excl = config_mod.exclusions(cfg)
+    ind = slo.indicator(inc["groups"], excl)
+    objective = cfg["slo"]["objective"]
+    prior = cfg["reading"][inc["reading"]]["prior_period"]
+    tiers = config_mod.tiers(cfg, inc["reading"])
+    lad = slo.ladder(ind["errors"], ind["total"], inc["observed_minutes"], objective, tiers, prior)
+    bud = slo.budget(ind["errors"], ind["total"], inc["observed_minutes"], objective, cfg["slo"]["window_days"])
+    to_page = slo.minutes_to_tier(ind["errors"], ind["total"], inc["observed_minutes"], objective, tiers[0], prior)
+    for r in ind["rules"]:
+        w = r["error_ratio_without_rule"]
+        r["burn_without_rule"] = round(slo.burn_factor(w, objective), 2) if w is not None else None
+    raw_burn = slo.burn_factor(ind["raw_error_ratio"] or 0, objective)
+    side = []
+    canary = [g for g in inc["groups"] if g["is_canary"]]
+    if canary:
+        n = sum(g["count"] for g in canary)
+        e = sum(g["count"] for g in canary if g["error"])
+        side.append({"name": "canary health", "value": f"{e:,} of {n:,} canary requests failed ({e / n:.1%})", "note": "excluded from the SLI, but real users on the canary saw these failures"})
+    shed = [g for g in inc["groups"] if g["mesh_rejected"]]
+    if shed:
+        n = sum(g["count"] for g in shed)
+        side.append({"name": "shed rate", "value": f"{n:,} of {ind['raw_total']:,} requests shed by the local rate limiter ({n / ind['raw_total']:.1%})", "note": "excluded from the SLI; these users were refused"})
+    return {
+        "objective": objective, "window_days": cfg["slo"]["window_days"], "reading": inc["reading"], "prior_period": prior,
+        "measured_at": cfg["slo"]["measured_at"], "indicator": ind, "routes": slo.per_route(inc["groups"], excl),
+        "ladder": lad, "budget": bud, "minutes_to_tier1": to_page, "raw_burn": round(raw_burn, 2),
+        "side_indicators": side, "metric_path": metric_path(inc["bundle"].get("metric_series", []), objective),
+        "thresholds": [{"tier": t.tier, "long": t.long_minutes, "short": t.short_minutes, "factor": t.factor} for t in tiers],
+    }
+
+
+def metric_path(metrics: list[dict], objective: float) -> dict | None:
+    """The second, independent route to the indicator: edge counters, with exclusions applied by label."""
+    edge = [m for m in metrics if m["labels"].get("source") == "gateway-edge"]
+    tot = [m for m in edge if m["name"] == "http_requests_total" and "rollout" not in m["labels"]]
+    err = [m for m in edge if m["name"] == "http_requests_errors_total" and "rollout" not in m["labels"] and "status" not in m["labels"]]
+    if not tot:
+        return None
+    total = tot[0]["value"]
+    errors_all = err[0]["value"] if err else sum(m["value"] for m in edge if m["name"] == "http_requests_errors_total" and "rollout" not in m["labels"])
+    removed, ids = [], [tot[0]["id"]] + ([err[0]["id"]] if err else [])
+    can_t = [m for m in edge if m["name"] == "http_requests_total" and m["labels"].get("rollout") == "canary"]
+    can_e = [m for m in edge if m["name"] == "http_requests_errors_total" and m["labels"].get("rollout") == "canary"]
+    errors, kept = errors_all, total
+    if can_t:
+        kept -= can_t[0]["value"]
+        errors -= can_e[0]["value"] if can_e else 0
+        removed.append(f'canary-route: {can_t[0]["value"]:,} requests ({can_t[0]["id"]})')
+        ids += [can_t[0]["id"]] + ([can_e[0]["id"]] if can_e else [])
+    rl = [m for m in edge if m["name"] == "http_requests_errors_total" and m["labels"].get("status") == "429"]
+    if rl:
+        kept -= rl[0]["value"]
+        errors -= rl[0]["value"]
+        removed.append(f'mesh-local-rate-limit: {rl[0]["value"]:,} requests ({rl[0]["id"]})')
+        ids.append(rl[0]["id"])
+    ratio = errors / kept if kept else 0
+    return {"total": kept, "errors": errors, "error_ratio": ratio, "burn": round(slo.burn_factor(ratio, objective), 2), "removed": removed, "series": ids,
+            "note": "gateway-edge counters count user requests, not attempts, so retried attempts never enter this path"}
+
+
+# ---------- run a scenario: replay -> detect -> attribute -> decide ----------
+
+def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, actor: str) -> dict:
+    cfg = config_mod.effective()
+    reading = reading or cfg["reading"]["default"]
+    if reading not in ("part1", "corrected"):
+        raise ApiError(422, "INVALID_READING", "reading must be part1 or corrected", "field: reading")
+    try:
+        data = fixtures.load(cfg["reading"][reading]["fixtures"], scenario_id)
+    except KeyError:
+        raise ApiError(404, "UNKNOWN_SCENARIO", f"scenario {scenario_id} not found", "see GET /api/scenarios") from None
+    rows = data.pop("request_rows")
+    bundle = {k: data.get(k) for k in ("window", "context", "metric_series", "log_lines", "trace_spans", "config_revisions")}
+    bundle = copy.deepcopy(bundle)
+    applied = _apply_edits(bundle, edits or {})
+    window = bundle["window"]
+    inc = {
+        "scenario": scenario_id, "title": data.get("title"), "reading": reading, "status": "DETECTED",
+        "scenario_now": bundle["context"].get("decision_time") or window["end"], "observed_minutes": 5,
+        "groups": slo.aggregate(rows), "bundle": bundle, "edits": applied, "approvals": [], "executions": [],
+        "verification": None, "verification_failures": 0, "closure": None, "corrections": [],
+    }
+    obs = observe(inc, cfg)
+    att = attribution_mod.attribute(bundle, cfg["safety"])
+    with store.transaction() as conn:
+        inc["id"], seq = store.next_incident_id(conn)
+        store.insert_incident(conn, inc, seq)
+        store.add_event(conn, inc["id"], "incident_detected", SYSTEM, None,
+                        f'replayed scenario {scenario_id} ({reading} reading): {obs["indicator"]["raw_errors"]:,} of {obs["indicator"]["raw_total"]:,} requests failed at the edge; failure mode {att["failure_mode"]}',
+                        {"edits": applied}, inc["scenario_now"])
+        store.add_event(conn, inc["id"], "indicator_computed", SYSTEM, None,
+                        f'user-visible {obs["indicator"]["errors"]:,} / {obs["indicator"]["total"]:,} = {obs["indicator"]["error_ratio"]:.2%}; '
+                        f'5m burn {obs["ladder"]["single_window_burn"]}x; objective {obs["objective"]}; prior period {obs["prior_period"]}',
+                        {"rules": [{k: r[k] for k in ("id", "removed")} for r in obs["indicator"]["rules"]], "objective": obs["objective"]}, inc["scenario_now"])
+        _transition(conn, inc, "ATTRIBUTING", SYSTEM, None, "correlating metrics, logs, traces and change history")
+        inc["attribution"] = att
+        inc["ai"] = reasoning.read(inc, cfg)
+        if inc["ai"].get("guardrail_rejections"):
+            for rej in inc["ai"]["guardrail_rejections"]:
+                store.add_event(conn, inc["id"], "guardrail_decision", "guardrail", None, rej["reason"], rej, inc["scenario_now"])
+        if inc["ai"].get("injection_flags"):
+            store.add_event(conn, inc["id"], "injection_flagged", "guardrail", None,
+                            f'{len(inc["ai"]["injection_flags"])} instruction(s) found inside untrusted data; treated as data, not followed',
+                            {"flags": inc["ai"]["injection_flags"]}, inc["scenario_now"])
+        inc["attribution_decision"] = {"state": "machine_proposed"}
+        _set_severity(conn, inc, obs)
+        if att["status"] == "attributed":
+            f = att["finding"]
+            fields = "; ".join(f'{x["field"]} {x["previous_value"]} -> {x["current_value"]}' for x in f["fields"])
+            _transition(conn, inc, "ATTRIBUTED", SYSTEM, None, f'{f["object"]}: {fields}, change {f["change_event"]}',
+                        {"evidence": [e["id"] for e in att["evidence"]], "ruled_out": att["ruled_out"]})
+            _plan(conn, inc, cfg)
+        else:
+            _transition(conn, inc, "NEEDS_REVIEW", SYSTEM, None,
+                        f'{att["status"]}: {(att.get("finding") or {}).get("statement") or (att.get("finding") or {}).get("reason", "")}; gaps: {"; ".join(att["gaps"])}',
+                        {"gaps": att["gaps"]})
+            if (att.get("finding") or {}).get("kind") in ("workload_health", "routing_subset", "amplifier", "config_change"):
+                # Draft only: shown with its safety-chain decisions, but nothing runs until a human confirms the cause.
+                inc["plan"] = safety.build_plan(att, bundle["context"], cfg["remediation"]["default_channel"])
+                inc["plan"]["draft"] = True
+                inc["chain"] = {a["id"]: safety.run_chain(a, att.get("finding") or {}, _env(inc, cfg), []) for a in inc["plan"]["actions"]}
+                store.add_event(conn, inc["id"], "plan_proposed", SYSTEM, None, "draft plan for review: " + ", ".join(f'{a["action"]} via {a["channel"]}' for a in inc["plan"]["actions"]), {}, inc["scenario_now"])
+        store.save_incident(conn, inc)
+    return view(inc["id"])
+
+
+def _set_severity(conn, inc: dict, obs: dict) -> None:
+    tier1 = obs["ladder"]["tiers"][0]
+    sev, reason = impact.severity(obs["ladder"], tier1["short_burn"], tier1["factor"], inc["attribution"], obs["minutes_to_tier1"])
+    if sev != inc.get("severity"):
+        store.add_event(conn, inc["id"], "severity_changed", SYSTEM, None, f"{inc.get('severity') or 'none'} -> {sev}: {reason}", {"severity": sev}, inc.get("scenario_now"))
+    inc["severity"], inc["severity_reason"] = sev, reason
+
+
+def _plan(conn, inc: dict, cfg: dict) -> None:
+    """ATTRIBUTED -> PLANNING -> (AWAITING_APPROVAL | ESCALATED | EXECUTING) through the safety chain."""
+    _transition(conn, inc, "PLANNING", SYSTEM, None, "building the recovery-ladder plan")
+    plan = safety.build_plan(inc["attribution"], inc["bundle"]["context"], cfg["remediation"]["default_channel"])
+    inc["plan"] = plan
+    store.add_event(conn, inc["id"], "plan_proposed", SYSTEM, None,
+                    "; ".join(f'{a["id"]} {a["ladder_level"]} {a["target"]} via {a["channel"]} ({a["idempotency_class"]}, {a["reversibility"]})' for a in plan["actions"]),
+                    {"actions": plan["actions"]}, inc["scenario_now"])
+    _evaluate(conn, inc, cfg)
+
+
+def _evaluate(conn, inc: dict, cfg: dict) -> None:
+    env = _env(inc, cfg)
+    finding = inc["attribution"].get("finding") or {}
+    inc["chain"] = {a["id"]: safety.run_chain(a, finding, env, inc["approvals"]) for a in inc["plan"]["actions"]}
+    primary = inc["plan"]["actions"][0]
+    verdict = inc["chain"][primary["id"]]
+    if primary["action"] == "escalate":
+        _transition(conn, inc, "ESCALATED", SYSTEM, None, "no remediation on the ladder applies; a human owns the outcome")
+        return
+    if verdict["verdict"] == "refused":
+        alt = [a for a in inc["plan"]["actions"][1:] if a["action"] != "escalate"]
+        store.add_event(conn, inc["id"], "action_refused", SYSTEM, None,
+                        f'{primary["id"]} {primary["action"]} on {primary["target"]} via {primary["channel"]} refused by guard {verdict["refused_by"]}: {verdict["reason"]}',
+                        {"action": primary, "decisions": verdict["decisions"]}, inc["scenario_now"])
+        evidence = [e["id"] for e in inc["attribution"]["evidence"]]
+        _transition(conn, inc, "ESCALATED", SYSTEM, None,
+                    f'automatic handling stopped: {verdict["reason"]}' + (f'; alternative {alt[0]["id"]} via {alt[0]["channel"]} needs a human' if alt else ""),
+                    {"evidence_bundle": evidence, "controller_evidence": _controller_evidence(inc)})
+        return
+    if verdict["verdict"] == "needs_approval":
+        _transition(conn, inc, "AWAITING_APPROVAL", SYSTEM, None,
+                    f'{primary["id"]} held: ' + " | ".join(verdict["reasons"]), {"action_id": primary["id"], "reasons": verdict["reasons"], "approver_role": "sre or platform"})
+        return
+    # allowed without a human (L3, idempotent, reversible, no recent human or emergency change)
+    _transition(conn, inc, "EXECUTING", "auto-agent", None, f'{primary["id"]} allowed by every guard at autonomy {env["autonomy_level"]}')
+    _execute_effect(conn, inc, primary, "auto-agent", None)
+
+
+def _controller_evidence(inc: dict) -> list[str]:
+    b = inc["bundle"]
+    ids = [m["id"] for m in b.get("metric_series", []) if m["name"].startswith("argocd") or m["name"].startswith("flux")]
+    ids += [line["id"] for line in b.get("log_lines", []) if "self-heal" in line.get("message", "") or "out-of-band" in line.get("message", "")]
+    return ids
+
+
+# ---------- human commands ----------
+
+def _load(conn, incident_id: str) -> dict:
+    inc = store.get_incident(conn, incident_id)
+    if not inc:
+        raise ApiError(404, "UNKNOWN_INCIDENT", f"incident {incident_id} not found", "no identifier was substituted")
+    return inc
+
+
+def _authorise(cfg: dict, role: str, permission: str) -> None:
+    allowed = cfg["roles"].get(role)
+    if allowed is None:
+        raise ApiError(403, "UNKNOWN_ROLE", f"role {role} is not defined", "roles: " + ", ".join(cfg["roles"]))
+    if permission not in allowed:
+        holders = [r for r, perms in cfg["roles"].items() if permission in perms]
+        raise ApiError(403, "FORBIDDEN", f"role {role} may not {permission}", "held by: " + ", ".join(holders))
+
+
+def decide_attribution(incident_id: str, decision: str, actor: str, role: str, rationale: str, correction: dict | None) -> dict:
+    cfg = config_mod.effective()
+    with store.transaction() as conn:
+        inc = _load(conn, incident_id)
+        if decision == "confirm":
+            _authorise(cfg, role, "confirm_attribution")
+            inc["attribution_decision"] = {"state": "human_confirmed", "by": actor, "role": role, "rationale": rationale}
+            store.add_event(conn, inc["id"], "attribution_confirmed", actor, role, f"cause confirmed: {rationale}", {}, inc["scenario_now"])
+            if inc["status"] == "NEEDS_REVIEW" and (inc["attribution"].get("finding") or {}).get("change_event"):
+                # A human supplied the missing judgement: the correlated change is accepted as the cause.
+                _transition(conn, inc, "ATTRIBUTING", actor, role, f"reviewer input: {rationale}")
+                _transition(conn, inc, "ATTRIBUTED", actor, role, "cause accepted by a human reviewer (machine verdict was correlated)")
+                _plan(conn, inc, cfg)
+        elif decision == "correct":
+            _authorise(cfg, role, "correct_attribution")
+            inc["attribution_decision"] = {"state": "human_corrected", "by": actor, "role": role, "rationale": rationale, "correction": correction}
+            inc["corrections"].append({"by": actor, "rationale": rationale, "correction": correction})
+            store.add_event(conn, inc["id"], "attribution_corrected", actor, role, f"operator correction: {rationale}", {"correction": correction}, inc["scenario_now"])
+            if inc["status"] in ("ATTRIBUTED", "PLANNING", "AWAITING_APPROVAL"):
+                inc["status"] = "ATTRIBUTED" if inc["status"] == "ATTRIBUTED" else inc["status"]
+        elif decision == "decline":
+            _authorise(cfg, role, "correct_attribution")
+            if inc["status"] == "ATTRIBUTED":
+                _transition(conn, inc, "NEEDS_REVIEW", actor, role, f"operator declined the attribution: {rationale}")
+            store.add_event(conn, inc["id"], "cause_declined", actor, role, f"declined by operator: {rationale}", {}, inc["scenario_now"])
+        else:
+            raise ApiError(422, "INVALID_DECISION", "decision must be confirm, correct or decline", "field: decision")
+        store.save_incident(conn, inc)
+    return view(incident_id)
+
+
+def approve(incident_id: str, action_id: str, decision: str, actor: str, role: str, rationale: str, edited_args: dict | None) -> dict:
+    cfg = config_mod.effective()
+    if not rationale:
+        raise ApiError(422, "RATIONALE_REQUIRED", "a rationale is required for every approval decision", "field: rationale")
+    with store.transaction() as conn:
+        inc = _load(conn, incident_id)
+        action = next((a for a in (inc.get("plan") or {}).get("actions", []) if a["id"] == action_id), None)
+        if not action:
+            raise ApiError(404, "UNKNOWN_ACTION", f"action {action_id} not found on {incident_id}", "no identifier was substituted")
+        _authorise(cfg, role, "approve" if decision == "approve" else "reject")
+        if inc["status"] not in ("AWAITING_APPROVAL", "ESCALATED"):
+            raise ApiError(409, "WRONG_STATUS", f"incident is {inc['status']}; approvals are taken in AWAITING_APPROVAL or ESCALATED", f"current status: {inc['status']}")
+        if edited_args:
+            before = copy.deepcopy(action["args"])
+            action["args"] = edited_args
+            action["hash"] = safety.action_hash(action)
+            inc["corrections"].append({"by": actor, "rationale": rationale, "plan_edit": {"action_id": action_id, "before": before, "after": edited_args}})
+            store.add_event(conn, inc["id"], "plan_edited", actor, role, f"{action_id} arguments edited: {before} -> {edited_args}", {"before": before, "after": edited_args}, inc["scenario_now"])
+        record = {"action_id": action_id, "action_hash": action["hash"], "decision": decision, "actor": actor, "role": role, "rationale": rationale}
+        inc["approvals"].append(record)
+        if decision == "approve":
+            if inc["status"] == "ESCALATED":
+                _transition(conn, inc, "PLANNING", actor, role, f"human resumed ownership: {rationale}")
+                _transition(conn, inc, "AWAITING_APPROVAL", SYSTEM, None, f"{action_id} queued for the approved execution")
+            store.add_event(conn, inc["id"], "approval_granted", actor, role, f"{action_id} {action['action']} {action['target']} approved: {rationale}", record, inc["scenario_now"])
+            inc["chain"][action_id] = safety.run_chain(action, inc["attribution"].get("finding") or {}, _env(inc, cfg), inc["approvals"])
+        else:
+            store.add_event(conn, inc["id"], "approval_rejected", actor, role, f"{action_id} rejected: {rationale}", record, inc["scenario_now"])
+            if inc["status"] == "AWAITING_APPROVAL":
+                _transition(conn, inc, "NEEDS_REVIEW", actor, role, f"plan rejected: {rationale}")
+        store.save_incident(conn, inc)
+    return view(incident_id)
+
+
+def execute(incident_id: str, action_id: str, idempotency_key: str, actor: str, role: str) -> tuple[int, dict]:
+    """Validation order (Section 12): fields -> identifiers -> idempotency -> authorisation and approval -> state."""
+    cfg = config_mod.effective()
+    if not idempotency_key or not action_id:
+        raise ApiError(422, "MISSING_FIELD", "action_id and idempotency_key are required", "fields: action_id, idempotency_key")
+    request_hash = hashlib.sha256(f"{incident_id}|{action_id}".encode()).hexdigest()[:16]
+    with store.transaction() as conn:
+        inc = _load(conn, incident_id)
+        action = next((a for a in (inc.get("plan") or {}).get("actions", []) if a["id"] == action_id), None)
+        if not action:
+            raise ApiError(404, "UNKNOWN_ACTION", f"action {action_id} not found on {incident_id}", "no identifier was substituted")
+        prior = store.get_key(conn, idempotency_key)
+        if prior:
+            if prior["request_hash"] != request_hash:
+                raise ApiError(422, "KEY_REUSED", "this idempotency key was used for a different action", f'key bound to {prior["action_id"]} on {prior["incident_id"]}')
+            store.add_event(conn, inc["id"], "action_replayed", actor, role,
+                            f"duplicate submission of {action_id} with key {idempotency_key} suppressed; the side effect was not applied again",
+                            {"original": prior["outcome"]}, inc["scenario_now"])
+            return 200, {"replayed": True, "original_outcome": prior["outcome"], "incident": None}
+        if role not in cfg["roles"] or "execute" not in cfg["roles"][role]:
+            _authorise(cfg, role, "execute")
+        verdict = safety.run_chain(action, inc["attribution"].get("finding") or {}, _env(inc, cfg), inc["approvals"])
+        if verdict["verdict"] != "allowed":
+            store.add_event(conn, inc["id"], "action_refused", actor, role,
+                            f'{action_id} refused: ' + (verdict.get("reason") or " | ".join(verdict.get("reasons", []))),
+                            {"decisions": verdict["decisions"]}, inc["scenario_now"])
+            if verdict["verdict"] == "refused":
+                raise ApiError(409, "GUARD_REFUSED", f'guard {verdict["refused_by"]} refused {action_id}', verdict["reason"])
+            human = next((d for d in verdict["decisions"] if d["guard"] == "human_recency" and d["decision"] == "REQUIRE_APPROVAL"), None)
+            if human:
+                raise ApiError(409, "RECENT_HUMAN_CHANGE", human["reason"],
+                               f'incident stays {inc["status"]}; ask an sre or platform role to review and approve {action_id}')
+            raise ApiError(409, "APPROVAL_MISSING", f"{action_id} requires approval that has not been granted",
+                           f'approver role: sre or platform; incident stays {inc["status"]}; reasons: ' + " | ".join(verdict.get("reasons", [])))
+        if inc["status"] != "AWAITING_APPROVAL" and inc["status"] != "PLANNING":
+            raise ApiError(409, "WRONG_STATUS", f"cannot execute from {inc['status']}", f"current status: {inc['status']}")
+        _transition(conn, inc, "EXECUTING", actor, role, f"{action_id} approved and starting")
+        outcome = _execute_effect(conn, inc, action, actor, role)
+        store.put_key(conn, idempotency_key, request_hash, inc["id"], action_id, outcome)
+        store.save_incident(conn, inc)
+    return 200, {"replayed": False, "outcome": outcome, "incident": view(incident_id)}
+
+
+def _execute_effect(conn, inc: dict, action: dict, actor: str, role: str | None) -> dict:
+    """Simulated cluster adapter: set the fields, record before/after values. Then VERIFYING."""
+    f = inc["attribution"].get("finding") or {}
+    live = inc.setdefault("live_config", {x["field"]: x["current_value"] for x in f.get("fields", [])})
+    before = dict(live)
+    for field, value in (action["args"].get("set") or {}).items():
+        live[field] = value
+    outcome = {"action_id": action["id"], "action": action["action"], "target": action["target"], "channel": action["channel"],
+               "before": before, "after": dict(live), "actor": actor, "evidence": [e["id"] for e in inc["attribution"]["evidence"]], "simulated": True}
+    inc["executions"].append(outcome)
+    store.add_event(conn, inc["id"], "action_executed", actor, role,
+                    f'{action["id"]} {action["action"]} {action["target"]} via {action["channel"]} (simulated cluster): {before} -> {dict(live)}', outcome, inc["scenario_now"])
+    _transition(conn, inc, "VERIFYING", actor, role, "waiting to observe the indicator recover")
+    return outcome
+
+
+def verify(incident_id: str, actor: str, role: str) -> dict:
+    cfg = config_mod.effective()
+    with store.transaction() as conn:
+        inc = _load(conn, incident_id)
+        _authorise(cfg, role, "verify")
+        if inc["status"] != "VERIFYING":
+            raise ApiError(409, "WRONG_STATUS", f"verification runs in VERIFYING; incident is {inc['status']}", f"current status: {inc['status']}")
+        f = inc["attribution"].get("finding") or {}
+        bad = {x["field"]: x["current_value"] for x in f.get("fields", [])}
+        good = {x["field"]: x["previous_value"] for x in f.get("fields", [])}
+        if f.get("prior_value_invalid"):
+            good = {k: "200" for k in good}  # healthy reference when the prior revision itself is broken
+        obs = observe(inc, cfg)
+        ratio, note = simulator.error_ratio(inc.get("live_config", {}), bad, good, obs["indicator"]["error_ratio"] or 0, cfg["simulator"]["baseline_error_ratio"])
+        post = simulator.post_window(ratio, obs["indicator"]["total"])
+        objective = obs["objective"]
+        burn = slo.burn_factor(post["error_ratio"], objective)
+        cause_removed = all(inc.get("live_config", {}).get(k) == v for k, v in good.items()) if good else False
+        symptom_resolved = burn < 1.0
+        result = {"cause_removed": cause_removed, "symptom_resolved": symptom_resolved, "post_window": post, "post_burn": round(burn, 3),
+                  "hold_seconds": cfg["simulator"]["hold_seconds"], "simulator_note": note, "simulated": True, "by": actor}
+        if cause_removed and symptom_resolved:
+            inc["verification"] = result
+            store.add_event(conn, inc["id"], "recovery_verified", actor, role,
+                            f'cause removed and symptom resolved: post-action error ratio {post["error_ratio"]:.3%}, burn {burn:.2f}x over a {cfg["simulator"]["hold_seconds"]} s hold (simulated)', result, inc["scenario_now"])
+        else:
+            inc["verification_failures"] += 1
+            reason = f'cause removed: {cause_removed}; symptom resolved: {symptom_resolved} (post burn {burn:.1f}x; {note})'
+            store.add_event(conn, inc["id"], "verification_failed", actor, role, reason, result, inc["scenario_now"])
+            _transition(conn, inc, "PLANNING", actor, role, f"recovery not observed: {reason}")
+            _transition(conn, inc, "ESCALATED", SYSTEM, None,
+                        f"no further automatic rung after a failed remediation; escalating with the evidence bundle instead of retrying",
+                        {"evidence_bundle": [e["id"] for e in inc["attribution"]["evidence"]], "executions": inc["executions"], "verification": result})
+            store.add_event(conn, inc["id"], "incident_escalated", SYSTEM, None, "failed remediation escalated (no loop)", {}, inc["scenario_now"])
+        store.save_incident(conn, inc)
+    return view(incident_id)
+
+
+def close(incident_id: str, actor: str, role: str, note: str) -> dict:
+    cfg = config_mod.effective()
+    with store.transaction() as conn:
+        inc = _load(conn, incident_id)
+        _authorise(cfg, role, "close")
+        if not inc.get("verification"):
+            store.add_event(conn, inc["id"], "closure_refused", actor, role, "closure refused: no recorded verification", {}, inc["scenario_now"])
+            raise ApiError(409, "VERIFICATION_MISSING", "a verified recovery must be recorded before closure", f'incident is {inc["status"]}')
+        obs = observe(inc, cfg)
+        consumed = obs["budget"]["consumed_fraction"]
+        inc["closure"] = {"by": actor, "role": role, "note": note, "budget_consumed_fraction": consumed,
+                          "budget_consumed_failures": obs["budget"]["consumed_failures"], "recovery": inc["verification"]}
+        _transition(conn, inc, "RESOLVED", actor, role,
+                    f'closed by {actor}: {note}; error budget consumed {consumed:.2%} ({obs["budget"]["consumed_failures"]:,} of {obs["budget"]["allowed_failures"]:,} allowed failures)',
+                    inc["closure"])
+        store.save_incident(conn, inc)
+    return view(incident_id)
+
+
+def change_config(key: str, value, actor: str, role: str) -> dict:
+    cfg = config_mod.effective()
+    _authorise(cfg, role, "kill_switch" if key == "kill_switch" else "change_config")
+    allowed = set(config_mod.RUNTIME_KEYS) | {f'exclusion:{e["id"]}' for e in cfg["exclusions"]}
+    if key not in allowed:
+        raise ApiError(422, "UNKNOWN_SETTING", f"{key} cannot be changed at runtime", "allowed: " + ", ".join(sorted(allowed)))
+    if key == "objective" and not (0.5 < float(value) < 1):
+        raise ApiError(422, "INVALID_OBJECTIVE", "objective must be between 0.5 and 1 (e.g. 0.999)", "field: value")
+    with store.transaction() as conn:
+        store.put_setting(conn, key, value)
+        store.add_event(conn, "platform", "config_changed", actor, role, f"{key} set to {value}", {"key": key, "value": value})
+        if key in ("kill_switch", "autonomy_level"):
+            store.add_event(conn, "platform", "kill_switch_set" if key == "kill_switch" else "autonomy_changed", actor, role, f"{key} = {value}", {})
+    return config_mod.effective()
+
+
+def view(incident_id: str) -> dict:
+    inc = store.read_incident(incident_id)
+    if not inc:
+        raise ApiError(404, "UNKNOWN_INCIDENT", f"incident {incident_id} not found", "no identifier was substituted")
+    cfg = config_mod.effective()
+    inc["observe"] = observe(inc, cfg)
+    inc["impact"] = {
+        "blast_radius": impact.blast_radius(inc["attribution"], inc["observe"]["routes"], inc["bundle"]["context"].get("edge_path", [])),
+        "retries": impact.retry_numbers(inc["groups"], inc["bundle"].get("metric_series", [])),
+    }
+    inc["autonomy_level"] = config_mod.autonomy_level(cfg)
+    inc["history"] = store.history(incident_id)
+    return inc

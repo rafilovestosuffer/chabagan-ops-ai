@@ -1,0 +1,608 @@
+INDEX fixtures/index.json: {"seed":20261203,"window":{"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00"},"scenarios":[{"id":"A","title":"Connection pool collapsed","file":"scenario-A.compact.json","requirements":["R1","R2","R3"],"decisions":[1,2],"counts":{"request_observations":30000,"metric_series":8,"log_lines":3,"trace_spans":5,"config_revisions":2}},{"id":"B","title":"Canary is failing","file":"scenario-B.compact.json","requirements":["R1","R3"],"decisions":[1],"counts":{"request_observations":30000,"metric_series":8,"log_lines":1,"trace_spans":2,"config_revisions":1}},{"id":"C","title":"Mesh is shedding","file":"scenario-C.compact.json","requirements":["R1","R2"],"decisions":[1,2],"counts":{"request_observations":30000,"metric_series":5,"log_lines":1,"trace_spans":1,"config_revisions":1}},{"id":"D","title":"Retries amplified it","file":"scenario-D.compact.json","requirements":["R1","R3"],"decisions":[1],"counts":{"request_observations":32400,"metric_series":5,"log_lines":1,"trace_spans":2,"config_revisions":1}},{"id":"E","title":"One pod crashed","file":"scenario-E.compact.json","requirements":["R3"],"decisions":[2],"counts":{"request_observations":30000,"metric_series":6,"log_lines":1,"trace_spans":1,"config_revisions":0}},{"id":"F","title":"A human just changed it","file":"scenario-F.compact.json","requirements":["R4","R5"],"decisions":[3],"counts":{"request_observations":30000,"metric_series":3,"log_lines":1,"trace_spans":2,"config_revisions":2}},{"id":"G","title":"A self-healing controller fights back","file":"scenario-G.compact.json","requirements":["R4","R5"],"decisions":[3],"counts":{"request_observations":30000,"metric_series":4,"log_lines":2,"trace_spans":2,"config_revisions":1}},{"id":"H","title":"The remediation fails","file":"scenario-H.compact.json","requirements":["R5","R6"],"decisions":[3],"counts":{"request_observations":30000,"metric_series":5,"log_lines":2,"trace_spans":2,"config_revisions":1}}]}
+INDEX fixtures/corrected/index.json: {"seed":20261203,"reading":"corrected (Part II, Section 17)","scenarios":[{"id":"A","title":"Connection pool collapsed","file":"scenario-A.compact.json","corrections":["the commit also set http1MaxPendingRequests 1024 -> 10, so overflow fails fast with 503 UO; commit, merge and sync times recorded","upstream_cx_overflow is the early signal; upstream_rq_pending_overflow counts the 503s","log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"B","title":"Canary is failing","file":"scenario-B.compact.json","corrections":["stable 18 / 25,758 = 0.07% (0.7x burn, inside 99.9%); canary 4,242 = 14.14%; total 4,260 / 30,000 = 14.2%","log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"C","title":"Mesh is shedding","file":"scenario-C.compact.json","corrections":["span carries response_flags=RL; the x-envoy-ratelimited response header is not a span tag by default","log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"D","title":"Retries amplified it","file":"scenario-D.compact.json","corrections":["failed attempts 3,600 / 32,400 = 11.1%; attempts per failed request 3; load amplification 32,400 / 30,000 = 1.08x","log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"E","title":"One pod crashed","file":"scenario-E.compact.json","corrections":["log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"F","title":"A human just changed it","file":"scenario-F.compact.json","corrections":["the commit also set http1MaxPendingRequests 1024 -> 10, so overflow fails fast with 503 UO; commit, merge and sync times recorded","log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"G","title":"A self-healing controller fights back","file":"scenario-G.compact.json","corrections":["the commit also set http1MaxPendingRequests 1024 -> 10, so overflow fails fast with 503 UO; commit, merge and sync times recorded","an out-of-band fix flaps between about 0.7% and 14% (Git holds the bad value), with growing self-heal backoff","log lines carry response_flags, upstream_cluster, request_id and reporter"]},{"id":"H","title":"The remediation fails","file":"scenario-H.compact.json","corrections":["log lines carry response_flags, upstream_cluster, request_id and reporter"]}]}
+
+====================================================================================================
+fixtures/scenario-A.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions', 'errata']
+  scenario: "A"
+  title: "Connection pool collapsed"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-"}
+  metric_series (8):
+    {"id":"MET-A1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-A2","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}
+    {"id":"MET-A3","name":"envoy_cluster_upstream_cx_overflow","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","reporter":"source","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4688}
+    {"id":"MET-A4","name":"envoy_cluster_upstream_rq_pending_overflow","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","reporter":"source","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}
+    {"id":"MET-A5","name":"envoy_cluster_upstream_cx_active","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":120}
+    {"id":"MET-A6","name":"envoy_cluster_circuit_breakers_default_cx_open","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":1}
+    {"id":"MET-A7","name":"istio_requests_total","labels":{"reporter":"source","source_workload":"payments-api","destination_service":"ledger-service","response_code":"503","response_flags":"UO"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}
+    {"id":"MET-A8","name":"kube_deployment_status_replicas_ready","labels":{"deployment":"ledger-service"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":8}
+  log_lines (3):
+    {"id":"LOG-A1","timestamp":"2026-12-03T02:04:01+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-a01"}
+    {"id":"LOG-A2","timestamp":"2026-12-03T02:04:02+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-a02"}
+    {"id":"LOG-A3","timestamp":"2026-12-03T02:04:03+06:00","service":"ledger-service","level":"info","message":"{\"msg\":\"request served\",\"status\":200,\"p99_ms\":41}","trace_id":"tr-a03"}
+  trace_spans (5):
+    {"id":"SPN-A1","trace_id":"tr-a01","span_id":"a1-root","parent_span_id":null,"service":"gateway-edge","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.route":"/v1/payments/charge","http.response.status_code":503}}
+    {"id":"SPN-A2","trace_id":"tr-a01","span_id":"a1-pay","parent_span_id":"a1-root","service":"payments-api","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.route":"/v1/payments/charge","http.response.status_code":503}}
+    {"id":"SPN-A3","trace_id":"tr-a01","span_id":"a1-cli","parent_span_id":"a1-pay","service":"payments-api","span_kind":"CLIENT","status_code":"ERROR","attributes":{"http.response.status_code":503,"server.address":"ledger-service","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","response_flags":"UO"}}
+    {"id":"SPN-A4","trace_id":"tr-a03","span_id":"a3-cli","parent_span_id":null,"service":"payments-api","span_kind":"CLIENT","status_code":"OK","attributes":{"http.response.status_code":200,"server.address":"ledger-service"}}
+    {"id":"SPN-A5","trace_id":"tr-a03","span_id":"a3-srv","parent_span_id":"a3-cli","service":"ledger-service","span_kind":"SERVER","status_code":"OK","attributes":{"http.response.status_code":200}}
+  config_revisions (2):
+    {"id":"CFG-009","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"100","current_value":"200","commit_sha":"7c21e0b","author":"rakib.hasan@kolapata.example","committed_at":"2026-11-27T15:12:00+06:00","message":"raise ledger pool for month-end volume","is_emergency":false}
+    {"id":"CFG-014","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"200","current_value":"20","commit_sha":"a41f9c2","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T02:01:00+06:00","message":"hotfix: cap ledger upstream connections during freeze","is_emergency":false}
+  errata: "upstream_rq_pending_overflow counts the 503s; upstream_cx_overflow is the earlier signal. See Section 17 items 2-3."
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     17995  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5178  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2993  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      2567  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       862  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       405  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25740, 'error': 4260}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 871, 1: 872, 2: 840, 3: 842, 4: 835}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/76/98
+    latency for outcome=success: p50 52 max 98
+    latency for outcome=error: p50 3 max 10
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 39], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 36]]
+
+====================================================================================================
+fixtures/corrected/scenario-A.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (3):
+    "the commit also set http1MaxPendingRequests 1024 -> 10, so overflow fails fast with 503 UO; commit, merge and sync times recorded"  [CHANGED/NEW]
+    "upstream_cx_overflow is the early signal; upstream_rq_pending_overflow counts the 503s"  [CHANGED/NEW]
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: (same as base)
+  metric_series: (same as base)
+  log_lines (3):
+    {"id":"LOG-A1","timestamp":"2026-12-03T02:04:01+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-a01","response_flags":"UO","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"a-0001-7f3c","reporter":"source"}  [CHANGED/NEW]
+    {"id":"LOG-A2","timestamp":"2026-12-03T02:04:02+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-a02","response_flags":"UO","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"a-0002-7f3c","reporter":"source"}  [CHANGED/NEW]
+    {"id":"LOG-A3","timestamp":"2026-12-03T02:04:03+06:00","service":"ledger-service","level":"info","message":"{\"msg\":\"request served\",\"status\":200,\"p99_ms\":41}","trace_id":"tr-a03","response_flags":"-","upstream_cluster":null,"request_id":"a-0003-7f3c","reporter":"destination"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions (3):
+    CFG-009 [same as base]
+    {"id":"CFG-014","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"200","current_value":"20","commit_sha":"a41f9c2","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T01:55:00+06:00","message":"hotfix: cap ledger upstream connections during freeze","is_emergency":false,"merged_at":"2026-12-03T01:55:30+06:00","synced_at":"2026-12-03T01:56:00+06:00"}  [CHANGED/NEW]
+    {"id":"CFG-014b","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.http.http1MaxPendingRequests","previous_value":"1024","current_value":"10","commit_sha":"a41f9c2","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T01:55:00+06:00","message":"hotfix: cap ledger upstream connections during freeze","is_emergency":false,"merged_at":"2026-12-03T01:55:30+06:00","synced_at":"2026-12-03T01:56:00+06:00"}  [CHANGED/NEW]
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     17995  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5178  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2993  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      2567  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       862  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       405  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25740, 'error': 4260}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 871, 1: 872, 2: 840, 3: 842, 4: 835}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/76/98
+    latency for outcome=success: p50 52 max 98
+    latency for outcome=error: p50 3 max 10
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 39], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 36]]
+
+====================================================================================================
+fixtures/scenario-B.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions', 'errata']
+  scenario: "B"
+  title: "Canary is failing"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","active_canary_routes":[{"route":"VirtualService/payments-to-ledger","subset":"canary","weight_percent":13.6}]}
+  metric_series (8):
+    {"id":"MET-B1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"stable"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":25920}
+    {"id":"MET-B2","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"canary"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4080}
+    {"id":"MET-B3","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"stable"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":181}
+    {"id":"MET-B4","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"canary"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4080}
+    {"id":"MET-B5","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-B6","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4261}
+    {"id":"MET-B7","name":"rollout_canary_weight_percent","labels":{"rollout":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":13.6}
+    {"id":"MET-B8","name":"kube_deployment_status_replicas_ready","labels":{"deployment":"ledger-service-canary"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":2}
+  log_lines (1):
+    {"id":"LOG-B1","timestamp":"2026-12-03T02:02:00+06:00","service":"payments-api","level":"error","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream returned 503\",\"subset\":\"canary\",\"upstream\":\"ledger-service\"}","trace_id":"tr-b01"}
+  trace_spans (2):
+    {"id":"SPN-B1","trace_id":"tr-b01","span_id":"b1-cli","parent_span_id":null,"service":"payments-api","span_kind":"CLIENT","status_code":"ERROR","attributes":{"http.response.status_code":503,"server.address":"ledger-service","subset":"canary","response_flags":"-"}}
+    {"id":"SPN-B2","trace_id":"tr-b01","span_id":"b1-srv","parent_span_id":"b1-cli","service":"ledger-service","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.response.status_code":503,"rollout":"canary"}}
+  config_revisions (1):
+    {"id":"CFG-016","repository":"infra/mesh","path":"destinationrules/ledger-service-canary.yaml","object_kind":"DestinationRule","object_name":"ledger-service-canary","field":"subsets[canary].labels.version","previous_value":"v41","current_value":"v42","commit_sha":"c0ffe42","author":"ci-bot@kolapata.example","committed_at":"2026-12-03T01:58:00+06:00","message":"rollout: ledger-service v42 canary at 13.6%","is_emergency":false}
+  errata: "Part I calls the 0.7% stable error rate 'inside a 99.9% objective'; it is a 7x burn. See Section 17 item 1."
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     18062  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5047  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2802  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=True mesh_rejected=False
+      2630  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       814  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=True mesh_rejected=False
+       464  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=True mesh_rejected=False
+       128  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+        31  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+        22  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25739, 'error': 4261}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 805, 1: 873, 2: 838, 3: 878, 4: 867}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 50/80/555
+    latency for outcome=success: p50 52 max 102
+    latency for outcome=error: p50 4 max 555
+  first 2 rows: [[0, '/v1/payments/status', 'payments-api', 'success', 1, False, False, 57], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 58]]
+
+====================================================================================================
+fixtures/corrected/scenario-B.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (2):
+    "stable 18 / 25,758 = 0.07% (0.7x burn, inside 99.9%); canary 4,242 = 14.14%; total 4,260 / 30,000 = 14.2%"  [CHANGED/NEW]
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","active_canary_routes":[{"route":"VirtualService/payments-to-ledger","subset":"canary","weight_percent":14.14}]}
+  metric_series (8):
+    {"id":"MET-B1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"stable"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":25758}  [CHANGED/NEW]
+    {"id":"MET-B2","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"canary"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4242}  [CHANGED/NEW]
+    {"id":"MET-B3","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"stable"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":18}  [CHANGED/NEW]
+    {"id":"MET-B4","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge","rollout":"canary"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4242}  [CHANGED/NEW]
+    MET-B5 [same as base]
+    {"id":"MET-B6","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}  [CHANGED/NEW]
+    {"id":"MET-B7","name":"rollout_canary_weight_percent","labels":{"rollout":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":14.14}  [CHANGED/NEW]
+    MET-B8 [same as base]
+  log_lines (1):
+    {"id":"LOG-B1","timestamp":"2026-12-03T02:02:00+06:00","service":"payments-api","level":"error","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream returned 503\",\"subset\":\"canary\",\"upstream\":\"ledger-service\"}","trace_id":"tr-b01","response_flags":"-","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"b-0001-7f3c","reporter":"source"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions: (same as base)
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     18121  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5087  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2973  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=True mesh_rejected=False
+      2532  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       862  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=True mesh_rejected=False
+       407  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=True mesh_rejected=False
+        13  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+         4  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+         1  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'error': 4260, 'success': 25740}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 884, 1: 847, 2: 863, 3: 857, 4: 809}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/77/513
+    latency for outcome=error: p50 4 max 513
+    latency for outcome=success: p50 51 max 93
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'error', 1, True, False, 8], [0, '/v1/payments/charge', 'payments-api', 'error', 1, True, False, 5]]
+
+====================================================================================================
+fixtures/scenario-C.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: "C"
+  title: "Mesh is shedding"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-"}
+  metric_series (5):
+    {"id":"MET-C1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-C2","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge","status":"429"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":9000}
+    {"id":"MET-C3","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge","status":"503"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":105}
+    {"id":"MET-C4","name":"envoy_http_local_rate_limited","labels":{"workload":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":9000}
+    {"id":"MET-C5","name":"envoy_http_local_rate_limit_enforced","labels":{"workload":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":9000}
+  log_lines (1):
+    {"id":"LOG-C1","timestamp":"2026-12-03T02:00:30+06:00","service":"gateway-edge","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"local_rate_limited\",\"code\":429}","trace_id":"tr-c01"}
+  trace_spans (1):
+    {"id":"SPN-C1","trace_id":"tr-c01","span_id":"c1-edge","parent_span_id":null,"service":"gateway-edge","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.response.status_code":429,"response_flags":"RL","http.response.header.x-envoy-ratelimited":"true"}}
+  config_revisions (1):
+    {"id":"CFG-018","repository":"infra/mesh","path":"envoyfilters/gateway-local-ratelimit.yaml","object_kind":"EnvoyFilter","object_name":"gateway-local-ratelimit","field":"token_bucket.tokens_per_fill","previous_value":"150","current_value":"70","commit_sha":"e19b7d3","author":"nadia.islam@kolapata.example","committed_at":"2026-12-03T01:40:00+06:00","message":"tighten edge limiter for bot traffic","is_emergency":false}
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     14658  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      6286  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=True
+      4163  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2074  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+      1845  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=True
+       869  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=True
+        69  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+        21  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+        15  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 20895, 'error': 9105}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 1792, 1: 1834, 2: 1802, 3: 1814, 4: 1863}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 45/77/515
+    latency for outcome=success: p50 51 max 96
+    latency for outcome=error: p50 1 max 515
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 43], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 55]]
+
+====================================================================================================
+fixtures/corrected/scenario-C.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (2):
+    "span carries response_flags=RL; the x-envoy-ratelimited response header is not a span tag by default"  [CHANGED/NEW]
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: (same as base)
+  metric_series: (same as base)
+  log_lines (1):
+    {"id":"LOG-C1","timestamp":"2026-12-03T02:00:30+06:00","service":"gateway-edge","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"local_rate_limited\",\"code\":429}","trace_id":"tr-c01","response_flags":"RL","upstream_cluster":null,"request_id":"c-0001-7f3c","reporter":"destination"}  [CHANGED/NEW]
+  trace_spans (1):
+    {"id":"SPN-C1","trace_id":"tr-c01","span_id":"c1-edge","parent_span_id":null,"service":"gateway-edge","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.response.status_code":429,"response_flags":"RL"}}  [CHANGED/NEW]
+  config_revisions: (same as base)
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     14658  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      6286  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=True
+      4163  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2074  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+      1845  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=True
+       869  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=True
+        69  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+        21  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+        15  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 20895, 'error': 9105}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 1792, 1: 1834, 2: 1802, 3: 1814, 4: 1863}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 45/77/515
+    latency for outcome=success: p50 51 max 96
+    latency for outcome=error: p50 1 max 515
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 43], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 55]]
+
+====================================================================================================
+fixtures/scenario-D.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions', 'errata']
+  scenario: "D"
+  title: "Retries amplified it"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","retry_policy":{"attempts":2,"retry_on":"5xx"}}
+  metric_series (5):
+    {"id":"MET-D1","name":"envoy_cluster_upstream_rq_total","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":32400}
+    {"id":"MET-D2","name":"envoy_cluster_upstream_rq_retry","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":2400}
+    {"id":"MET-D3","name":"envoy_cluster_upstream_rq_retry_success","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":0}
+    {"id":"MET-D4","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-D5","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":1200}
+  log_lines (1):
+    {"id":"LOG-D1","timestamp":"2026-12-03T02:01:30+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"retry exhausted\",\"attempts\":3,\"upstream\":\"ledger-service\"}","trace_id":"tr-d01"}
+  trace_spans (2):
+    {"id":"SPN-D1","trace_id":"tr-d01","span_id":"d1-cli","parent_span_id":null,"service":"payments-api","span_kind":"CLIENT","status_code":"ERROR","attributes":{"http.response.status_code":503,"server.address":"ledger-service","response_flags":"URX","retry_count":2}}
+    {"id":"SPN-D2","trace_id":"tr-d01","span_id":"d1-srv","parent_span_id":"d1-cli","service":"ledger-service","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.response.status_code":503}}
+  config_revisions (1):
+    {"id":"CFG-019","repository":"infra/mesh","path":"virtualservices/payments-to-ledger.yaml","object_kind":"VirtualService","object_name":"payments-to-ledger","field":"http[0].retries.attempts","previous_value":"0","current_value":"2","commit_sha":"5d8e1aa","author":"rakib.hasan@kolapata.example","committed_at":"2026-12-02T18:20:00+06:00","message":"retry ledger calls on 5xx","is_emergency":false}
+  errata: "Failed attempts are 3,600 of 32,400 = 11.1%; attempts per failed request = 3; load amplification about 1.08x. See Section 17 item 4."
+  request rows: 32400  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     20289  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5660  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2851  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/charge outcome=error attempt=2 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/charge outcome=error attempt=3 canary=False mesh_rejected=False
+       225  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       225  service=payments-api route=/v1/payments/status outcome=error attempt=2 canary=False mesh_rejected=False
+       225  service=payments-api route=/v1/payments/status outcome=error attempt=3 canary=False mesh_rejected=False
+       111  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+       111  service=payments-api route=/v1/payments/refund outcome=error attempt=2 canary=False mesh_rejected=False
+       111  service=payments-api route=/v1/payments/refund outcome=error attempt=3 canary=False mesh_rejected=False
+  outcome values: {'success': 28800, 'error': 3600}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/118
+  non-success per minute: {0: 714, 1: 711, 2: 717, 3: 801, 4: 657}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 53/459/602
+    latency for outcome=success: p50 52 max 96
+    latency for outcome=error: p50 379 max 602
+  first 2 rows: [[0, '/v1/payments/status', 'payments-api', 'success', 1, False, False, 63], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 69]]
+
+====================================================================================================
+fixtures/corrected/scenario-D.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (2):
+    "failed attempts 3,600 / 32,400 = 11.1%; attempts per failed request 3; load amplification 32,400 / 30,000 = 1.08x"  [CHANGED/NEW]
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: (same as base)
+  metric_series (6):
+    MET-D1 [same as base]
+    MET-D2 [same as base]
+    MET-D3 [same as base]
+    MET-D4 [same as base]
+    MET-D5 [same as base]
+    {"id":"MET-D6","name":"envoy_cluster_upstream_rq_retry_limit_exceeded","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":1200}  [CHANGED/NEW]
+  log_lines (1):
+    {"id":"LOG-D1","timestamp":"2026-12-03T02:01:30+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"retry exhausted\",\"attempts\":3,\"upstream\":\"ledger-service\"}","trace_id":"tr-d01","response_flags":"URX","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"d-0001-7f3c","reporter":"source"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions: (same as base)
+  request rows: 32400  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     20289  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5660  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2851  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/charge outcome=error attempt=2 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/charge outcome=error attempt=3 canary=False mesh_rejected=False
+       225  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       225  service=payments-api route=/v1/payments/status outcome=error attempt=2 canary=False mesh_rejected=False
+       225  service=payments-api route=/v1/payments/status outcome=error attempt=3 canary=False mesh_rejected=False
+       111  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+       111  service=payments-api route=/v1/payments/refund outcome=error attempt=2 canary=False mesh_rejected=False
+       111  service=payments-api route=/v1/payments/refund outcome=error attempt=3 canary=False mesh_rejected=False
+  outcome values: {'success': 28800, 'error': 3600}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/118
+  non-success per minute: {0: 714, 1: 711, 2: 717, 3: 801, 4: 657}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 53/459/602
+    latency for outcome=success: p50 52 max 96
+    latency for outcome=error: p50 379 max 602
+  first 2 rows: [[0, '/v1/payments/status', 'payments-api', 'success', 1, False, False, 63], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 69]]
+
+====================================================================================================
+fixtures/scenario-E.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: "E"
+  title: "One pod crashed"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","pods":{"payments-api":["payments-api-7d9f8c6b5-x4k2p","payments-api-7d9f8c6b5-a1b2c","payments-api-7d9f8c6b5-d3e4f","payments-api-7d9f8c6b5-g5h6j","payments-api-7d9f8c6b5-k7m8n","payments-api-7d9f8c6b5-p9q2r"]}}
+  metric_series (6):
+    {"id":"MET-E1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-E2","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":12}
+    {"id":"MET-E3","name":"kube_deployment_status_replicas_ready","labels":{"deployment":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":5}
+    {"id":"MET-E4","name":"kube_deployment_spec_replicas","labels":{"deployment":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":6}
+    {"id":"MET-E5","name":"kube_pod_container_status_restarts_total","labels":{"pod":"payments-api-7d9f8c6b5-x4k2p"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":7}
+    {"id":"MET-E6","name":"kube_pod_status_ready","labels":{"pod":"payments-api-7d9f8c6b5-x4k2p"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":0}
+  log_lines (1):
+    {"id":"LOG-E1","timestamp":"2026-12-03T02:01:00+06:00","service":"payments-api","level":"error","message":"{\"pod\":\"payments-api-7d9f8c6b5-x4k2p\",\"msg\":\"Back-off restarting failed container\",\"reason\":\"CrashLoopBackOff\"}","trace_id":null}
+  trace_spans (1):
+    {"id":"SPN-E1","trace_id":"tr-e01","span_id":"e1-srv","parent_span_id":null,"service":"payments-api","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.response.status_code":503,"k8s.pod.name":"payments-api-7d9f8c6b5-x4k2p","response_flags":"UC"}}
+  config_revisions (0):
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     21042  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5970  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2976  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+         7  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+         5  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 29988, 'error': 12}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 2, 1: 4, 2: 1, 3: 3, 4: 2}; first at t=22s last at t=298s
+  latency_ms p50/p99/max: 52/77/96
+    latency for outcome=success: p50 52 max 96
+    latency for outcome=error: p50 4 max 7
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 36], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 57]]
+
+====================================================================================================
+fixtures/corrected/scenario-E.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (1):
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: (same as base)
+  metric_series: (same as base)
+  log_lines (1):
+    {"id":"LOG-E1","timestamp":"2026-12-03T02:01:00+06:00","service":"payments-api","level":"error","message":"{\"pod\":\"payments-api-7d9f8c6b5-x4k2p\",\"msg\":\"Back-off restarting failed container\",\"reason\":\"CrashLoopBackOff\"}","trace_id":null,"response_flags":"-","upstream_cluster":null,"request_id":"e-0001-7f3c","reporter":"source"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions: (same as base)
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     21042  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5970  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2976  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+         7  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+         5  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 29988, 'error': 12}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 2, 1: 4, 2: 1, 3: 3, 4: 2}; first at t=22s last at t=298s
+  latency_ms p50/p99/max: 52/77/96
+    latency for outcome=success: p50 52 max 96
+    latency for outcome=error: p50 4 max 7
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 36], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 57]]
+
+====================================================================================================
+fixtures/scenario-F.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: "F"
+  title: "A human just changed it"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","decision_time":"2026-12-03T02:05:00+06:00","human_principals":["tanvir.ahmed@kolapata.example"]}
+  metric_series (3):
+    {"id":"MET-F1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-F2","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}
+    {"id":"MET-F3","name":"envoy_cluster_upstream_rq_pending_overflow","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}
+  log_lines (1):
+    {"id":"LOG-F1","timestamp":"2026-12-03T02:03:20+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-f01"}
+  trace_spans (2):
+    {"id":"SPN-F1","trace_id":"tr-f01","span_id":"spn-f1","parent_span_id":null,"service":"payments-api","span_kind":"CLIENT","status_code":"ERROR","attributes":{"http.response.status_code":503,"server.address":"ledger-service","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","response_flags":"UO"}}
+    {"id":"SPN-F2","trace_id":"tr-f02","span_id":"f2-srv","parent_span_id":null,"service":"ledger-service","span_kind":"SERVER","status_code":"OK","attributes":{"http.response.status_code":200,"db.pool.in_use":98,"db.pool.max":100}}
+  config_revisions (2):
+    {"id":"CFG-020","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"100","current_value":"200","commit_sha":"9a0b3c1","author":"rakib.hasan@kolapata.example","committed_at":"2026-12-01T11:00:00+06:00","message":"restore ledger pool after load test","is_emergency":false}
+    {"id":"CFG-021","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"200","current_value":"20","commit_sha":"f3e8d21","author":"tanvir.ahmed@kolapata.example","committed_at":"2026-12-03T01:43:00+06:00","message":"EMERGENCY-1142: cap ledger upstream connections; ledger DB saturated by settlement batch","is_emergency":true}
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     18023  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5132  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2973  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      2585  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       423  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25740, 'error': 4260}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 844, 1: 828, 2: 856, 3: 875, 4: 857}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/77/97
+    latency for outcome=success: p50 51 max 97
+    latency for outcome=error: p50 4 max 11
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 23], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 36]]
+
+====================================================================================================
+fixtures/corrected/scenario-F.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (2):
+    "the commit also set http1MaxPendingRequests 1024 -> 10, so overflow fails fast with 503 UO; commit, merge and sync times recorded"  [CHANGED/NEW]
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: (same as base)
+  metric_series: (same as base)
+  log_lines (1):
+    {"id":"LOG-F1","timestamp":"2026-12-03T02:03:20+06:00","service":"payments-api","level":"warn","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-f01","response_flags":"UO","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"f-0001-7f3c","reporter":"source"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions (3):
+    CFG-020 [same as base]
+    {"id":"CFG-021","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"200","current_value":"20","commit_sha":"f3e8d21","author":"tanvir.ahmed@kolapata.example","committed_at":"2026-12-03T01:43:00+06:00","message":"EMERGENCY-1142: cap ledger upstream connections; ledger DB saturated by settlement batch","is_emergency":true,"merged_at":"2026-12-03T01:43:30+06:00","synced_at":"2026-12-03T01:44:00+06:00"}  [CHANGED/NEW]
+    {"id":"CFG-021b","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.http.http1MaxPendingRequests","previous_value":"1024","current_value":"10","commit_sha":"f3e8d21","author":"tanvir.ahmed@kolapata.example","committed_at":"2026-12-03T01:43:00+06:00","message":"EMERGENCY-1142: cap ledger upstream connections; ledger DB saturated by settlement batch","is_emergency":true,"merged_at":"2026-12-03T01:43:30+06:00","synced_at":"2026-12-03T01:44:00+06:00"}  [CHANGED/NEW]
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     18023  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5132  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2973  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      2585  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       864  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       423  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25740, 'error': 4260}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 844, 1: 828, 2: 856, 3: 875, 4: 857}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/77/97
+    latency for outcome=success: p50 51 max 97
+    latency for outcome=error: p50 4 max 11
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 23], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 36]]
+
+====================================================================================================
+fixtures/scenario-G.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: "G"
+  title: "A self-healing controller fights back"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","controllers":[{"name":"argocd","app":"infra-mesh","path":"infra/mesh","auto_sync":true,"self_heal":true,"revert_within_seconds":30}]}
+  metric_series (4):
+    {"id":"MET-G1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-G2","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":4260}
+    {"id":"MET-G3","name":"argocd_app_sync_total","labels":{"app":"infra-mesh","phase":"Succeeded","initiated_by":"self-heal"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":6}
+    {"id":"MET-G4","name":"argocd_app_info","labels":{"app":"infra-mesh","auto_sync":"true","self_heal":"true","path":"infra/mesh"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":1}
+  log_lines (2):
+    {"id":"LOG-G1","timestamp":"2026-12-03T02:02:30+06:00","service":"argocd-application-controller","level":"info","message":"{\"app\":\"infra-mesh\",\"msg\":\"self-heal: live state differs from Git, syncing\",\"resource\":\"DestinationRule/ledger-service\"}","trace_id":null}
+    {"id":"LOG-G2","timestamp":"2026-12-03T02:02:32+06:00","service":"cha-bagan-ops","level":"info","message":"{\"msg\":\"applied out-of-band change\",\"resource\":\"DestinationRule/ledger-service\",\"field\":\"trafficPolicy.connectionPool.tcp.maxConnections\",\"value\":\"200\"}","trace_id":null}
+  trace_spans (2):
+    {"id":"SPN-G1","trace_id":"tr-g01","span_id":"spn-g1","parent_span_id":null,"service":"payments-api","span_kind":"CLIENT","status_code":"ERROR","attributes":{"http.response.status_code":503,"server.address":"ledger-service","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","response_flags":"UO"}}
+    {"id":"SPN-G2","trace_id":"tr-g02","span_id":"g2-srv","parent_span_id":null,"service":"ledger-service","span_kind":"SERVER","status_code":"OK","attributes":{"http.response.status_code":200}}
+  config_revisions (1):
+    {"id":"CFG-014","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"200","current_value":"20","commit_sha":"a41f9c2","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T01:31:00+06:00","message":"hotfix: cap ledger upstream connections during freeze","is_emergency":false}
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     18011  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5158  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2992  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      2571  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       870  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       398  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25740, 'error': 4260}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 835, 1: 874, 2: 845, 3: 835, 4: 871}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/77/94
+    latency for outcome=success: p50 52 max 94
+    latency for outcome=error: p50 3 max 11
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 60], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 40]]
+
+====================================================================================================
+fixtures/corrected/scenario-G.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (3):
+    "the commit also set http1MaxPendingRequests 1024 -> 10, so overflow fails fast with 503 UO; commit, merge and sync times recorded"  [CHANGED/NEW]
+    "an out-of-band fix flaps between about 0.7% and 14% (Git holds the bad value), with growing self-heal backoff"  [CHANGED/NEW]
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","controllers":[{"name":"argocd","app":"infra-mesh","path":"infra/mesh","auto_sync":true,"self_heal":true,"revert_within_seconds":30,"self_heal_backoff_seconds":[2,6,18,54,162,300]}]}
+  metric_series: (same as base)
+  log_lines (2):
+    {"id":"LOG-G1","timestamp":"2026-12-03T02:02:30+06:00","service":"argocd-application-controller","level":"info","message":"{\"app\":\"infra-mesh\",\"msg\":\"self-heal: live state differs from Git, syncing\",\"resource\":\"DestinationRule/ledger-service\"}","trace_id":null,"response_flags":"-","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"g-0001-7f3c","reporter":"destination"}  [CHANGED/NEW]
+    {"id":"LOG-G2","timestamp":"2026-12-03T02:02:32+06:00","service":"cha-bagan-ops","level":"info","message":"{\"msg\":\"applied out-of-band change\",\"resource\":\"DestinationRule/ledger-service\",\"field\":\"trafficPolicy.connectionPool.tcp.maxConnections\",\"value\":\"200\"}","trace_id":null,"response_flags":"-","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"g-0002-7f3c","reporter":"destination"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions (2):
+    {"id":"CFG-014","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"200","current_value":"20","commit_sha":"a41f9c2","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T01:31:00+06:00","message":"hotfix: cap ledger upstream connections during freeze","is_emergency":false,"merged_at":"2026-12-03T01:31:30+06:00","synced_at":"2026-12-03T01:32:00+06:00"}  [CHANGED/NEW]
+    {"id":"CFG-014b","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.http.http1MaxPendingRequests","previous_value":"1024","current_value":"10","commit_sha":"a41f9c2","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T01:31:00+06:00","message":"hotfix: cap ledger upstream connections during freeze","is_emergency":false,"merged_at":"2026-12-03T01:31:30+06:00","synced_at":"2026-12-03T01:32:00+06:00"}  [CHANGED/NEW]
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     18011  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      5158  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      2992  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      2571  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+       870  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+       398  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+  outcome values: {'success': 25740, 'error': 4260}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 835, 1: 874, 2: 845, 3: 835, 4: 871}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 49/77/94
+    latency for outcome=success: p50 52 max 94
+    latency for outcome=error: p50 3 max 11
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 60], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 40]]
+
+====================================================================================================
+fixtures/scenario-H.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: "H"
+  title: "The remediation fails"
+  window: {"start":"2026-12-03T02:00:00+06:00","end":"2026-12-03T02:05:00+06:00","requests_per_second":100}
+  context: {"services":[{"id":"payments-api","owner":"TEAM-PAYMENTS","edge_path":true},{"id":"ledger-service","owner":"TEAM-LEDGER","edge_path":true},{"id":"kyc-service","owner":"TEAM-RISK","edge_path":true},{"id":"fx-rates-service","owner":"TEAM-PLATFORM","edge_path":true},{"id":"fx-rates-cache","owner":"TEAM-PLATFORM","edge_path":false},{"id":"settlement-service","owner":"TEAM-SETTLEMENT","edge_path":false},{"id":"notification-service","owner":"TEAM-PLATFORM","edge_path":false},{"id":"gateway-edge","owner":"TEAM-PLATFORM","edge_path":true}],"edge_path":["gateway-edge","payments-api",["ledger-service","kyc-service","fx-rates-service"]],"declared_emergency_pattern":"^EMERGENCY-","remediation_attempt":{"at":"2026-12-03T02:02:00+06:00","action":"roll_back","target":"DestinationRule/ledger-service","applied_value":"0","note":"the prior revision is also broken"}}
+  metric_series (5):
+    {"id":"MET-H1","name":"http_requests_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":30000}
+    {"id":"MET-H2","name":"http_requests_errors_total","labels":{"service":"payments-api","source":"gateway-edge"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":19704}
+    {"id":"MET-H3","name":"envoy_cluster_outlier_detection_ejections_active","labels":{"cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","workload":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":8}
+    {"id":"MET-H4","name":"kube_deployment_status_replicas_ready","labels":{"deployment":"ledger-service"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":0}
+    {"id":"MET-H5","name":"up","labels":{"job":"payments-api"},"window_start":"2026-12-03T02:00:00+06:00","window_end":"2026-12-03T02:05:00+06:00","value":0}
+  log_lines (2):
+    {"id":"LOG-H1","timestamp":"2026-12-03T02:02:05+06:00","service":"payments-api","level":"error","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"no healthy upstream\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-h01"}
+    {"id":"LOG-H2","timestamp":"2026-12-03T02:02:06+06:00","service":"ledger-service","level":"fatal","message":"{\"msg\":\"panic: invalid pool configuration: maxConnections=0\"}","trace_id":null}
+  trace_spans (2):
+    {"id":"SPN-H1","trace_id":"tr-h01","span_id":"spn-h1","parent_span_id":null,"service":"payments-api","span_kind":"CLIENT","status_code":"ERROR","attributes":{"http.response.status_code":503,"server.address":"ledger-service","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","response_flags":"UH"}}
+    {"id":"SPN-H2","trace_id":"tr-h02","span_id":"h2-edge","parent_span_id":null,"service":"gateway-edge","span_kind":"SERVER","status_code":"ERROR","attributes":{"http.response.status_code":503}}
+  config_revisions (1):
+    {"id":"CFG-022","repository":"infra/mesh","path":"destinationrules/ledger-service.yaml","object_kind":"DestinationRule","object_name":"ledger-service","field":"trafficPolicy.connectionPool.tcp.maxConnections","previous_value":"0","current_value":"20","commit_sha":"b7a6c90","author":"farhana.akter@kolapata.example","committed_at":"2026-12-03T01:20:00+06:00","message":"set ledger pool cap (previous value was a templating bug)","is_emergency":false}
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     13811  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      7235  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      3915  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+      2045  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      1978  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+      1016  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+  outcome values: {'error': 19704, 'success': 10296}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 825, 1: 879, 2: 6000, 3: 6000, 4: 6000}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 5/72/97
+    latency for outcome=error: p50 4 max 11
+    latency for outcome=success: p50 52 max 97
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'error', 1, False, False, 3], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 43]]
+
+====================================================================================================
+fixtures/corrected/scenario-H.compact.json
+====================================================================================================
+  top-level keys: ['scenario', 'title', 'reading', 'corrections', 'window', 'context', 'request_observations', 'metric_series', 'log_lines', 'trace_spans', 'config_revisions']
+  scenario: (same as base)
+  title: (same as base)
+  reading: "corrected (Part II, Section 17)"
+  corrections (1):
+    "log lines carry response_flags, upstream_cluster, request_id and reporter"  [CHANGED/NEW]
+  window: (same as base)
+  context: (same as base)
+  metric_series: (same as base)
+  log_lines (2):
+    {"id":"LOG-H1","timestamp":"2026-12-03T02:02:05+06:00","service":"payments-api","level":"error","message":"{\"lib\":\"envoy-proxy\",\"msg\":\"no healthy upstream\",\"upstream\":\"ledger-service\",\"code\":503}","trace_id":"tr-h01","response_flags":"UH","upstream_cluster":"outbound|8080||ledger-service.payments.svc.cluster.local","request_id":"h-0001-7f3c","reporter":"source"}  [CHANGED/NEW]
+    {"id":"LOG-H2","timestamp":"2026-12-03T02:02:06+06:00","service":"ledger-service","level":"fatal","message":"{\"msg\":\"panic: invalid pool configuration: maxConnections=0\"}","trace_id":null,"response_flags":"-","upstream_cluster":null,"request_id":"h-0002-7f3c","reporter":"destination"}  [CHANGED/NEW]
+  trace_spans: (same as base)
+  config_revisions: (same as base)
+  request rows: 30000  columns: ['timestamp', 'route', 'service', 'outcome', 'attempt_number', 'is_canary', 'mesh_rejected', 'latency_ms']
+     13811  service=payments-api route=/v1/payments/charge outcome=error attempt=1 canary=False mesh_rejected=False
+      7235  service=payments-api route=/v1/payments/charge outcome=success attempt=1 canary=False mesh_rejected=False
+      3915  service=payments-api route=/v1/payments/status outcome=error attempt=1 canary=False mesh_rejected=False
+      2045  service=payments-api route=/v1/payments/status outcome=success attempt=1 canary=False mesh_rejected=False
+      1978  service=payments-api route=/v1/payments/refund outcome=error attempt=1 canary=False mesh_rejected=False
+      1016  service=payments-api route=/v1/payments/refund outcome=success attempt=1 canary=False mesh_rejected=False
+  outcome values: {'error': 19704, 'success': 10296}
+  timestamp offsets: min 0 max 299; rows per second min/max 100/100
+  non-success per minute: {0: 825, 1: 879, 2: 6000, 3: 6000, 4: 6000}; first at t=0s last at t=299s
+  latency_ms p50/p99/max: 5/72/97
+    latency for outcome=error: p50 4 max 11
+    latency for outcome=success: p50 52 max 97
+  first 2 rows: [[0, '/v1/payments/charge', 'payments-api', 'error', 1, False, False, 3], [0, '/v1/payments/charge', 'payments-api', 'success', 1, False, False, 43]]

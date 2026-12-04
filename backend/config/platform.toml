@@ -1,0 +1,120 @@
+# CHA-BAGAN OPS AI start-up defaults (R1: objective, window, ladder and exclusions live in configuration).
+# Runtime changes made in the UI (objective, reading, autonomy, kill switch, reasoning adapter) are stored as
+# config_changed events in the database and override these values; this file is never edited at runtime.
+
+[slo]
+service = "payments-api"
+measured_at = "gateway-edge"
+objective = 0.999          # 99.9 %
+window_days = 30
+budgeting_method = "occurrences"
+
+# R1 exclusions. Each rule matches one flag of a request observation. Order does not matter:
+# each rule's count is independent, and the indicator is also shown with each rule switched off.
+[[exclusions]]
+id = "canary-route"
+enabled = true
+field = "is_canary"
+description = "traffic matched by an active canary route"
+
+[[exclusions]]
+id = "mesh-local-rate-limit"
+enabled = true
+field = "mesh_rejected"
+description = "requests rejected by the mesh's local rate limiter before the application saw them"
+
+[[exclusions]]
+id = "retried-attempt"
+enabled = true
+field = "retried"
+description = "retried attempts of a request that already counts as failed (attempt_number > 1)"
+
+# Section 5, R1: fixed four tiers. A tier fires only when the long AND the short window burn together.
+[[ladder]]
+tier = 1
+long_minutes = 60
+short_minutes = 5
+factor = 14.4
+action = "page"
+
+[[ladder]]
+tier = 2
+long_minutes = 360
+short_minutes = 30
+factor = 6.0
+action = "page"
+
+[[ladder]]
+tier = 3
+long_minutes = 1440
+short_minutes = 120
+factor = 3.0
+action = "page"
+
+[[ladder]]
+tier = 4
+long_minutes = 4320
+short_minutes = 360
+factor = 1.0
+action = "page"
+
+# Section 17 errata. The fixtures hold only 5 minutes, so the long windows need a stated assumption about the
+# time before the fixture window. "corrected": the prior period was clean (no errors); "part1": the observed
+# rate was sustained over the whole long window. The active reading is shown on every indicator.
+[reading]
+default = "corrected"
+
+[reading.part1]
+fixtures = "fixtures"
+prior_period = "sustained"
+page_tiers = [1, 2]        # FAQ allows a ticket tier only for tiers 3-4. With a sustained prior, base-file B (7x) crosses tier 2: a recorded decision
+
+[reading.corrected]
+fixtures = "fixtures/corrected"
+prior_period = "clean"
+page_tiers = [1, 2]        # erratum 11: tiers 3-4 usually raise a ticket
+
+[safety]
+human_change_hold_minutes = 30
+emergency_pattern = "^EMERGENCY-"
+# A principal is a bot or service account when its name matches one of these; otherwise it is a human.
+non_human_patterns = ["^ci-bot@", "bot@", "^svc-", "^system:serviceaccount:", "^argocd", "^flux"]
+guards = ["prior_value_valid", "human_recency", "emergency", "ai_intent", "self_heal", "sync_window", "idempotency", "blast_radius", "autonomy", "approval"]
+
+[autonomy]
+default = "L1"
+kill_switch = false
+# Level an action needs to run without a named human approval (L3 = may act within guardrails).
+[autonomy.per_action]
+retry_with_backoff = "L3"
+refresh = "L3"
+circuit_break = "L3"
+fall_back = "L2"
+roll_back = "L2"
+quarantine = "L2"
+escalate = "L0"
+
+[remediation]
+# direct_apply = simulated cluster adapter (out of band); git_pr = revert through the configuration repository.
+default_channel = "direct_apply"
+
+[simulator]
+# Error ratio of a healthy ledger path after recovery (calibrated from the corrected stable traffic: 18 / 25,758).
+baseline_error_ratio = 0.0007
+hold_seconds = 60
+
+[agent]
+reasoning_adapter = "rules"     # rules | llm | fault
+max_agent_steps = 12
+max_tool_calls = 30
+max_identical_plans = 2
+max_actions_per_hour = 3
+approval_timeout_minutes = 10
+
+[roles]
+# role -> actions it may take (validation step 4 returns 403 naming the role that is needed)
+sre = ["confirm_attribution", "correct_attribution", "approve", "reject", "execute", "verify", "close", "change_config", "kill_switch", "reopen", "resume"]
+platform = ["confirm_attribution", "correct_attribution", "approve", "reject", "execute", "verify", "change_config"]
+service_owner = ["confirm_attribution", "correct_attribution"]
+manager = ["close"]
+auto-agent = ["execute"]

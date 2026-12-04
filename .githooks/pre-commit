@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks commits that contain API keys or .env files. Enable once per clone:
+#   git config core.hooksPath .githooks
+exec node .claude/hooks/guard-secrets.mjs --git
