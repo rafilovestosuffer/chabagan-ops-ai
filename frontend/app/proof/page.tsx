@@ -2,7 +2,7 @@
 // Proof Board: each requirement R1..R17 with the tests that prove it, their pass count and a label
 // (implemented, simulated, measured). The data is docs/evidence/proof.json, written by `uv run python -m app.proof`.
 
-import Link from "next/link";
+import { AppHeader } from "@/components/app-header";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
@@ -51,18 +51,8 @@ export default function ProofPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h1 className="text-lg font-semibold">CHA-BAGAN OPS AI</h1>
-          <div className="text-muted-foreground text-xs">Proof Board: every requirement and the tests that prove it</div>
-        </div>
-        <nav className="flex items-center gap-1 text-sm">
-          <Link href="/" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Incidents</Link>
-          <Link href="/observability" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Observability</Link>
-          <span className="bg-secondary rounded-md px-2.5 py-1 font-medium" aria-current="page">Proof</span>
-        </nav>
-      </header>
+    <main className="mx-auto w-full max-w-[1400px] space-y-4 p-4">
+      <AppHeader subtitle="Proof Board: every requirement and the tests that prove it" />
 
       {error && (
         <section className="rounded-xl border p-6 text-sm text-red-700">

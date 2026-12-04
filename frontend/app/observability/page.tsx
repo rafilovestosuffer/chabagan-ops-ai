@@ -3,6 +3,7 @@
 // Every number comes from GET /api/observability, computed by the backend from stored incidents and events; polls every 2 s.
 
 import { TelemetryCard } from "@/components/observability/telemetry-card";
+import { AppHeader } from "@/components/app-header";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, Construction, Database, RefreshCw, XCircle } from "lucide-react";
@@ -70,21 +71,11 @@ export default function ObservabilityPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] p-4">
-      <header className="mb-4 flex flex-wrap items-center gap-4 border-b pb-3">
-        <div className="mr-auto">
-          <h1 className="text-lg font-semibold">CHA-BAGAN OPS AI</h1>
-          <div className="text-muted-foreground text-xs">Live observability: what users see, how the platform itself is doing, and its alerts</div>
-        </div>
-        <nav className="flex items-center gap-1 text-sm">
-          <Link href="/" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Incidents</Link>
-          <span className="bg-secondary rounded-md px-2.5 py-1 font-medium" aria-current="page">Observability</span>
-          <Link href="/proof" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Proof</Link>
-        </nav>
-        <div className="text-xs tabular-nums" aria-live="polite">
+      <AppHeader subtitle="Live observability: what users see, how the platform itself is doing, and its alerts"
+        status={<>
           <span className={`mr-1 inline-block h-2 w-2 rounded-full ${error ? "bg-red-500" : updatedAt ? "bg-emerald-500" : "bg-slate-300"}`} />
           {error && data ? `${error.short}: showing data from ${age} s ago` : error ? error.short : age === null ? "Connecting…" : `Live, updated ${age} s ago`}
-        </div>
-      </header>
+        </>} />
 
       {error && !data && (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-6 text-sm">

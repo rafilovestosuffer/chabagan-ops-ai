@@ -40,7 +40,7 @@ export type Incident = {
     llm?: { intent_reading: string; quoted_words: string[]; rationale: string; question_for_author: string; narrative: string; unknowns: string[]; evidence_ids: string[] };
     injection_flags: { record: string; field: string; text: string; layer: string }[];
     guardrail_rejections: { layer: string; reason: string; output_id?: string }[];
-    trajectory: { step: number; tool: string; input_digest: string; result: string; guardrail?: string | null; reason?: string | null; expected_guardrail?: string; ms?: number }[];
+    trajectory: { step: number; tool: string; input_digest: string; result: string; role?: string; reasoning_summary?: string; tokens?: number | null; guardrail?: string | null; reason?: string | null; expected_guardrail?: string; ms?: number }[];
     stopped?: string | null;
   };
   impact: {

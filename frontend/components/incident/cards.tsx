@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ConfirmButton } from "@/components/confirm-button";
+import { ChangeList } from "@/components/incident/action-panel";
 import { bst, pct } from "@/lib/api";
 import type { Action, Chain, Incident } from "@/lib/incident";
 
@@ -145,7 +147,7 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
 
 type Decision = "confirm" | "correct" | "decline";
 
-export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: (d: Decision, rationale: string, correction?: Record<string, string>) => void }) {
+export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?: boolean; onDecision: (d: Decision, rationale: string, correction?: Record<string, string>) => void }) {
   const a = inc.attribution;
   const f = a.finding;
   const [open, setOpen] = useState<string | null>(null);
@@ -153,6 +155,9 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
   const [intent, setIntent] = useState("mistake");
   const verdict = a.status === "attributed" ? "cause found" : a.status === "correlated" ? "likely cause: needs your review" : "not enough evidence";
   const decided = inc.attribution_decision.state !== "machine_proposed";
+  // Confirm/decline only while the cause is still open; the intent correction until the fix has run.
+  const reviewOpen = ["NEEDS_REVIEW", "ATTRIBUTED"].includes(inc.status);
+  const correctionOpen = !["EXECUTING", "VERIFYING", "RESOLVED"].includes(inc.status);
   return (
     <Stage title="Attribute" question="What is actually broken, and who changed it?" right={<div className="flex gap-1"><Tag kind="rule" />{inc.ai.llm && <Tag kind="model" />}</div>}>
       <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +204,7 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
               <b>{inc.ai.llm.intent_reading}</b>: {inc.ai.llm.rationale}
               <div className="mt-1">Ask the author: {inc.ai.llm.question_for_author}</div>
             </>
-          ) : inc.ai.status === "unavailable" ? (
+          ) : inc.ai.status === "unavailable" || inc.ai.status === "manual_review" ? (
             <span className="text-amber-800">AI unavailable ({inc.ai.error}). The rules reading is used and the record stays in review.</span>
           ) : inc.ai.adapter === "rules" ? "AI reasoning is off (reasoning = rules)." : inc.ai.status}
         </div>
@@ -231,26 +236,30 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
       </More>
 
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-        {decided ? (
-          <span className="text-xs">Cause <b>{inc.attribution_decision.state.replace("_", " ")}</b>{inc.attribution_decision.by && ` by ${inc.attribution_decision.by}`}</span>
+        {decided || !reviewOpen ? (
+          <span className="flex items-center gap-2 text-xs">
+            {decided ? <Tag kind="human" /> : <Tag kind="rule" />}
+            Cause <b>{decided ? inc.attribution_decision.state.replace("_", " ") : "proposed by the rules and accepted by the platform"}</b>
+            {inc.attribution_decision.by && ` by ${inc.attribution_decision.by}`}
+          </span>
         ) : (
           <>
             <span className="text-xs font-medium">Do you agree with this cause?</span>
-            <Input className="h-8 max-w-56" placeholder="reason (optional)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
-            <Button size="sm" onClick={() => onDecision("confirm", rationale || "evidence checked")}>Confirm</Button>
-            <Button size="sm" variant="outline" onClick={() => onDecision("decline", rationale || "not supported")}>Decline</Button>
+            <Input className="h-8 max-w-56" aria-label="reason for the cause decision" placeholder="reason (optional)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
+            <Button size="sm" disabled={busy} onClick={() => onDecision("confirm", rationale || "evidence checked")}>Confirm</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecision("decline", rationale || "not supported")}>Decline</Button>
           </>
         )}
       </div>
-      {f?.change_event && (
+      {f?.change_event && correctionOpen && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-medium">Correct the intent reading:</span>
-          <select className="h-8 rounded-md border px-2" value={intent} onChange={(e) => setIntent(e.target.value)}>
+          <select className="h-8 rounded-md border px-2" aria-label="corrected intent reading" value={intent} onChange={(e) => setIntent(e.target.value)}>
             <option value="mistake">mistake</option>
             <option value="deliberate_mitigation">deliberate mitigation</option>
             <option value="ambiguous">ambiguous</option>
           </select>
-          <Button size="sm" variant="outline" onClick={() => onDecision("correct", rationale || "operator correction", { intent_reading: intent })}>Record correction</Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecision("correct", rationale || "operator correction", { intent_reading: intent })}>Record correction</Button>
           {inc.attribution_decision.intent_correction && (
             <span>Corrected from <b>{inc.attribution_decision.model_reading}</b> to <b>{inc.attribution_decision.intent_correction}</b>; the safety checks below use it.</span>
           )}
@@ -262,15 +271,16 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
 
 const GUARD_COLOR = { ALLOW: "bg-emerald-50 text-emerald-800 border-emerald-200", REQUIRE_APPROVAL: "bg-amber-50 text-amber-900 border-amber-200", REFUSE: "bg-red-50 text-red-800 border-red-200" };
 
-function GuardChecks({ chain }: { chain?: Chain }) {
+function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean }) {
   if (!chain) return null;
   const stops = chain.decisions.filter((d) => d.decision !== "ALLOW" && d.guard !== "approval");
+  const cleared = approved && chain.verdict === "allowed";
   const passed = chain.decisions.filter((d) => d.decision === "ALLOW").length;
   return (
     <div className="space-y-1">
       {stops.map((d) => (
         <div key={d.guard} className={`rounded border px-2 py-1 text-xs ${GUARD_COLOR[d.decision]}`}>
-          <b>{d.decision === "REFUSE" ? "Refused" : "Needs approval"}: {d.guard.replace(/_/g, " ")}</b> · {d.reason}
+          <b>{d.decision === "REFUSE" ? "Refused" : cleared ? "Held, then cleared by a human approval" : "Needs approval"}: {d.guard.replace(/_/g, " ")}</b> · {d.reason}
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-1">
@@ -286,7 +296,7 @@ function GuardChecks({ chain }: { chain?: Chain }) {
 type ApproveFn = (a: Action, decision: "approve" | "reject", rationale: string, editedSet?: Record<string, string>) => void;
 
 /** Edit the values an action will set before approving it. The backend refuses new fields and records the edit. */
-function EditValues({ action, onApprove, rationale }: { action: Action; rationale: string; onApprove: ApproveFn }) {
+function EditValues({ action, onApprove, rationale, busy }: { action: Action; rationale: string; onApprove: ApproveFn; busy?: boolean }) {
   const current = (action.args.set ?? {}) as Record<string, string>;
   const [values, setValues] = useState<Record<string, string>>(current);
   const fields = Object.keys(current);
@@ -301,7 +311,7 @@ function EditValues({ action, onApprove, rationale }: { action: Action; rational
             <Input className="h-8 w-20" value={values[field]} onChange={(e) => setValues({ ...values, [field]: e.target.value })} />
           </label>
         ))}
-        <Button size="sm" variant="outline" onClick={() => onApprove(action, "approve", rationale || "approved with an edit", values)}>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => onApprove(action, "approve", rationale || "approved with an edit", values)}>
           Approve with these values
         </Button>
       </div>
@@ -309,14 +319,55 @@ function EditValues({ action, onApprove, rationale }: { action: Action; rational
   );
 }
 
-export function DecideCard({ inc, onApprove, onExecute }: {
+/** One proposed action with its own reason box, so typing a reason for one action never fills another's. */
+function ActionBox({ inc, a, busy, onApprove, onExecute }: { inc: Incident; a: Action; busy?: boolean; onApprove: ApproveFn; onExecute: (a: Action, key: string, twice: boolean) => void }) {
+  const [rationale, setRationale] = useState("");
+  const ch = inc.chain?.[a.id];
+  // A guard refusal cannot be approved away (the API refuses it too), so only held actions get the buttons.
+  const canApprove = ["AWAITING_APPROVAL", "ESCALATED"].includes(inc.status) && ch?.verdict === "needs_approval";
+  const canRun = ["AWAITING_APPROVAL", "PLANNING"].includes(inc.status) && ch?.verdict === "allowed";
+  const approval = inc.approvals.find((x) => x.action_id === a.id && x.decision === "approve");
+  const badge = ch?.verdict === "allowed" && approval ? `approved by ${approval.actor}` : ch?.verdict === "allowed" ? "safety checks passed" : ch?.verdict === "needs_approval" ? "needs approval" : ch?.verdict === "refused" ? "refused" : undefined;
+  const badgeTone = ch?.verdict === "refused" ? GUARD_COLOR.REFUSE : ch?.verdict === "needs_approval" ? GUARD_COLOR.REQUIRE_APPROVAL : GUARD_COLOR.ALLOW;
+  return (
+    <div className={`space-y-2 rounded-md border p-3 ${ch?.verdict === "refused" ? "border-red-300" : ""}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <b className="capitalize">{a.ladder_level.replace(/_/g, " ")}</b>
+        <span className="font-mono text-xs">{a.target}</span>
+        <span className="text-muted-foreground text-xs">via {a.channel.replace(/_/g, " ")}</span>
+        {badge && <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badgeTone}`}>{badge}</span>}
+      </div>
+      <div className="text-xs">{a.rationale}</div>
+      {a.action !== "escalate" && <GuardChecks chain={ch} approved={!!approval} />}
+      {a.action !== "escalate" && !inc.plan?.draft && (canApprove || canRun) && (
+        <div className="flex flex-wrap gap-2 border-t pt-2">
+          {canApprove && (
+            <>
+              <Input className="h-8 max-w-56" aria-label={`approval reason for ${a.id}`} placeholder="approval reason (required)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
+              <Button size="sm" disabled={busy || !rationale.trim()} onClick={() => onApprove(a, "approve", rationale)}>Approve</Button>
+              <Button size="sm" variant="outline" disabled={busy || !rationale.trim()} onClick={() => onApprove(a, "reject", rationale)}>Reject</Button>
+              <EditValues action={a} onApprove={onApprove} rationale={rationale} busy={busy} />
+            </>
+          )}
+          {canRun && (
+            <ConfirmButton variant="secondary" disabled={busy} label="Execute" confirmLabel="Execute" title={`Execute ${a.ladder_level.replace(/_/g, " ")}?`}
+              description={<><ChangeList inc={inc} action={a} /><div className="text-muted-foreground text-xs">Applied once (simulated cluster). A repeat with the same key is recorded as a replay.</div></>}
+              onConfirm={() => onExecute(a, `${inc.id}-${a.id}`, false)} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function DecideCard({ inc, busy, onApprove, onExecute }: {
   inc: Incident;
+  busy?: boolean;
   onApprove: ApproveFn;
   onExecute: (a: Action, key: string, twice: boolean) => void;
 }) {
   const b = inc.impact.blast_radius;
   const r = inc.impact.retries;
-  const [rationale, setRationale] = useState("");
   return (
     <Stage title="Decide" question="How bad is it, and what is safe to do?" right={<Tag kind="rule" />}>
       <div className="flex flex-wrap items-start gap-6">
@@ -331,37 +382,7 @@ export function DecideCard({ inc, onApprove, onExecute }: {
       {inc.plan && (
         <div className="space-y-2">
           <div className="font-medium">Proposed actions {inc.plan.draft && <Badge variant="secondary">draft: confirm the cause first</Badge>}</div>
-          {inc.plan.actions.map((a) => {
-            const ch = inc.chain?.[a.id];
-            // A guard refusal cannot be approved away (the API refuses it too), so only held actions get the buttons.
-            const canApprove = ["AWAITING_APPROVAL", "ESCALATED"].includes(inc.status) && ch?.verdict === "needs_approval";
-            const canRun = ["AWAITING_APPROVAL", "PLANNING"].includes(inc.status);
-            return (
-              <div key={a.id} className={`space-y-2 rounded-md border p-3 ${ch?.verdict === "refused" ? "border-red-300" : ""}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <b className="capitalize">{a.ladder_level.replace(/_/g, " ")}</b>
-                  <span className="font-mono text-xs">{a.target}</span>
-                  <span className="text-muted-foreground text-xs">via {a.channel.replace(/_/g, " ")}</span>
-                  {ch && <Badge variant={ch.verdict === "refused" ? "destructive" : ch.verdict === "allowed" ? "default" : "secondary"}>{ch.verdict.replace("_", " ")}</Badge>}
-                </div>
-                <div className="text-xs">{a.rationale}</div>
-                {a.action !== "escalate" && <GuardChecks chain={ch} />}
-                {a.action !== "escalate" && !inc.plan?.draft && (canApprove || canRun) && (
-                  <div className="flex flex-wrap gap-2 border-t pt-2">
-                    {canApprove && (
-                      <>
-                        <Input className="h-8 max-w-56" placeholder="approval reason (required)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
-                        <Button size="sm" onClick={() => onApprove(a, "approve", rationale)}>Approve</Button>
-                        <Button size="sm" variant="outline" onClick={() => onApprove(a, "reject", rationale)}>Reject</Button>
-                        <EditValues action={a} onApprove={onApprove} rationale={rationale} />
-                      </>
-                    )}
-                    {canRun && <Button size="sm" variant="secondary" onClick={() => onExecute(a, `${inc.id}-${a.id}`, false)}>Execute</Button>}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {inc.plan.actions.map((a) => <ActionBox key={a.id} inc={inc} a={a} busy={busy} onApprove={onApprove} onExecute={onExecute} />)}
         </div>
       )}
 
@@ -393,7 +414,7 @@ export function DecideCard({ inc, onApprove, onExecute }: {
   );
 }
 
-export function VerifyCard({ inc, onVerify, onClose }: { inc: Incident; onVerify: () => void; onClose: (note: string) => void }) {
+export function VerifyCard({ inc, busy, onVerify, onClose }: { inc: Incident; busy?: boolean; onVerify: () => void; onClose: (note: string) => void }) {
   const v = inc.verification;
   const [note, setNote] = useState("");
   const started = inc.executions.length > 0 || ["VERIFYING", "RESOLVED"].includes(inc.status);
@@ -410,15 +431,24 @@ export function VerifyCard({ inc, onVerify, onClose }: { inc: Incident; onVerify
           <div className="flex gap-6">{light(v?.cause_removed, "cause removed")}{light(v?.symptom_resolved, "symptom resolved")}</div>
           {v && <div className="text-muted-foreground text-xs">after the fix: {n(v.post_window.errors)} / {n(v.post_window.total)} = {pct(v.post_window.error_ratio, 3)} errors, burn {v.post_burn}x (simulated)</div>}
           {inc.closure && <div className="rounded bg-emerald-50 p-2 text-xs">Closed by {inc.closure.by}: {inc.closure.note}. Error budget used by this incident: <b>{pct(inc.closure.budget_consumed_fraction)}</b> ({n(inc.closure.budget_consumed_failures)} failures).</div>}
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" disabled={inc.status !== "VERIFYING"} onClick={onVerify}>Run verification</Button>
-            <Input className="h-8 max-w-56" placeholder="closure note" value={note} onChange={(e) => setNote(e.target.value)} />
-            <Button size="sm" disabled={!canClose} onClick={() => onClose(note || "recovery verified")}>Close incident</Button>
-            {!canClose && inc.status !== "RESOLVED" && <span className="text-muted-foreground self-center text-xs">Closing opens once both lights are green.</span>}
-          </div>
+          {inc.status === "VERIFYING" && (
+            <div className="flex flex-wrap gap-2">
+              {!v && <Button size="sm" variant="secondary" disabled={busy} onClick={onVerify}>Run verification</Button>}
+              <Input className="h-8 max-w-56" aria-label="closure note" placeholder="closure note" value={note} onChange={(e) => setNote(e.target.value)} />
+              <ConfirmButton disabled={!canClose || busy} label="Close incident" confirmLabel="Close incident" title="Close this incident?"
+                description={<>Closing is a human act. The error budget this incident used is recorded; you can reopen it from Human controls.</>}
+                onConfirm={() => onClose(note || "recovery verified")} />
+              {!canClose && <span className="text-muted-foreground self-center text-xs">Closing opens once both lights are green.</span>}
+            </div>
+          )}
           <More label="Show what was changed">
             {inc.executions.map((e, i) => (
-              <div key={i} className="font-mono text-xs">{e.action_id} via {e.channel} (simulated cluster): {JSON.stringify(e.before)} → {JSON.stringify(e.after)}</div>
+              <div key={i} className="space-y-0.5 text-xs">
+                <div><b>{e.action_id}</b> via {e.channel.replace(/_/g, " ")} (simulated cluster)</div>
+                {Object.keys({ ...e.before, ...e.after }).filter((k) => e.before[k] !== e.after[k]).map((k) => (
+                  <div key={k} className="font-mono">{k.split(".").pop()}: <span className="text-muted-foreground">{e.before[k] ?? "–"}</span> → <b>{e.after[k] ?? "–"}</b></div>
+                ))}
+              </div>
             ))}
             {v && <div className="text-xs">hold {v.hold_seconds} s · {v.simulator_note}</div>}
           </More>
@@ -462,8 +492,15 @@ export function AgentCard({ inc }: { inc: Incident }) {
       )}
       <ol className="space-y-1 text-xs">
         {t.slice(0, upTo).map((s) => (
-          <li key={s.step} className={`rounded border p-1 ${s.guardrail ? "border-red-200 bg-red-50" : ""}`}>
-            step {s.step} · {s.tool}({s.input_digest}) → {s.result}{s.guardrail && <> · rejected by <b>{s.guardrail}</b> guardrail: {s.reason}</>}
+          <li key={s.step} className={`space-y-0.5 rounded border p-1.5 ${s.guardrail ? "border-red-200 bg-red-50" : ""}`}>
+            <div className="flex flex-wrap items-center gap-x-2">
+              <b>Step {s.step}</b>{s.role && <span className="rounded bg-slate-100 px-1">{s.role}</span>}
+              <span className="font-mono">{s.tool}</span>
+              <span className="text-muted-foreground ml-auto tabular-nums">{s.ms !== undefined && `${s.ms} ms`}{s.tokens != null && ` · ${s.tokens} tokens`}</span>
+            </div>
+            {s.reasoning_summary && <div>{s.reasoning_summary}</div>}
+            <div className="text-muted-foreground">input {s.input_digest} → {s.result}</div>
+            {s.guardrail && <div className="text-red-800">Rejected by the <b>{s.guardrail}</b> guardrail: {s.reason}</div>}
           </li>
         ))}
       </ol>
