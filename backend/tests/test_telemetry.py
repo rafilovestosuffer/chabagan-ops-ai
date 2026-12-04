@@ -138,6 +138,29 @@ def test_split_tail_sampler_partial_error_trace_across_two_collectors():
     assert pipeline_faults.find_split_sampled_traces(complete) == []
 
 
+def test_split_tail_sampler_lost_leaf_call_is_caught_but_an_unreached_server_span_is_not():
+    # What the live --split replay of scenario K produced: the successful kyc CLIENT span went to the other
+    # replica and was sampled away, so nothing dangles; the root's kyc call is missing from the error trace.
+    full = _rows(_traces([_span("e" * 32, "1" * 16, "", "POST /charge", 2),
+                          _span("e" * 32, "2" * 16, "1" * 16, "kyc", 3),
+                          _span("e" * 32, "3" * 16, "1" * 16, "ledger", 3),
+                          _span("e" * 32, "4" * 16, "3" * 16, "POST /ledger", 2)]))
+    partial = _rows(_traces([_span("f" * 32, "1" * 16, "", "POST /charge", 2, status=2),
+                             _span("f" * 32, "3" * 16, "1" * 16, "ledger", 3, status=2)]))
+    # Scenario I shape: the ledger call overflowed (UO) before reaching ledger, so no ledger SERVER span exists.
+    unreached = _rows(_traces([_span("a1" * 16, "1" * 16, "", "POST /charge", 2, status=2),
+                               _span("a1" * 16, "2" * 16, "1" * 16, "kyc", 3),
+                               _span("a1" * 16, "3" * 16, "1" * 16, "ledger", 3, status=2)]))
+    findings = pipeline_faults.find_split_sampled_traces(full + partial + unreached)
+    assert len(findings) == 1
+    assert findings[0]["trace_id"] == "f" * 32 and findings[0]["missing_calls"] == ["kyc"]
+    assert findings[0]["strength"] == "suspected" and findings[0]["subtype"] == "partial_error_trace"
+    routed = _rows(_traces([_span("9" * 32, "1" * 16, "", "POST /charge", 2)], collector="otelcol-a"))
+    routed += _rows(_traces([_span("9" * 32, "2" * 16, "1" * 16, "kyc", 3)], collector="otelcol-b"))
+    split = pipeline_faults.find_split_sampled_traces(routed)
+    assert split[0]["subtype"] == "split_routing" and split[0]["strength"] == "confirmed"
+
+
 def test_exemplars_dropped_and_join_gaps():
     points = telemetry_store.flatten_metrics(_metrics("cha_actions_executed_total", [(1, 1.0, []), (2, 2.0, [])]), "a")
     dropped = pipeline_faults.find_dropped_exemplars(points, ["cha_actions_executed"])
@@ -165,6 +188,16 @@ def test_collector_outage_is_a_labelled_window_and_counted_once():
     # A counter re-sent after the hole and a restart reset: each timestamp counts once, the reset is not negative.
     points = [{"ts_ns": 1, "value": 10}, {"ts_ns": 2, "value": 15}, {"ts_ns": 2, "value": 15}, {"ts_ns": 3, "value": 4}]
     assert pipeline_faults.compute_counter_increase(points) == 9
+
+
+def test_direct_writes_during_an_outage_do_not_hide_the_hole():
+    receipts = [{"source": "otelcol", "received_unix": 0.0, "accepted": 1, "duplicates": 0},
+                {"source": "direct", "received_unix": 40.0, "accepted": 19, "duplicates": 30},
+                {"source": "otelcol", "received_unix": 95.0, "accepted": 1, "duplicates": 0}]
+    delivered, direct = telemetry.split_receipts(receipts)
+    assert len(delivered) == 2 and len(direct) == 1
+    verdict = pipeline_faults.evaluate_degraded_mode(delivered, 30, 45, now=96.0)
+    assert [w["seconds"] for w in verdict["closed_windows"]] == [95.0]
 
 
 def test_pipeline_endpoint_reports_findings_and_degraded_flag():

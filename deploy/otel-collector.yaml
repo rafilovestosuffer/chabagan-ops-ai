@@ -63,6 +63,9 @@ processors:
     num_traces: 5000
     policies:
       - { name: keep-errors, type: status_code, status_code: { status_codes: [ERROR] } }
+      # The platform's own traces are always kept: the cha_actions_executed exemplar points at them, and the live
+      # run (docs/R7_R13.md) showed that without this policy the sampler dropped them and the exemplar join failed.
+      - { name: keep-platform-own, type: string_attribute, string_attribute: { key: service.name, values: [cha-bagan-ops] } }
       - { name: sample-rest, type: probabilistic, probabilistic: { sampling_percentage: 10 } }
 
 exporters:

@@ -116,40 +116,108 @@ def count_missing_parents(trace_spans: dict[str, dict]) -> int:
 
 
 def collect_trace_collectors(trace_spans: dict[str, dict]) -> list[str]:
-    """Return the sorted names of the Collectors that delivered spans of one trace."""
+    """Return the sorted names of the Collectors that delivered spans of one trace (direct writes are no sampler)."""
     names: set[str] = set()
     for span in trace_spans.values():
-        names.add(span.get("collector") or "unknown")
+        if span.get("collector") != "direct":
+            names.add(span.get("collector") or "unknown")
     return sorted(names)
 
 
+def find_root_operation(trace_spans: dict[str, dict]) -> str | None:
+    """Return "service name" of the trace's parentless SERVER span (its root operation), or None."""
+    for span in trace_spans.values():
+        if span.get("kind") == SPAN_KIND_SERVER and not span.get("parent_span_id"):
+            return f'{span.get("service")} {span.get("name")}'
+    return None
+
+
+def has_orphan_client(trace_spans: dict[str, dict]) -> bool:
+    """Return True when a CLIENT span of the trace has no parent (a broken traceparent explains missing spans)."""
+    for span in trace_spans.values():
+        if span.get("kind") == SPAN_KIND_CLIENT and not span.get("parent_span_id"):
+            return True
+    return False
+
+
+def has_error_span(trace_spans: dict[str, dict]) -> bool:
+    """Return True when any span of the trace has status ERROR."""
+    for span in trace_spans.values():
+        if span.get("status_code") == STATUS_ERROR:
+            return True
+    return False
+
+
+def collect_root_calls(trace_spans: dict[str, dict]) -> set[str]:
+    """Return the outgoing calls (CLIENT span names) made directly by the trace's root SERVER span."""
+    root_ids: set[str] = set()
+    for span in trace_spans.values():
+        if span.get("kind") == SPAN_KIND_SERVER and not span.get("parent_span_id"):
+            root_ids.add(span["span_id"])
+    calls: set[str] = set()
+    for span in trace_spans.values():
+        if span.get("kind") == SPAN_KIND_CLIENT and span.get("parent_span_id") in root_ids:
+            calls.add(span.get("name") or "?")
+    return calls
+
+
+def compute_operation_calls(traces: dict[str, dict[str, dict]]) -> dict[str, set[str]]:
+    """Return {root operation: every outgoing call seen from that root in any stored trace}.
+
+    A downstream SERVER span may legitimately be missing (the call failed before it arrived), but a call the
+    root made in other traces of the same operation and lacks here is a span the pipeline lost."""
+    calls: dict[str, set[str]] = {}
+    for trace_spans in traces.values():
+        operation = find_root_operation(trace_spans)
+        if operation:
+            calls.setdefault(operation, set()).update(collect_root_calls(trace_spans))
+    return calls
+
+
+def find_missing_calls(trace_spans: dict[str, dict], operation_calls: dict[str, set[str]]) -> list[str]:
+    """Return the outgoing calls an error trace lacks compared with its root operation (empty if explained)."""
+    if not has_error_span(trace_spans) or has_orphan_client(trace_spans):
+        return []
+    expected = operation_calls.get(find_root_operation(trace_spans) or "", set())
+    return sorted(expected - collect_root_calls(trace_spans))
+
+
+def build_split_finding(trace_id: str, trace_spans: dict[str, dict], missing: int, collectors: list[str],
+                        missing_calls: list[str]) -> dict:
+    """Return one split-sampler finding with a readable detail and how strong the evidence is."""
+    parts: list[str] = [f"trace {trace_id}: {len(trace_spans)} span(s) stored"]
+    if missing:
+        parts.append(f"{missing} span(s) name a parent that was never stored")
+    if missing_calls:
+        parts.append(f'root call(s) {", ".join(missing_calls)} seen in other traces of this operation are missing')
+    if len(collectors) > 1:
+        parts.append(f'spans arrived through {len(collectors)} Collectors ({", ".join(collectors)})')
+    confirmed = bool(missing) or len(collectors) > 1
+    return {
+        "fault": "split_tail_sampler",
+        "subtype": "partial_error_trace" if has_error_span(trace_spans) else "split_routing",
+        "strength": "confirmed" if confirmed else "suspected",
+        "trace_id": trace_id,
+        "spans_stored": len(trace_spans),
+        "missing_parents": missing,
+        "missing_calls": missing_calls,
+        "collectors": collectors,
+        "detail": "; ".join(parts) + ". Sampling decisions were made on parts of one trace (no trace-id routing).",
+    }
+
+
 def find_split_sampled_traces(spans: list[dict]) -> list[dict]:
-    """Return a finding for every error trace stored only in part (missing parents) or delivered by >1 Collector."""
+    """Return a finding for every trace split across Collectors and every error trace stored only in part."""
+    traces = index_spans_by_trace(spans)
+    operation_calls = compute_operation_calls(traces)
     findings: list[dict] = []
-    for trace_id, trace_spans in index_spans_by_trace(spans).items():
-        has_error = False
-        for span in trace_spans.values():
-            if span.get("status_code") == STATUS_ERROR:
-                has_error = True
-        if not has_error:
-            continue
+    for trace_id, trace_spans in traces.items():
         missing = count_missing_parents(trace_spans)
         collectors = collect_trace_collectors(trace_spans)
-        if missing == 0 and len(collectors) < 2:
-            continue
-        parts: list[str] = [f"error trace {trace_id}: {len(trace_spans)} span(s) stored"]
-        if missing:
-            parts.append(f"{missing} span(s) name a parent that was never stored")
-        if len(collectors) > 1:
-            parts.append(f'spans arrived through {len(collectors)} Collectors ({", ".join(collectors)})')
-        findings.append({
-            "fault": "split_tail_sampler",
-            "trace_id": trace_id,
-            "spans_stored": len(trace_spans),
-            "missing_parents": missing,
-            "collectors": collectors,
-            "detail": "; ".join(parts) + ". Each sampler decided on part of the trace (no trace-id routing).",
-        })
+        missing_calls = find_missing_calls(trace_spans, operation_calls)
+        partial_error = has_error_span(trace_spans) and (missing > 0 or bool(missing_calls))
+        if partial_error or len(collectors) > 1:
+            findings.append(build_split_finding(trace_id, trace_spans, missing, collectors, missing_calls))
     return findings
 
 

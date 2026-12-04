@@ -74,22 +74,49 @@ def format_window_times(degraded: dict) -> dict:
     return degraded
 
 
+def split_receipts(receipts: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Return (receipts delivered by a Collector, receipts written directly by the platform while it was away)."""
+    delivered: list[dict] = []
+    direct: list[dict] = []
+    for receipt in receipts:
+        if receipt["source"] == "direct":
+            direct.append(receipt)
+        else:
+            delivered.append(receipt)
+    return delivered, direct
+
+
+def query_exemplar_metrics(settings: dict, start_ns: int) -> list[dict]:
+    """Return one metric query (evidence + rows) per metric that should carry exemplars, as exposed or with _total."""
+    results: list[dict] = []
+    for base in settings["exemplar_metrics"]:
+        for name in (base, base + "_total"):
+            results.append(telemetry_store.query_metric(name=name, start_ns=start_ns))
+    return results
+
+
 def build_pipeline_view() -> dict:
     """Run the pipeline fault detectors over the stored telemetry and return findings with their evidence."""
     settings = load_settings()
     now = time.time()
     # STEP 2a: Read the three backends (evidence records for every read)
     spans = telemetry_store.query_spans(limit=settings["detector_span_limit"])
-    points = telemetry_store.query_metric(start_ns=int((now - settings["lookback_seconds"]) * NS))
+    metric_queries = query_exemplar_metrics(settings, int((now - settings["lookback_seconds"]) * NS))
+    points = {"rows": [], "evidence": []}
+    for result in metric_queries:
+        points["rows"].extend(result["rows"])
+        points["evidence"].append(result["evidence"])
     known = telemetry_store.find_known_trace_ids(collect_exemplar_trace_ids(points["rows"]))
-    receipts = telemetry_store.list_receipts(now - settings["lookback_seconds"])
+    # Only Collector deliveries define an outage; direct writes made while it was away are counted separately.
+    delivered, direct = split_receipts(telemetry_store.list_receipts(now - settings["lookback_seconds"]))
     # STEP 2b: Detect
-    findings = pipeline_faults.evaluate_pipeline(spans["rows"], points["rows"], known, receipts, settings, now)
+    findings = pipeline_faults.evaluate_pipeline(spans["rows"], points["rows"], known, delivered, settings, now)
     findings["degraded"] = format_window_times(findings["degraded"])
+    findings["degraded"]["direct_writes"] = pipeline_faults.count_duplicates_after(direct, 0)
     return {
         "generated_at": store.now_utc(),
         "stored": telemetry_store.count_rows(),
-        "evidence": [spans["evidence"], points["evidence"]],
+        "evidence": [spans["evidence"], *points["evidence"]],
         "settings": {k: settings[k] for k in ("outage_gap_seconds", "dead_mans_seconds", "lookback_seconds", "exemplar_metrics")},
         **findings,
     }
