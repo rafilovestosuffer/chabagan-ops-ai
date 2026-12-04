@@ -1,5 +1,5 @@
 # R17: start the platform API as two instances behind nginx on Windows (no Docker).
-#   api-1 -> 127.0.0.1:8001, api-2 -> 127.0.0.1:8002, nginx -> 127.0.0.1:8080, one shared SQLite store.
+#   api-1 -> 127.0.0.1:8001, api-2 -> 127.0.0.1:8002, worker-1 (outbox), nginx -> 127.0.0.1:8080, one shared SQLite store.
 # Usage (PowerShell, from anywhere):  powershell -ExecutionPolicy Bypass -File scripts\start-platform.ps1
 # Needs: backend\.venv (run `cd backend; uv sync` once) and nginx for Windows extracted to C:\tools\nginx.
 # Stop with scripts\stop-platform.ps1. PIDs go to scripts\.pids, logs to scripts\.logs (both git-ignored).
@@ -24,6 +24,11 @@ foreach ($i in $Instances) {
     if (-not (Wait-Ready $i.Port)) { throw "$($i.Name) did not become ready; see scripts\.logs\$($i.Name).err.log" }
     Write-Host "$($i.Name) ready (GET /api/readyz = 200)"
 }
+
+# STEP 2b: the worker runs separately; stopping it fires 14B alert 2 while the API keeps answering
+$pids["worker-1"] = Start-Worker "worker-1"
+Write-Pids $pids
+Write-Host "started worker-1 (pid $($pids['worker-1']))"
 
 # STEP 3: nginx with our config copied under its own prefix (nginx on Windows breaks on paths with spaces)
 Copy-Item (Join-Path $Repo "deploy\nginx.conf") (Join-Path $NginxDir $NginxConf) -Force

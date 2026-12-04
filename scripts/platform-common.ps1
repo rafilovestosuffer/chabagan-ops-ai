@@ -27,11 +27,24 @@ function Get-DbPath {
 function Start-ApiInstance([string]$Name, [int]$Port) {
     # Start one uvicorn instance in the background; the child inherits INSTANCE_NAME and CHA_DB_PATH.
     New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-    $env:INSTANCE_NAME = $Name
-    $env:CHA_DB_PATH   = Get-DbPath
-    $env:PYTHONUTF8    = "1"
+    $env:INSTANCE_NAME  = $Name
+    $env:CHA_DB_PATH    = Get-DbPath
+    $env:PYTHONUTF8     = "1"
+    $env:CHA_PROCESSING = "worker"   # the API only queues actions; the separate worker applies them (R17)
     $argList = @("-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "$Port")
     $p = Start-Process -FilePath $Python -ArgumentList $argList -WorkingDirectory $Backend -WindowStyle Hidden -PassThru `
+        -RedirectStandardOutput (Join-Path $LogDir "$Name.out.log") -RedirectStandardError (Join-Path $LogDir "$Name.err.log")
+    return $p.Id
+}
+
+
+function Start-Worker([string]$Name) {
+    # The outbox worker (python -m app.worker): applies queued actions, sends notifications, expires approvals.
+    New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+    $env:WORKER_NAME = $Name
+    $env:CHA_DB_PATH = Get-DbPath
+    $env:PYTHONUTF8  = "1"
+    $p = Start-Process -FilePath $Python -ArgumentList @("-m", "app.worker") -WorkingDirectory $Backend -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $LogDir "$Name.out.log") -RedirectStandardError (Join-Path $LogDir "$Name.err.log")
     return $p.Id
 }
