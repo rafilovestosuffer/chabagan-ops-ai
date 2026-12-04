@@ -3,6 +3,7 @@
 // Every item says who produced it: [rule] computed by code, [model] read by the LLM, human confirmed, system refused.
 
 import { useState } from "react";
+import { CircleCheckBig, Eye, Layers, Scale, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,14 +12,14 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Hint } from "@/components/hint";
 import { ChangeList } from "@/components/incident/action-panel";
 import { bst, pct } from "@/lib/api";
-import { shortTime } from "@/lib/ui";
+import { plural, shortTime } from "@/lib/ui";
 import type { Action, Chain, Incident } from "@/lib/incident";
 import { AiDownNote } from "@/components/incident/ai-down";
 
 export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
   const styles = {
     rule: "bg-slate-100 text-slate-700",
-    model: "bg-violet-100 text-violet-800",
+    model: "border border-brand/40 bg-brand/10 text-brand-soft",
     human: "bg-emerald-100 text-emerald-800",
     refused: "bg-red-100 text-red-800",
     simulated: "bg-amber-100 text-amber-800",
@@ -27,18 +28,32 @@ export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "
   return <span className={`rounded px-1.5 py-0.5 text-[12px] font-medium ${styles[kind]}`}>{label[kind]}</span>;
 }
 
+// Each lifecycle stage gets the same numbered icon as the stepper at the top of the incident.
+const STAGE_MARK: Record<string, { n: string; icon: typeof Eye }> = {
+  Observe: { n: "1", icon: Eye }, Attribute: { n: "2", icon: Search }, Decide: { n: "3", icon: Scale },
+  "Verify and close": { n: "4", icon: CircleCheckBig },
+};
+
 function Stage({ title, question, children, right, folded, open }: { title: string; question?: string; children: React.ReactNode; right?: React.ReactNode; folded?: boolean; open?: boolean }) {
+  const mark = STAGE_MARK[title];
+  const Icon = mark?.icon ?? Layers;
   const head = (
-    <div>
-      <div className="text-base font-semibold">{title}</div>
-      {question && <div className="text-muted-foreground text-xs">{question}</div>}
+    <div className="flex items-start gap-3">
+      <span className="relative mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-brand/30 bg-brand/10 text-brand-soft" aria-hidden>
+        <Icon className="size-4" />
+        {mark && <span className="bg-background absolute -right-1.5 -bottom-1.5 grid size-4 place-items-center rounded-full border border-brand/40 font-mono text-[10px] font-bold">{mark.n}</span>}
+      </span>
+      <div>
+        <div className="text-base font-semibold">{title}</div>
+        {question && <div className="text-muted-foreground text-xs">{question}</div>}
+      </div>
     </div>
   );
   if (folded) {
     return (
       <details className="bg-card rounded-xl border" open={open}>
-        <summary className="flex cursor-pointer items-center justify-between gap-2 px-6 py-4">{head}{right}</summary>
-        <div className="space-y-3 px-6 pb-5 text-sm">{children}</div>
+        <summary className="flex cursor-pointer items-center justify-between gap-2 px-5 py-4">{head}{right}</summary>
+        <div className="space-y-3 px-5 pb-5 text-sm">{children}</div>
       </details>
     );
   }
@@ -273,6 +288,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
 }
 
 const GUARD_COLOR = { ALLOW: "bg-emerald-50 text-emerald-800 border-emerald-200", REQUIRE_APPROVAL: "bg-amber-50 text-amber-900 border-amber-200", REFUSE: "bg-red-50 text-red-800 border-red-200" };
+const SEGMENT = { ALLOW: "bg-emerald-500 shadow-[0_0_6px_rgb(16_185_129/0.6)]", REQUIRE_APPROVAL: "bg-amber-500", REFUSE: "bg-red-500" };
 
 function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean }) {
   if (!chain) return null;
@@ -286,11 +302,28 @@ function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean })
           <b>{d.decision === "REFUSE" ? "Refused" : cleared ? "Held, then cleared by a human approval" : "Needs approval"}: {d.guard.replace(/_/g, " ")}</b> · {d.reason}
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="text-muted-foreground flex items-center gap-1 text-xs">{passed} of {chain.decisions.length} safety checks passed <Hint term="safety checks" /></span>
-        {chain.decisions.map((d) => (
-          <span key={d.guard} title={d.reason} className={`rounded border px-1.5 py-0.5 text-[12px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
-        ))}
+      {/* One segment per safety check: green passed, amber held for a human, red refused. */}
+      <div className="space-y-1.5 pt-1">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground flex items-center gap-1">
+            <b className="text-foreground font-mono text-sm">{passed}/{chain.decisions.length}</b> safety checks passed <Hint term="safety checks" />
+          </span>
+          {stops.length > 0 && <span className="text-amber-700 truncate">held by {stops.map((d) => d.guard.replace(/_/g, " ")).join(", ")}</span>}
+        </div>
+        <div className="flex gap-1" role="img" aria-label={`${passed} of ${chain.decisions.length} safety checks passed`}>
+          {chain.decisions.map((d) => (
+            <span key={d.guard} title={`${d.guard.replace(/_/g, " ")}: ${d.reason}`}
+              className={`h-1.5 flex-1 rounded-full ${SEGMENT[d.decision]}`} />
+          ))}
+        </div>
+        <details className="group">
+          <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer select-none text-xs">Every check by name</summary>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {chain.decisions.map((d) => (
+              <span key={d.guard} title={d.reason} className={`rounded border px-1.5 py-0.5 text-[12px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
+            ))}
+          </div>
+        </details>
       </div>
     </div>
   );
@@ -484,7 +517,7 @@ export function AgentCard({ inc }: { inc: Incident }) {
   const [shown, setShown] = useState(t.length);
   const upTo = Math.min(shown, t.length);
   return (
-    <Stage folded open={rejected + flagged > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${t.length} step(s)${flagged ? " · injected text flagged" : ""}${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
+    <Stage folded open={rejected + flagged > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${plural(t.length, "step")}${flagged ? " · injected text flagged" : ""}${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
       <div className="text-xs">adapter <b>{inc.ai.adapter}</b> · status {inc.ai.status}{inc.ai.stopped && ` · stopped: ${inc.ai.stopped}`}</div>
       {t.length === 0 && <div className="text-muted-foreground text-xs">No model steps for this incident.</div>}
       {t.length > 1 && (

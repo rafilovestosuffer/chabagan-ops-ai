@@ -2,6 +2,7 @@
 // "Simulate an incident": the recorded failures the platform can replay, kept out of the operator's incident queue.
 // Part I (A–H), Part II (I–Q), variants and the optional test inputs; each button calls the same run(id) as before.
 
+import { useState } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ScenarioDialog(p: Props) {
+  const [target, setTarget] = useState("A"); // the scenario the test-inputs form runs
   const start = (id: string) => { p.onOpenChange(false); p.run(id); };
   const custom = Boolean(p.commitMessage || p.logMessage) || p.reading !== "corrected";
   const item = (s: Scenario, letter = true) => (
@@ -53,7 +55,8 @@ export function ScenarioDialog(p: Props) {
         )}
         <details className="rounded-md border" open={custom}>
           <summary className="cursor-pointer px-3 py-2 text-sm">Test inputs (optional){custom && <span className="ml-1 text-amber-700">· active</span>}</summary>
-          <div className="space-y-2 border-t p-3 text-sm">
+          {/* A form so Enter in either text box runs the chosen scenario with these inputs. */}
+          <form className="space-y-2 border-t p-3 text-sm" onSubmit={(e) => { e.preventDefault(); if (!p.busy) start(target); }}>
             <label className="flex items-center gap-2">Data reading
               <select className="rounded border px-1 py-0.5" value={p.reading} onChange={(e) => p.setReading(e.target.value)}>
                 <option value="corrected">corrected (organizers&apos; errata)</option><option value="part1">as first written</option>
@@ -61,7 +64,16 @@ export function ScenarioDialog(p: Props) {
             </label>
             <Input aria-label="replacement commit message" placeholder="Replace the commit message (to test prompt injection)" value={p.commitMessage} onChange={(e) => p.setCommitMessage(e.target.value)} />
             <Input aria-label="replacement proxy log text" placeholder="Replace the proxy log text" value={p.logMessage} onChange={(e) => p.setLogMessage(e.target.value)} />
-          </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <label className="flex min-w-0 flex-1 items-center gap-2">Scenario
+                <select aria-label="scenario to run with these inputs" className="w-0 min-w-0 flex-1 truncate rounded border px-1 py-0.5" value={target} onChange={(e) => setTarget(e.target.value)}>
+                  {[...p.scenarios, ...p.part2].map((s) => <option key={s.id} value={s.id}>{s.id} · {s.title}</option>)}
+                </select>
+              </label>
+              <Button type="submit" size="sm" disabled={p.busy}><Play className="size-3.5" />Run with these inputs</Button>
+            </div>
+            <p className="text-muted-foreground text-xs">Press Enter in a box, or click any scenario above: the inputs apply to whichever you run.</p>
+          </form>
         </details>
       </DialogContent>
     </Dialog>

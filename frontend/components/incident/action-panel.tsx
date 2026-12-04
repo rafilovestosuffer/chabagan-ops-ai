@@ -242,11 +242,12 @@ export function SummaryTiles({ inc }: { inc: Incident }) {
   const primary = inc.plan?.actions.find((a) => a.action !== "escalate") ?? inc.plan?.actions[0];
   const verdict = primary ? inc.chain?.[primary.id]?.verdict : undefined;
   const lastHuman = [...inc.history].reverse().find((e) => e.role);
-  const burning = o.advanced ? `${pct(o.advanced.sli.error_ratio)} of requests fail (72 h)` : `${pct(o.indicator.error_ratio)} of requests fail`;
+  const burnPct = pct(o.advanced ? o.advanced.sli.error_ratio : o.indicator.error_ratio);
+  const burning = o.advanced ? "of requests fail (72 h)" : "of requests fail";
   const alert = o.ladder.page ? "paging on-call" : o.ladder.ticket ? "ticket raised" : o.minutes_to_tier1 !== null ? `page in about ${o.minutes_to_tier1} min` : "no alert";
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <Tile q="What is burning" a={burning} sub={`${inc.severity} · ${alert}`} />
+      <Tile q="What is burning" big={burnPct} a={burning} sub={`${inc.severity} · ${alert}`} tone={inc.severity === "SEV-1" ? "hot" : undefined} />
       <Tile q="What is broken" a={f?.object ? `${f.object}` : f?.statement ?? f?.reason ?? "not known yet"} sub={f?.fields?.map((x) => field(x.field)).join(", ")} />
       <Tile q="What to do" a={primary ? `${human(primary.ladder_level)} ${primary.target}` : "no plan yet"}
         sub={verdict ? { allowed: "safety checks passed", needs_approval: "held for a human approval", refused: "refused by a safety check" }[verdict] : undefined} />
@@ -256,12 +257,20 @@ export function SummaryTiles({ inc }: { inc: Incident }) {
   );
 }
 
-function Tile({ q, a, sub }: { q: string; a: string; sub?: string }) {
+/** One answer tile. `big` is a headline figure shown large in mono; `tone="hot"` tints it red for a SEV-1. */
+function Tile({ q, a, sub, big, tone }: { q: string; a: string; sub?: string; big?: string; tone?: "hot" }) {
   return (
-    <div className="min-w-0 rounded-lg border bg-card p-2.5">
-      <div className="text-muted-foreground text-xs">{q}</div>
-      <div className="truncate text-sm font-semibold" title={a}>{a}</div>
-      {sub && <div className="text-muted-foreground line-clamp-2 text-xs" title={sub}>{sub}</div>}
+    <div className={`min-w-0 rounded-lg border bg-card p-3 transition-colors hover:border-brand/30 ${tone === "hot" ? "bg-[radial-gradient(120%_100%_at_0%_0%,rgb(239_68_68/0.12),transparent_60%)]" : ""}`}>
+      <div className="text-muted-foreground text-[12px] font-medium tracking-wide">{q}</div>
+      {big ? (
+        <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
+          <span className={`font-mono text-3xl leading-none font-bold tracking-tight ${tone === "hot" ? "text-[#fca5a5]" : ""}`}>{big}</span>
+          <span className="truncate text-sm font-medium" title={a}>{a}</span>
+        </div>
+      ) : (
+        <div className="mt-0.5 truncate text-[17px] leading-snug font-semibold" title={a}>{a}</div>
+      )}
+      {sub && <div className="text-muted-foreground mt-1 line-clamp-2 text-xs" title={sub}>{sub}</div>}
     </div>
   );
 }

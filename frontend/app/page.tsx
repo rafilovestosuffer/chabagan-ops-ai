@@ -19,6 +19,7 @@ import { Slo72Card } from "@/components/incident/slo72-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import type { Action, Incident, IncidentRow } from "@/lib/incident";
 import { ACTORS, AUTONOMY_LABEL, explainError, NEEDS_HUMAN, REASONING_LABEL, ROLE_LABEL, ROLES, severityChip, STATUS_LABEL, statusTone } from "@/lib/ui";
 
@@ -30,7 +31,10 @@ function initialIncident(): string | null {
 }
 
 export default function Home() {
-  const [role, setRole] = useState("sre");
+  // "Acting as" starts from the signed-in demo account; picking another role in the header overrides it for this tab.
+  const session = useSession();
+  const [pickedRole, setRole] = useState<string | null>(null);
+  const role = pickedRole ?? session?.role ?? "sre";
   const [status, setStatus] = useState<Status | null>(null);
   const [rows, setRows] = useState<IncidentRow[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);

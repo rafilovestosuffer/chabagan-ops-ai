@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
+import { plural } from "@/lib/ui";
 import type { components } from "@/lib/api-types";
 
 type Board = components["schemas"]["GuardrailBoard"];
@@ -43,10 +44,10 @@ function LayerFlow({ board }: { board: Board }) {
           <a key={layer} href={`#layer-${layer}`} className="bg-card hover:bg-muted rounded-xl border p-3 text-sm">
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-medium">{LAYER_TEXT[layer]?.title ?? layer}</span>
-              <span className="text-muted-foreground text-xs">{rows.length} check(s)</span>
+              <span className="text-muted-foreground text-xs">{plural(rows.length, "check")}</span>
             </div>
             <div className="text-muted-foreground mt-1 text-xs">{LAYER_TEXT[layer]?.what}</div>
-            {(per[layer] ?? 0) > 0 && <div className="mt-1 text-xs text-red-700">fired {per[layer]} time(s) in agent trajectories</div>}
+            {(per[layer] ?? 0) > 0 && <div className="mt-1 text-xs text-red-700">fired {plural(per[layer] ?? 0, "time")} in agent trajectories</div>}
           </a>
         );
       })}
@@ -221,9 +222,9 @@ export default function GuardrailsPage() {
               ))}
             </div>
             <p className="text-muted-foreground mt-2 text-xs">
-              Seen so far: {board.counters.agent_steps} agent steps in {board.counters.incidents_with_agent_steps} incident(s),{" "}
-              {board.counters.injection_flags} injected instruction(s) flagged, {board.counters.actions_refused} action(s) refused by the safety chain,{" "}
-              {board.counters.escalations} escalation(s). Limits per incident: {board.controls.limits.max_agent_steps} steps,{" "}
+              Seen so far: {plural(board.counters.agent_steps, "agent step")} in {plural(board.counters.incidents_with_agent_steps, "incident")},{" "}
+              {plural(board.counters.injection_flags, "injected instruction")} flagged, {plural(board.counters.actions_refused, "action")} refused by the safety chain,{" "}
+              {plural(board.counters.escalations, "escalation")}. Limits per incident: {board.controls.limits.max_agent_steps} steps,{" "}
               {board.controls.limits.max_tool_calls} tool calls, {board.controls.limits.max_tokens_per_incident} tokens,{" "}
               {board.controls.limits.max_wall_clock_seconds} s.
             </p>

@@ -148,12 +148,16 @@ function WindowLine({ data }: { data: Obs }) {
 }
 
 function Tile({ label, value, note, tone }: { label: string; value: string; note: string; tone: "ok" | "warn" | "bad" | "none" }) {
-  const bar = { ok: "bg-emerald-500", warn: "bg-amber-500", bad: "bg-red-500", none: "bg-slate-300" }[tone];
+  // A thin top line and a soft glow in the status colour (no side stripe), with the value large in mono.
+  const line = { ok: "via-emerald-400", warn: "via-amber-400", bad: "via-red-400", none: "via-slate-300" }[tone];
+  const glow = { ok: "rgb(16_185_129/0.10)", warn: "rgb(245_158_11/0.10)", bad: "rgb(239_68_68/0.12)", none: "transparent" }[tone];
+  const ink = { ok: "", warn: "text-[#fcd34d]", bad: "text-[#fca5a5]", none: "" }[tone];
   return (
-    <div className="relative overflow-hidden rounded-xl border p-3 pl-4">
-      <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} aria-hidden />
-      <div className="text-muted-foreground text-xs">{label}</div>
-      <div className="text-xl font-semibold tabular-nums">{value}</div>
+    <div className="bg-card relative overflow-hidden rounded-xl border p-4 transition-colors hover:border-brand/30"
+      style={{ backgroundImage: `radial-gradient(120% 90% at 50% -20%, ${glow.replace(/_/g, " ")}, transparent 60%)` }}>
+      <span className={`absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent ${line} to-transparent`} aria-hidden />
+      <div className="text-muted-foreground text-[12px] font-medium">{label}</div>
+      <div className={`mt-0.5 font-mono text-[1.75rem] leading-tight font-bold tracking-tight ${ink}`}>{value}</div>
       <div className="text-muted-foreground truncate text-xs" title={note}>{note}</div>
     </div>
   );
