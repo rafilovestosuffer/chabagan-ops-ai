@@ -71,8 +71,12 @@ export default function Home() {
     setSelected(r.id); setInc(r);
   }, `Scenario ${id} replayed`, `Starting scenario ${id}: measuring the errors and finding the cause${status?.reasoning_adapter === "llm" ? ", then asking the Gemini model (usually 10–25 s)" : ""}…`);
   const setConfig = (key: string, value: unknown) => act(() => api("/config", { body: { ...who, key, value } }), `${key} set to ${value}`);
-  const decide = (d: string, rationale: string) => act(() => api(`/incidents/${inc!.id}/attribution`, { body: { ...who, decision: d, rationale } }), `Attribution ${d} recorded`);
-  const approve = (a: Action, decision: string, rationale: string) => act(() => api(`/incidents/${inc!.id}/approvals`, { body: { ...who, action_id: a.id, decision, rationale } }), `${a.id} ${decision} recorded`);
+  const decide = (d: string, rationale: string, correction?: Record<string, string>) =>
+    act(() => api(`/incidents/${inc!.id}/attribution`, { body: { ...who, decision: d, rationale, correction: correction ?? null } }), `Attribution ${d} recorded`);
+  const approve = (a: Action, decision: string, rationale: string, editedSet?: Record<string, string>) =>
+    act(() => api(`/incidents/${inc!.id}/approvals`, {
+      body: { ...who, action_id: a.id, decision, rationale, edited_args: editedSet ? { set: editedSet } : null },
+    }), `${a.id} ${decision} recorded${editedSet ? " with the edited values" : ""}`);
   const execute = (a: Action, key: string, twice: boolean) => act(async () => {
     const body = { ...who, action_id: a.id, idempotency_key: key };
     const r1 = await api<{ replayed: boolean }>(`/incidents/${inc!.id}/actions`, { body });

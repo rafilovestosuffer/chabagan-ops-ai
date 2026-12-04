@@ -42,8 +42,16 @@ def _env(inc: dict, cfg: dict) -> dict:
     return {
         "now": attribution_mod.parse_time(inc["scenario_now"]), "safety": cfg["safety"], "autonomy": cfg["autonomy"],
         "autonomy_level": config_mod.autonomy_level(cfg), "context": inc["bundle"].get("context", {}),
-        "ai_intent": (inc.get("ai") or {}).get("llm"),
+        "ai_intent": _intent_reading(inc),
     }
+
+
+def _intent_reading(inc: dict) -> dict | None:
+    """The intent reading the ai_intent guard uses: an operator's correction wins over the model's reading."""
+    corrected = (inc.get("attribution_decision") or {}).get("intent_correction")
+    if corrected:
+        return {"intent_reading": corrected, "quoted_words": [], "source": "operator correction"}
+    return (inc.get("ai") or {}).get("llm")
 
 
 def _apply_edits(bundle: dict, edits: dict) -> list[str]:
@@ -198,6 +206,7 @@ def _decide_after_reasoning(inc: dict) -> None:
             store.add_event(conn, inc["id"], "injection_flagged", "guardrail", None,
                             f'{len(inc["ai"]["injection_flags"])} instruction(s) found inside untrusted data; treated as data, not followed',
                             {"flags": inc["ai"]["injection_flags"]}, inc["scenario_now"])
+        _record_agent_steps(conn, inc)
         inc["attribution_decision"] = {"state": "machine_proposed"}
         _set_severity(conn, inc, obs)
         if att["status"] == "attributed":
@@ -205,7 +214,8 @@ def _decide_after_reasoning(inc: dict) -> None:
             fields = "; ".join(f'{x["field"]} {x["previous_value"]} -> {x["current_value"]}' for x in f["fields"])
             _transition(conn, inc, "ATTRIBUTED", SYSTEM, None, f'{f["object"]}: {fields}, change {f["change_event"]}',
                         {"evidence": [e["id"] for e in att["evidence"]], "ruled_out": att["ruled_out"]})
-            _plan(conn, inc, cfg)
+            if _agent_may_continue(conn, inc, cfg):
+                _plan(conn, inc, cfg)
         else:
             _transition(conn, inc, "NEEDS_REVIEW", SYSTEM, None,
                         f'{att["status"]}: {(att.get("finding") or {}).get("statement") or (att.get("finding") or {}).get("reason", "")}; gaps: {"; ".join(att["gaps"])}',
@@ -217,6 +227,35 @@ def _decide_after_reasoning(inc: dict) -> None:
                 inc["chain"] = {a["id"]: safety.run_chain(a, att.get("finding") or {}, _env(inc, cfg), []) for a in inc["plan"]["actions"]}
                 store.add_event(conn, inc["id"], "plan_proposed", SYSTEM, None, "draft plan for review: " + ", ".join(f'{a["action"]} via {a["channel"]}' for a in inc["plan"]["actions"]), {}, inc["scenario_now"])
         store.save_incident(conn, inc)
+
+
+def _record_agent_steps(conn, inc: dict) -> None:
+    """Every reasoning step becomes an agent_step event, so the trajectory shown on screen is rebuilt from the
+    event stream (R15: "an incident's full trajectory replayed step by step")."""
+    for step in inc["ai"].get("trajectory", []):
+        note = f'step {step.get("step")}: {step.get("tool")} -> {step.get("result")}'
+        store.add_event(conn, inc["id"], "agent_step", "agent", None, note, step, inc["scenario_now"])
+
+
+def _agent_may_continue(conn, inc: dict, cfg: dict) -> bool:
+    """Checked before the agent plans. The kill switch drops the incident to L0 (observe only) within one step; a
+    budget breach in the reasoning step stops the agent and escalates with the trajectory (R15, R16)."""
+    steps = len(inc["ai"].get("trajectory", []))
+    if config_mod.autonomy_level(cfg) == "L0":
+        stop = {"step": steps + 1, "tool": "stop", "result": f"stopped by kill switch at step {steps + 1}", "guardrail": None}
+        inc["ai"].setdefault("trajectory", []).append(stop)
+        store.add_event(conn, inc["id"], "agent_step", "agent", None, stop["result"], stop, inc["scenario_now"])
+        store.add_event(conn, inc["id"], "agent_stopped", "kill_switch", None,
+                        "kill switch is on: the agent observes only; a human plans and acts", {"at_step": steps + 1}, inc["scenario_now"])
+        return False
+    if inc["ai"].get("stopped"):
+        _transition(conn, inc, "PLANNING", "agent", None, "the agent proposed plans")
+        _transition(conn, inc, "ESCALATED", "guardrail", None, f'agent stopped: {inc["ai"]["stopped"]}',
+                    {"trajectory": inc["ai"].get("trajectory", [])})
+        store.add_event(conn, inc["id"], "incident_escalated", "guardrail", None,
+                        "budget guardrail stopped the agent; escalated with its trajectory", {}, inc["scenario_now"])
+        return False
+    return True
 
 
 def _set_severity(conn, inc: dict, obs: dict) -> None:
@@ -305,13 +344,12 @@ def decide_attribution(incident_id: str, decision: str, actor: str, role: str, r
                 _transition(conn, inc, "ATTRIBUTING", actor, role, f"reviewer input: {rationale}")
                 _transition(conn, inc, "ATTRIBUTED", actor, role, "cause accepted by a human reviewer (machine verdict was correlated)")
                 _plan(conn, inc, cfg)
+            elif inc["status"] == "ATTRIBUTED" and not inc.get("plan"):
+                # The agent was stopped before planning (kill switch); a human confirming the cause starts the plan.
+                _plan(conn, inc, cfg)
         elif decision == "correct":
             _authorise(cfg, role, "correct_attribution")
-            inc["attribution_decision"] = {"state": "human_corrected", "by": actor, "role": role, "rationale": rationale, "correction": correction}
-            inc["corrections"].append({"by": actor, "rationale": rationale, "correction": correction})
-            store.add_event(conn, inc["id"], "attribution_corrected", actor, role, f"operator correction: {rationale}", {"correction": correction}, inc["scenario_now"])
-            if inc["status"] in ("ATTRIBUTED", "PLANNING", "AWAITING_APPROVAL"):
-                inc["status"] = "ATTRIBUTED" if inc["status"] == "ATTRIBUTED" else inc["status"]
+            _apply_correction(conn, inc, cfg, correction or {}, actor, role, rationale)
         elif decision == "decline":
             _authorise(cfg, role, "correct_attribution")
             if inc["status"] == "ATTRIBUTED":
@@ -321,6 +359,43 @@ def decide_attribution(incident_id: str, decision: str, actor: str, role: str, r
             raise ApiError(422, "INVALID_DECISION", "decision must be confirm, correct or decline", "field: decision")
         store.save_incident(conn, inc)
     return view(incident_id)
+
+
+INTENTS = ("mistake", "deliberate_mitigation", "ambiguous")
+
+
+def _apply_correction(conn, inc: dict, cfg: dict, correction: dict, actor: str, role: str, rationale: str) -> None:
+    """An operator corrects the machine's reading of the change's intent. The correction is stored, recorded as an
+    event, and the safety chain is evaluated again with it, so the decision on screen visibly changes (R15, R14)."""
+    reading = correction.get("intent_reading")
+    if reading not in INTENTS:
+        raise ApiError(422, "INVALID_CORRECTION", f"correction.intent_reading must be one of {INTENTS}", "field: correction.intent_reading")
+    model = ((inc.get("ai") or {}).get("llm") or {}).get("intent_reading") or "unknown"
+    inc["attribution_decision"] = {"state": "human_corrected", "by": actor, "role": role, "rationale": rationale,
+                                   "intent_correction": reading, "model_reading": model}
+    inc["corrections"].append({"by": actor, "role": role, "rationale": rationale, "intent_reading": {"before": model, "after": reading},
+                               "signature": _correction_signature(inc)})
+    store.add_event(conn, inc["id"], "attribution_corrected", actor, role,
+                    f"intent reading corrected from {model} to {reading}: {rationale}", {"before": model, "after": reading}, inc["scenario_now"])
+    if inc.get("plan") and not inc["plan"].get("draft"):
+        env = _env(inc, cfg)
+        finding = inc["attribution"].get("finding") or {}
+        inc["chain"] = {a["id"]: safety.run_chain(a, finding, env, inc["approvals"]) for a in inc["plan"]["actions"]}
+
+
+def _correction_signature(inc: dict) -> dict:
+    """What makes a later incident 'the same kind of change': the object and the fields it changed."""
+    finding = inc["attribution"].get("finding") or {}
+    return {"object": finding.get("object"), "fields": sorted(x["field"] for x in finding.get("fields", []))}
+
+
+def _validate_edit(action: dict, edited_args: dict) -> None:
+    """An edited plan may change the values the action sets, never what it touches (no new fields, no new target)."""
+    original = set((action["args"].get("set") or {}).keys())
+    edited = set((edited_args.get("set") or {}).keys())
+    if not edited or not edited <= original:
+        raise ApiError(422, "INVALID_EDIT", "an edit may only change the values of fields this action already sets",
+                       "allowed fields: " + ", ".join(sorted(original)))
 
 
 def approve(incident_id: str, action_id: str, decision: str, actor: str, role: str, rationale: str, edited_args: dict | None) -> dict:
@@ -336,8 +411,10 @@ def approve(incident_id: str, action_id: str, decision: str, actor: str, role: s
         if inc["status"] not in ("AWAITING_APPROVAL", "ESCALATED"):
             raise ApiError(409, "WRONG_STATUS", f"incident is {inc['status']}; approvals are taken in AWAITING_APPROVAL or ESCALATED", f"current status: {inc['status']}")
         if edited_args:
+            _validate_edit(action, edited_args)
             before = copy.deepcopy(action["args"])
-            action["args"] = edited_args
+            action["args"] = {**action["args"], "set": edited_args["set"]}
+            edited_args = action["args"]
             action["hash"] = safety.action_hash(action)
             inc["corrections"].append({"by": actor, "rationale": rationale, "plan_edit": {"action_id": action_id, "before": before, "after": edited_args}})
             store.add_event(conn, inc["id"], "plan_edited", actor, role, f"{action_id} arguments edited: {before} -> {edited_args}", {"before": before, "after": edited_args}, inc["scenario_now"])
@@ -505,7 +582,38 @@ def change_config(key: str, value, actor: str, role: str) -> dict:
         store.add_event(conn, "platform", "config_changed", actor, role, f"{key} set to {value}", {"key": key, "value": value})
         if key in ("kill_switch", "autonomy_level"):
             store.add_event(conn, "platform", "kill_switch_set" if key == "kill_switch" else "autonomy_changed", actor, role, f"{key} = {value}", {})
+    if key in ("kill_switch", "autonomy_level"):
+        _reevaluate_waiting(actor, role)
     return config_mod.effective()
+
+
+def _reevaluate_waiting(actor: str, role: str) -> None:
+    """After the operator changes the autonomy level, every held incident runs its safety chain again. An action
+    that was held at L2 may now run at L3 without a human (statement section 20: "the same action held at L2 and
+    executed at L3 after the operator changes the level"). Nothing else changes: the other guards still apply."""
+    cfg = config_mod.effective()
+    for row in store.list_incident_rows():
+        if row["status"] != "AWAITING_APPROVAL":
+            continue
+        with store.transaction() as conn:
+            inc = _load(conn, row["id"])
+            primary = inc["plan"]["actions"][0]
+            env = _env(inc, cfg)
+            verdict = safety.run_chain(primary, inc["attribution"].get("finding") or {}, env, inc["approvals"])
+            inc["chain"][primary["id"]] = verdict
+            store.add_event(conn, inc["id"], "plan_reevaluated", actor, role,
+                            f'{primary["id"]} re-checked at autonomy {env["autonomy_level"]}: {verdict["verdict"]}', {}, inc["scenario_now"])
+            if verdict["verdict"] == "allowed" and _within_action_budget(conn, cfg):
+                _transition(conn, inc, "EXECUTING", "auto-agent", None,
+                            f'{primary["id"]} allowed by every guard at autonomy {env["autonomy_level"]}')
+                _execute_effect(conn, inc, primary, "auto-agent", None)
+            store.save_incident(conn, inc)
+
+
+def _within_action_budget(conn, cfg: dict) -> bool:
+    """Per-hour cap on actions the agent executes on its own (R16 budget guardrail)."""
+    limit = cfg["agent"]["max_actions_per_hour"]
+    return store.count_recent_events(conn, "action_executed", "auto-agent", 3600) < limit
 
 
 def view(incident_id: str) -> dict:
@@ -520,4 +628,8 @@ def view(incident_id: str) -> dict:
     }
     inc["autonomy_level"] = config_mod.autonomy_level(cfg)
     inc["history"] = store.history(incident_id)
+    steps = [e["data"] for e in inc["history"] if e["event_type"] == "agent_step"]
+    if steps:
+        # The trajectory is a projection of the event stream, not a copy kept in the record.
+        inc["ai"]["trajectory"] = steps
     return inc

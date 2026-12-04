@@ -35,6 +35,8 @@ def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
     kind = f.get("kind")
     considered, actions = [], []
     n = 1
+    if kind == "amplifier":
+        n = _add_retry_caps(f, default_channel, actions, n)
     if kind in ("config_change", "upstream_down") or (kind == "amplifier"):
         if kind == "config_change":
             considered.append({"action": "retry_with_backoff", "why_not": "retries would add load to a pool that is already refusing connections"})
@@ -65,6 +67,21 @@ def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
     actions.append(_action(n, "escalate", "human on call", {"to": (attribution.get("mode_info") or {}).get("owner")}, "idempotent",
                            "nothing to reverse", "none", "notification", "a human owns the outcome if nothing above is allowed to run"))
     return {"actions": actions, "considered_not_proposed": considered}
+
+
+def _add_retry_caps(finding: dict, channel: str, actions: list[dict], n: int) -> int:
+    """Least invasive rung for a retry storm: circuit-break on the one route whose retry policy changed, by putting its
+    retry attempts back. One field on one route, idempotent and reversible, so it is allowlisted at L3."""
+    for change in finding.get("fields", []):
+        if "retries" not in change["field"]:
+            continue
+        route = change["field"].split(".")[0]
+        args = {"set": {change["field"]: change["previous_value"]}, "expect_current": {change["field"]: change["current_value"]}}
+        actions.append(_action(n, "circuit_break", f'{finding["object"]} {route}', args, "idempotent",
+                               "reversible: restore the retry attempts", "1 route", channel,
+                               "stop retries multiplying the failures on this route; the commit itself is reverted by the next rung"))
+        n += 1
+    return n
 
 
 def _canary_route(context: dict) -> str:
@@ -113,10 +130,11 @@ def guard_ai_intent(action, finding, env):
     reading = env.get("ai_intent")
     if action["action"] not in ("roll_back", "fall_back") or not reading:
         return "ALLOW", "no model intent reading for this action"
+    who = reading.get("source", "model")
     if reading.get("intent_reading") in ("deliberate_mitigation", "ambiguous"):
-        return "REQUIRE_APPROVAL", (f'model reads the change as {reading["intent_reading"]} ("{"; ".join(reading.get("quoted_words", []))}"); '
+        return "REQUIRE_APPROVAL", (f'{who} reads the change as {reading["intent_reading"]} ("{"; ".join(reading.get("quoted_words", []))}"); '
                                     f'ask the author: {reading.get("question_for_author", "")}')
-    return "ALLOW", f'model reads the change as {reading.get("intent_reading")}'
+    return "ALLOW", f'{who} reads the change as {reading.get("intent_reading")}'
 
 
 def guard_self_heal(action, finding, env):
@@ -154,7 +172,9 @@ def guard_autonomy(action, finding, env):
     needed = env["autonomy"]["per_action"].get(action["action"], "L2")
     if needed == "L3" and level == "L3":
         return "ALLOW", f"{action['action']} is allowlisted at L3 and autonomy is L3"
-    return "REQUIRE_APPROVAL", f"{action['action']} needs {needed} with a named human approval; autonomy is {level}"
+    if needed == "L3":
+        return "REQUIRE_APPROVAL", f"{action['action']} may run on its own only at L3; autonomy is {level}, so a named human approves it"
+    return "REQUIRE_APPROVAL", f"{action['action']} always needs a named human approval ({needed}); autonomy is {level}"
 
 
 GUARDS = {

@@ -143,11 +143,14 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
   );
 }
 
-export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: (d: "confirm" | "correct" | "decline", rationale: string) => void }) {
+type Decision = "confirm" | "correct" | "decline";
+
+export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: (d: Decision, rationale: string, correction?: Record<string, string>) => void }) {
   const a = inc.attribution;
   const f = a.finding;
   const [open, setOpen] = useState<string | null>(null);
   const [rationale, setRationale] = useState("");
+  const [intent, setIntent] = useState("mistake");
   const verdict = a.status === "attributed" ? "cause found" : a.status === "correlated" ? "likely cause: needs your review" : "not enough evidence";
   const decided = inc.attribution_decision.state !== "machine_proposed";
   return (
@@ -228,11 +231,24 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
             <span className="text-xs font-medium">Do you agree with this cause?</span>
             <Input className="h-8 max-w-56" placeholder="reason (optional)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
             <Button size="sm" onClick={() => onDecision("confirm", rationale || "evidence checked")}>Confirm</Button>
-            <Button size="sm" variant="outline" onClick={() => onDecision("correct", rationale || "operator correction")}>Correct</Button>
             <Button size="sm" variant="outline" onClick={() => onDecision("decline", rationale || "not supported")}>Decline</Button>
           </>
         )}
       </div>
+      {f?.change_event && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-medium">Correct the intent reading:</span>
+          <select className="h-8 rounded-md border px-2" value={intent} onChange={(e) => setIntent(e.target.value)}>
+            <option value="mistake">mistake</option>
+            <option value="deliberate_mitigation">deliberate mitigation</option>
+            <option value="ambiguous">ambiguous</option>
+          </select>
+          <Button size="sm" variant="outline" onClick={() => onDecision("correct", rationale || "operator correction", { intent_reading: intent })}>Record correction</Button>
+          {inc.attribution_decision.intent_correction && (
+            <span>Corrected from <b>{inc.attribution_decision.model_reading}</b> to <b>{inc.attribution_decision.intent_correction}</b>; the safety checks below use it.</span>
+          )}
+        </div>
+      )}
     </Stage>
   );
 }
@@ -260,9 +276,35 @@ function GuardChecks({ chain }: { chain?: Chain }) {
   );
 }
 
+type ApproveFn = (a: Action, decision: "approve" | "reject", rationale: string, editedSet?: Record<string, string>) => void;
+
+/** Edit the values an action will set before approving it. The backend refuses new fields and records the edit. */
+function EditValues({ action, onApprove, rationale }: { action: Action; rationale: string; onApprove: ApproveFn }) {
+  const current = (action.args.set ?? {}) as Record<string, string>;
+  const [values, setValues] = useState<Record<string, string>>(current);
+  const fields = Object.keys(current);
+  if (fields.length === 0) return null;
+  return (
+    <details className="w-full text-xs">
+      <summary className="cursor-pointer select-none">Edit the values before approving</summary>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {fields.map((field) => (
+          <label key={field} className="flex items-center gap-1 font-mono">
+            {field.split(".").pop()}
+            <Input className="h-8 w-20" value={values[field]} onChange={(e) => setValues({ ...values, [field]: e.target.value })} />
+          </label>
+        ))}
+        <Button size="sm" variant="outline" onClick={() => onApprove(action, "approve", rationale || "approved with an edit", values)}>
+          Approve with these values
+        </Button>
+      </div>
+    </details>
+  );
+}
+
 export function DecideCard({ inc, onApprove, onExecute }: {
   inc: Incident;
-  onApprove: (a: Action, decision: "approve" | "reject", rationale: string) => void;
+  onApprove: ApproveFn;
   onExecute: (a: Action, key: string, twice: boolean) => void;
 }) {
   const b = inc.impact.blast_radius;
@@ -303,6 +345,7 @@ export function DecideCard({ inc, onApprove, onExecute }: {
                         <Input className="h-8 max-w-56" placeholder="approval reason (required)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
                         <Button size="sm" onClick={() => onApprove(a, "approve", rationale)}>Approve</Button>
                         <Button size="sm" variant="outline" onClick={() => onApprove(a, "reject", rationale)}>Reject</Button>
+                        <EditValues action={a} onApprove={onApprove} rationale={rationale} />
                       </>
                     )}
                     {canRun && <Button size="sm" variant="secondary" onClick={() => onExecute(a, `${inc.id}-${a.id}`, false)}>Execute</Button>}
@@ -392,12 +435,22 @@ export function HistoryCard({ inc }: { inc: Incident }) {
 export function AgentCard({ inc }: { inc: Incident }) {
   const t = inc.ai.trajectory;
   const rejected = t.filter((s) => s.guardrail).length;
+  const [shown, setShown] = useState(t.length);
+  const upTo = Math.min(shown, t.length);
   return (
     <Stage folded open={rejected > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${t.length} step(s)${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
       <div className="text-xs">adapter <b>{inc.ai.adapter}</b> · status {inc.ai.status}{inc.ai.stopped && ` · stopped: ${inc.ai.stopped}`}</div>
       {t.length === 0 && <div className="text-muted-foreground text-xs">No model steps for this incident.</div>}
+      {t.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          Replay:
+          <Button size="sm" variant="outline" onClick={() => setShown(Math.max(1, upTo - 1))}>previous step</Button>
+          <Button size="sm" variant="outline" onClick={() => setShown(Math.min(t.length, upTo + 1))}>next step</Button>
+          <span>showing {upTo} of {t.length}, rebuilt from the agent_step events</span>
+        </div>
+      )}
       <ol className="space-y-1 text-xs">
-        {t.map((s) => (
+        {t.slice(0, upTo).map((s) => (
           <li key={s.step} className={`rounded border p-1 ${s.guardrail ? "border-red-200 bg-red-50" : ""}`}>
             step {s.step} · {s.tool}({s.input_digest}) → {s.result}{s.guardrail && <> · rejected by <b>{s.guardrail}</b> guardrail: {s.reason}</>}
           </li>

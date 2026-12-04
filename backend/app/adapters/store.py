@@ -7,7 +7,7 @@ import json
 import os
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("CHA_DB_PATH", Path(__file__).resolve().parents[2] / "data" / "platform.db"))
@@ -186,6 +186,13 @@ def reset() -> None:
         if p.exists():
             p.unlink()
     init()
+
+
+def count_recent_events(conn, event_type: str, actor: str, seconds: int) -> int:
+    """How many events of this type this actor wrote in the last `seconds` of wall-clock time."""
+    since = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat(timespec="seconds")
+    row = conn.execute("SELECT COUNT(*) AS n FROM events WHERE event_type=? AND actor=? AND ts>=?", (event_type, actor, since)).fetchone()
+    return row["n"]
 
 
 def events_of(types: tuple[str, ...]) -> list[dict]:

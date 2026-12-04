@@ -29,7 +29,7 @@ export type Incident = {
     evidence: Evidence[]; ruled_out: { alternative: string; reason: string }[]; gaps: string[]; notes?: string[];
     sources_searched: { source: string; searched: boolean; records: number; note?: string }[];
   };
-  attribution_decision: { state: string; by?: string; rationale?: string };
+  attribution_decision: { state: string; by?: string; rationale?: string; intent_correction?: string; model_reading?: string };
   ai: {
     adapter: string; model?: string; status: string; error?: string;
     rules_intent: { intent_reading: string; quoted_words: string[]; rationale: string } | null; rules_narrative: string;
