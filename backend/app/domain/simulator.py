@@ -23,10 +23,10 @@ def error_ratio(live: dict, bad: dict, good: dict, observed_ratio: float, baseli
         cur, b, g = _num(live.get(field)), _num(bad_value), _num(good.get(field))
         if cur is None or b is None or g is None:
             continue
+        if g <= b:
+            continue  # not a capacity limit (e.g. a retry count, where the lower value is the healthy one)
         if cur <= 0:
             return 1.0, f"{field.split('.')[-1]}={cur:g}: the proxy cannot open any connection (full outage)"
-        if g <= b:
-            continue
         if cur >= g:
             share = 0.0
         elif cur <= b:

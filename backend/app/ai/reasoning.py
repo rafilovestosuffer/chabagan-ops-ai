@@ -67,6 +67,8 @@ def rules_narrative(inc: dict) -> str:
 # ---------- LLM adapter (OpenAI-compatible endpoint; Gemini by default) ----------
 
 DEFAULT_MODELS = "gemini-3.5-flash,gemini-2.5-flash,gemini-flash-lite-latest"
+PER_MODEL_TIMEOUT_S = 15  # one slow model must not block the console
+TOTAL_BUDGET_S = 25  # stays under the frontend proxy's wait; after it, the rules reading is used
 
 
 def _llm_call(prompt: str, cfg: dict) -> tuple[dict | None, dict]:
@@ -80,9 +82,12 @@ def _llm_call(prompt: str, cfg: dict) -> tuple[dict | None, dict]:
         return None, meta | {"error": "no API key configured (LLM_API_KEY)"}
     t_all = time.monotonic()
     for model in models:
+        if time.monotonic() - t_all > TOTAL_BUDGET_S:
+            meta["attempts"].append({"model": model, "ms": 0, "error": f"skipped: {TOTAL_BUDGET_S} s budget for the whole chain used up"})
+            continue
         t0 = time.monotonic()
         try:
-            r = httpx.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, timeout=20,
+            r = httpx.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, timeout=PER_MODEL_TIMEOUT_S,
                            json={"model": model, "temperature": 0, "response_format": {"type": "json_object"},
                                  "messages": [{"role": "user", "content": prompt}]})
             ms = round((time.monotonic() - t0) * 1000)

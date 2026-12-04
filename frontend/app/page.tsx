@@ -27,6 +27,7 @@ export default function Home() {
   const [logMessage, setLogMessage] = useState("");
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [working, setWorking] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const who = { actor: ACTORS[role], role };
 
@@ -49,8 +50,8 @@ export default function Home() {
     return () => { clearTimeout(first); clearInterval(t); };
   }, [refresh]);
 
-  async function act(fn: () => Promise<unknown>, ok?: string) {
-    setBusy(true); setMessage(null);
+  async function act(fn: () => Promise<unknown>, ok?: string, doing?: string) {
+    setBusy(true); setMessage(null); setWorking(doing ?? "Working…");
     try {
       const r = await fn();
       if (ok) setMessage({ kind: "ok", text: ok });
@@ -60,14 +61,14 @@ export default function Home() {
       if (e instanceof ApiError) setMessage({ kind: "error", text: `${e.status} ${e.code}: ${e.message}. ${e.detail}` });
       else setMessage({ kind: "error", text: String(e) });
     } finally {
-      setBusy(false);
+      setBusy(false); setWorking(null);
     }
   }
 
   const run = (id: string) => act(async () => {
     const r = await api<Incident>(`/scenarios/${id}/run`, { body: { reading, commit_message: commitMessage || null, log_message: logMessage || null, actor: who.actor } });
     setSelected(r.id); setInc(r);
-  }, `Scenario ${id} replayed`);
+  }, `Scenario ${id} replayed`, `Starting scenario ${id}: measuring the errors and finding the cause${status?.reasoning_adapter === "llm" ? ", then asking the Gemini model (usually 10–25 s)" : ""}…`);
   const setConfig = (key: string, value: unknown) => act(() => api("/config", { body: { ...who, key, value } }), `${key} set to ${value}`);
   const decide = (d: string, rationale: string) => act(() => api(`/incidents/${inc!.id}/attribution`, { body: { ...who, decision: d, rationale } }), `Attribution ${d} recorded`);
   const approve = (a: Action, decision: string, rationale: string) => act(() => api(`/incidents/${inc!.id}/approvals`, { body: { ...who, action_id: a.id, decision, rationale } }), `${a.id} ${decision} recorded`);
@@ -118,6 +119,7 @@ export default function Home() {
         </div>
       </header>
 
+      {working && <div className="mb-3 flex items-center gap-2 rounded border border-sky-200 bg-sky-50 p-2 text-sm"><span className="h-3 w-3 animate-spin rounded-full border-2 border-sky-600 border-t-transparent" />{working}</div>}
       {message && <div className={`mb-3 rounded border p-2 text-sm ${message.kind === "error" ? "border-red-300 bg-red-50 text-red-800" : "border-emerald-300 bg-emerald-50"}`}>{message.text}</div>}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">

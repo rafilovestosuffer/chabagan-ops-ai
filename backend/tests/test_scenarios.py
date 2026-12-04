@@ -115,3 +115,20 @@ def test_r_faulty_model_outputs_rejected_by_named_guardrail(c):
     layers = [t["guardrail"] for t in inc["ai"]["trajectory"] if t["guardrail"]]
     assert layers[:4] == ["output", "output", "tool", "policy"] and layers[-1] == "budget"
     assert "guardrail_decision" in events(inc)
+
+
+@pytest.mark.parametrize("s", ["A", "B", "C", "D", "E", "F"])
+def test_every_fixable_scenario_resolves_end_to_end(c, s):
+    """Corrected reading: confirm if needed, approve, execute once, replay, verify (both lights), close."""
+    inc = run(c, s, "corrected")
+    if inc["status"] == "NEEDS_REVIEW":
+        inc = c.post(f"/api/incidents/{inc['id']}/attribution", json={**SRE, "decision": "confirm", "rationale": "checked"}).json()
+    assert inc["status"] == "AWAITING_APPROVAL", inc["status"]
+    act = inc["plan"]["actions"][0]
+    assert c.post(f"/api/incidents/{inc['id']}/approvals", json={**SRE, "action_id": act["id"], "decision": "approve", "rationale": "ok"}).status_code == 200
+    body = {**SRE, "action_id": act["id"], "idempotency_key": f"{s}-k"}
+    assert c.post(f"/api/incidents/{inc['id']}/actions", json=body).status_code == 200
+    assert c.post(f"/api/incidents/{inc['id']}/actions", json=body).json()["replayed"] is True
+    v = c.post(f"/api/incidents/{inc['id']}/verification", json=SRE).json()
+    assert v["verification"]["cause_removed"] and v["verification"]["symptom_resolved"], v["history"][-1]["note"]
+    assert c.post(f"/api/incidents/{inc['id']}/closure", json={**SRE, "note": "done"}).json()["status"] == "RESOLVED"

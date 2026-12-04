@@ -278,7 +278,8 @@ def decide_attribution(incident_id: str, decision: str, actor: str, role: str, r
             _authorise(cfg, role, "confirm_attribution")
             inc["attribution_decision"] = {"state": "human_confirmed", "by": actor, "role": role, "rationale": rationale}
             store.add_event(conn, inc["id"], "attribution_confirmed", actor, role, f"cause confirmed: {rationale}", {}, inc["scenario_now"])
-            if inc["status"] == "NEEDS_REVIEW" and (inc["attribution"].get("finding") or {}).get("change_event"):
+            finding = inc["attribution"].get("finding") or {}
+            if inc["status"] == "NEEDS_REVIEW" and (finding.get("change_event") or finding.get("kind") in ("workload_health", "routing_subset")):
                 # A human supplied the missing judgement: the correlated change is accepted as the cause.
                 _transition(conn, inc, "ATTRIBUTING", actor, role, f"reviewer input: {rationale}")
                 _transition(conn, inc, "ATTRIBUTED", actor, role, "cause accepted by a human reviewer (machine verdict was correlated)")
@@ -385,6 +386,8 @@ def _execute_effect(conn, inc: dict, action: dict, actor: str, role: str | None)
     before = dict(live)
     for field, value in (action["args"].get("set") or {}).items():
         live[field] = value
+    if action["action"] == "quarantine" and f.get("pod"):
+        live[f'endpoints.{f["pod"]}'] = "removed"
     outcome = {"action_id": action["id"], "action": action["action"], "target": action["target"], "channel": action["channel"],
                "before": before, "after": dict(live), "actor": actor, "evidence": [e["id"] for e in inc["attribution"]["evidence"]], "simulated": True}
     inc["executions"].append(outcome)
@@ -407,11 +410,28 @@ def verify(incident_id: str, actor: str, role: str) -> dict:
         if f.get("prior_value_invalid"):
             good = {k: "200" for k in good}  # healthy reference when the prior revision itself is broken
         obs = observe(inc, cfg)
-        ratio, note = simulator.error_ratio(inc.get("live_config", {}), bad, good, obs["indicator"]["error_ratio"] or 0, cfg["simulator"]["baseline_error_ratio"])
+        live = inc.get("live_config", {})
+        observed = obs["indicator"]["error_ratio"] or 0
+        if f.get("kind") == "routing_subset":
+            # Fall back: canary weight 0 sends every request to the stable subset, so the post window is the stable subset's own rate.
+            stable = [g for g in inc["groups"] if not g["is_canary"]]
+            total, errors = sum(g["count"] for g in stable), sum(g["count"] for g in stable if g["error"])
+            cause_removed = str(live.get("canary_weight_percent")) == "0"
+            ratio = errors / total if cause_removed and total else observed
+            note = (f"canary weight 0: all traffic on the stable subset, which failed {errors} of {total} requests in the same window"
+                    if cause_removed else "the canary subset still receives traffic")
+        elif f.get("kind") == "workload_health":
+            # Quarantine: the crash-looping replica leaves the endpoints; the Ready replicas serve its share.
+            cause_removed = live.get(f'endpoints.{f.get("pod")}') == "removed"
+            ratio = cfg["simulator"]["baseline_error_ratio"] if cause_removed else observed
+            note = (f'{f.get("pod")} removed from endpoints; the remaining Ready replicas serve its traffic at the baseline error ratio'
+                    if cause_removed else f'{f.get("pod")} still receives traffic')
+        else:
+            ratio, note = simulator.error_ratio(live, bad, good, observed, cfg["simulator"]["baseline_error_ratio"])
+            cause_removed = all(live.get(k) == v for k, v in good.items()) if good else False
         post = simulator.post_window(ratio, obs["indicator"]["total"])
         objective = obs["objective"]
         burn = slo.burn_factor(post["error_ratio"], objective)
-        cause_removed = all(inc.get("live_config", {}).get(k) == v for k, v in good.items()) if good else False
         symptom_resolved = burn < 1.0
         result = {"cause_removed": cause_removed, "symptom_resolved": symptom_resolved, "post_window": post, "post_burn": round(burn, 3),
                   "hold_seconds": cfg["simulator"]["hold_seconds"], "simulator_note": note, "simulated": True, "by": actor}
