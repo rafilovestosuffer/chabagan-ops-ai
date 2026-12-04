@@ -54,6 +54,22 @@ export type Incident = {
   verification: { cause_removed: boolean; symptom_resolved: boolean; post_burn: number; post_window: { errors: number; total: number; error_ratio: number }; hold_seconds: number; simulator_note: string } | null;
   closure: { by: string; note: string; budget_consumed_fraction: number; budget_consumed_failures: number } | null;
   history: HistoryEvent[];
+  // Human controls (backend/app/application/controls.py) and Git remediation (domain/gitops.py, saga.py, recovery.py)
+  taken_over_by?: { actor: string; role: string; rationale: string; at: string };
+  severity_override?: { severity: string; computed: string; by: string; rationale: string };
+  earlier_closures?: { closure: unknown; verification: unknown }[];
+  gitops?: {
+    owner: { reason: string }; sync_window: { covered: boolean; reason: string }; out_of_band: { will_regress: boolean; reason: string };
+    flap: { flapping: boolean; reason: string }; revert: { mode: string; reason: string };
+  };
+  saga?: { status: string; steps: { step: string; status: string; reason: string }[]; compensations?: { step: string; reason: string }[] };
+  recovery?: { applies: boolean; cause_removed: boolean; symptom_resolved: boolean; reason: string };
+};
+
+export type PostIncidentReview = {
+  incident_id: string; summary: string; generated_from: string; follow_ups: string[];
+  milestones: Record<"detected" | "attributed" | "decided" | "acted" | "recovered" | "closed", { at: string | null; minutes_after_detection: number | null }>;
+  human_decisions: { at: string; who: string; role: string; what: string; note: string }[];
 };
 
 export type IncidentRow = { id: string; scenario: string; title: string; reading: string; status: string; severity: string };

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CandidatesCard } from "@/components/incident/candidates-card";
+import { ControlsCard, RemediationCard } from "@/components/incident/controls-card";
 import { AgentCard, AttributeCard, DecideCard, HistoryCard, ObserveCard, VerifyCard } from "@/components/incident/cards";
 import { Slo72Card } from "@/components/incident/slo72-card";
 import { api, ApiError, pct } from "@/lib/api";
@@ -92,6 +93,8 @@ export default function Home() {
   }, twice ? undefined : `${a.id} executed`);
   const verify = () => act(() => api(`/incidents/${inc!.id}/verification`, { body: who }), "Verification recorded");
   const close = (note: string) => act(() => api(`/incidents/${inc!.id}/closure`, { body: { ...who, note } }), "Incident closed");
+  const command = (path: string, body: Record<string, unknown>, ok: string) =>
+    act(() => api(`/incidents/${inc!.id}/${path}`, { body: { ...who, ...body } }), ok);
 
   const f = inc?.attribution.finding;
   const primary = inc?.plan?.actions[0];
@@ -227,7 +230,9 @@ export default function Home() {
               <AttributeCard inc={inc} onDecision={decide} />
               <CandidatesCard inc={inc} />
               <DecideCard inc={inc} onApprove={approve} onExecute={execute} />
+              <RemediationCard inc={inc} />
               <VerifyCard inc={inc} onVerify={verify} onClose={close} />
+              <ControlsCard key={`${inc.id}-controls`} inc={inc} onCommand={command} />
               <AgentCard inc={inc} />
               <HistoryCard inc={inc} />
             </>
