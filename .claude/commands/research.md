@@ -7,7 +7,7 @@ disable-model-invocation: true
 Lane: $ARGUMENTS. You research together with the team member; they bring what only a person can (what they saw and heard), you bring search, reading and structure. No code in this command.
 
 1. **Ready.** `git status --porcelain`: if a build task of yours still has uncommitted work, say so and finish it with `/push` first. Then `git pull --rebase --autostash origin main`.
-2. **Brief.** Read `docs/PROBLEM.md`, `docs/KICKOFF.md` (section 6, lane $ARGUMENTS: goal, questions, English and Bangla search queries, sources) and `docs/research/_TEMPLATE.md`. If KICKOFF.md is not on `main` yet, say "The leader has not pushed the decode yet" and start from PROBLEM.md and the lane description in `docs/SOLVE.md`.
+2. **Brief.** Read `docs/PROBLEM.md`, `docs/KICKOFF.md` (section 6, lane $ARGUMENTS: goal, questions, English and Bangla search queries, sources) and `.claude/templates/research-lane.md`. If KICKOFF.md is not on `main` yet, say "The leader has not pushed the decode yet" and start from PROBLEM.md and the lane description in `docs/planning/SOLVE.md`.
 3. **File.** A → `docs/research/A-root-cause.md`, B → `B-evidence.md`, C → `C-solutions.md`, D → `D-stakeholders.md`, copied from the template.
 4. **Research the lane.**
    - A root cause: problem tree, 5 whys on the top symptoms, which cause an AI product could move in a day. Prepare 5 questions for a problem setter or mentor and turn the member's notes into rows.

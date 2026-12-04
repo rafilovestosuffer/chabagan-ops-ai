@@ -17,6 +17,23 @@ refusal and human decision is recorded as an event.
 [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) · evaluation [`docs/EVAL.md`](docs/EVAL.md) · two-instance platform
 [`docs/R17.md`](docs/R17.md) · Collector [`docs/R7_R13.md`](docs/R7_R13.md) · decisions
 [`DECISION_LOG.md`](DECISION_LOG.md) · current state [`HANDOFF.md`](HANDOFF.md).
+All documents: [`docs/README.md`](docs/README.md). How we built it with AI agents: [`.claude/README.md`](.claude/README.md).
+
+## Repository layout
+
+```
+backend/          FastAPI service: domain logic, AI agent and guardrails (app/ai/), adapters, tests (uv, Python 3.11)
+frontend/         Next.js 16 incident console (TypeScript, Tailwind 4, shadcn/ui)
+shared/           openapi.json generated from the backend schemas (the frontend's types come from it)
+scripts/          type generation, R17 platform start/stop, kill test, Collector start
+deploy/           our nginx load balancer and OpenTelemetry Collector configs
+docs/             statement, architecture, ADRs, API, guardrails, evaluation, evidence, planning history
+fixtures/ tools/ tests/ stack/ starter/   organizers' material, copied unmodified (docs/organizers/SOURCE.md)
+.claude/          agent setup: commands, subagents, skills, workflows, hooks (see .claude/README.md)
+setup/            laptop check, pinned scaffold, GitHub repo setup used at the start of the event
+AGENTS.md         rules every coding agent follows; CLAUDE.md loads it for Claude Code
+HANDOFF.md        live team state; DECISION_LOG.md: decisions with reasons
+```
 
 ## Requirement coverage
 
@@ -122,6 +139,9 @@ Replay telemetry with the organizers' `python tools/replay_otlp.py I --endpoint 
 
 ## Using the console
 
+**Sign-in:** page requests without a session go to `/login` (a demo sign-in, not real authentication: the demo accounts
+and their password are shown on the page). Pick an account, then **Sign in**; you return to the page you asked for.
+
 **Roles** ("Acting as"; `backend/config/platform.toml [roles]`):
 
 | Role | May |
@@ -224,6 +244,23 @@ with the same key returned the same incident.
   -flash-lite return 404 for new keys (4 Dec). The breaker state is per API process.
 - `AGENTS.md` and `.env.example` mention OpenRouter and a demo cache; neither is built. The chain ends in the rules
   draft.
+
+## How we built it: agentic workflow
+
+Each of the four members worked with a Claude Code agent under one shared rule set ([`AGENTS.md`](AGENTS.md)). The setup
+is in [`.claude/`](.claude/README.md):
+
+- **Commands** for the team loop: `/next` takes a GitHub issue whose body is the full brief, builds and verifies it, and
+  `/push` sends it to `main`; `/sync` (leader) reviews what landed and keeps [`HANDOFF.md`](HANDOFF.md) current.
+- **Subagents** with narrow jobs: `reviewer`, `silent-failure-hunter`, `ui-verifier`.
+- **Skills** with the team's patterns for an AI endpoint (`ai-feature`) and a console screen (`screen`).
+- **Multi-agent workflows** to decode the statement, research, score solution concepts and verify the running app
+  before each checkpoint.
+- **Hooks** that hold every agent to the same bar: no "done" with a broken type check or a backend that does not boot,
+  no commit with a key or `.env` file, and the time left to the next deadline on every prompt.
+
+Agent commits keep their co-author trailer as the honest record. Every number in the docs comes from a script that was
+run ([`docs/EVAL.md`](docs/EVAL.md), [`docs/EVIDENCE.md`](docs/EVIDENCE.md)).
 
 ## Dependencies and licences
 

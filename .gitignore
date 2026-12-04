@@ -54,3 +54,6 @@ dist/
 *.onnx
 *.gguf
 *.safetensors
+
+# browser automation snapshots (Playwright MCP)
+.playwright-mcp/

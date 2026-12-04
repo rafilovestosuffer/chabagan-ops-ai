@@ -1,4 +1,4 @@
-Ledger S3: docs/PROBLEM.md pages 28-40 (Sections 13-16, Appendices A-D) checked against docs/PLAN.md; 153 rows: 112 covered, 33 partial, 7 missing, 1 contradicted (generated 4 Dec 2026, read-only cross-check).
+Ledger S3: docs/PROBLEM.md pages 28-40 (Sections 13-16, Appendices A-D) checked against docs/planning/PLAN.md; 153 rows: 112 covered, 33 partial, 7 missing, 1 contradicted (generated 4 Dec 2026, read-only cross-check).
 
 | id | page | req | quote | status | plan ref | gap |
 |---|---|---|---|---|---|---|

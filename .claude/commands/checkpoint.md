@@ -9,7 +9,7 @@ Checkpoint $ARGUMENTS is in about 30 minutes (CP1 16:00 = problem understanding,
 1. Run `git log --since="6 hours ago" --pretty=format:"%h %an %s"` and `git shortlog -sn` and summarise what changed and that all four members have commits. If a member has no commits since the last checkpoint, say so plainly.
 2. Read `docs/TASKS.md`, `docs/PRD.md`, `docs/KICKOFF.md` (requirements R1..Rn) and `docs/DEMO_SCRIPT.md`.
 3. Check the app actually runs: backend `/api/health`, frontend home page. If a browser tool (Playwright / Chrome DevTools MCP) is available, click through the hero flow and report any broken step with a screenshot. Do not fix anything in this command; list the fixes.
-4. Write `docs/checkpoints/CP$ARGUMENTS.md` from `docs/checkpoints/_TEMPLATE.md`:
+4. Write `docs/checkpoints/CP$ARGUMENTS.md` from `.claude/templates/checkpoint-card.md`:
    - 20-second opener for the business member
    - requirements coverage table (done / partial / planned, where to see it)
    - done since last checkpoint, each with a commit hash or screen as evidence

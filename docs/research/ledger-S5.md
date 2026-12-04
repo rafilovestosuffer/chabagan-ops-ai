@@ -1,4 +1,4 @@
-Ledger S5: covers docs/PROBLEM.md pages 42-45 (page 42's Section 18 table rows R8-R14 and R17, Section 19, Section 20 with R15/R16, Section 21 scenarios I-R), checked against docs/PLAN.md on 4 Dec 2026.
+Ledger S5: covers docs/PROBLEM.md pages 42-45 (page 42's Section 18 table rows R8-R14 and R17, Section 19, Section 20 with R15/R16, Section 21 scenarios I-R), checked against docs/planning/PLAN.md on 4 Dec 2026.
 
 | id | page | req | quote | status | plan ref | gap |
 |---|---|---|---|---|---|---|

@@ -18,7 +18,7 @@ Follow these steps in order. Each step leaves the repo runnable. Stay in `backen
 - Never build prompts by string concatenation spread across code; load the file and fill named placeholders.
 
 ## 3. Call through the one client
-- Only `backend/app/ai/client.py` talks to providers. It already has: timeout, capped retries, fallback chain Gemini → Groq → OpenRouter free model → demo cache, structured output into the pydantic model, and sets `model` / `cached`.
+- Only `backend/app/ai/reasoning.py` talks to providers. It already has: per-model timeout, chain budget, model breaker (`breaker.py`), fallback chain Gemini → Groq → rules draft, structured output into the pydantic model, and sets `model`.
 - The feature module (`backend/app/ai/<feature>.py`) does: prepare input → (retrieve, if needed) → call client with the prompt file and schema → post-check the result (e.g. drop sources that were not retrieved) → build `trace`.
 - Keys are read when a call is made, never at import time, so the app boots without keys.
 - Put a non-LLM step in the pipeline where it adds real value (retrieval ranking, rules, a classical model, a calculation). Judges score "AI integration & practical application"; a pipeline with a checked, explainable step scores higher than one prompt.

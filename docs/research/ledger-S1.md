@@ -1,4 +1,4 @@
-Ledger S1: docs/PROBLEM.md pages 1-13 and 20-27 (Sections 1-4, the Section 7 tail on page 20, Sections 8-12) checked against docs/PLAN.md; 182 rows: 147 covered, 33 partial, 2 missing, 0 contradicted (generated 4 Dec 2026, read-only cross-check).
+Ledger S1: docs/PROBLEM.md pages 1-13 and 20-27 (Sections 1-4, the Section 7 tail on page 20, Sections 8-12) checked against docs/planning/PLAN.md; 182 rows: 147 covered, 33 partial, 2 missing, 0 contradicted (generated 4 Dec 2026, read-only cross-check).
 
 | id | page | req | quote | status | plan ref | gap |
 |---|---|---|---|---|---|---|

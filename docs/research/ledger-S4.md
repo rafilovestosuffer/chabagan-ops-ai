@@ -1,4 +1,4 @@
-Ledger S4: docs/PROBLEM.md pages 41-42 (Part II preamble, Section 17 errata 1-11, Section 18 R7-R14 and R17, and the Section 19 paragraph that starts on page 42) checked against docs/PLAN.md on 2026-12-04.
+Ledger S4: docs/PROBLEM.md pages 41-42 (Part II preamble, Section 17 errata 1-11, Section 18 R7-R14 and R17, and the Section 19 paragraph that starts on page 42) checked against docs/planning/PLAN.md on 2026-12-04.
 
 Rows: 151. covered 108, partial 34, missing 8, contradicted 1. Quotes are copied from single lines of PROBLEM.md. "Conditional on the spike" = built only if the 16:30 Collector spike passes (plan §2).
 

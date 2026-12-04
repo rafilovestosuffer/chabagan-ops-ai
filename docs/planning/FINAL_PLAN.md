@@ -6,7 +6,7 @@ CP1 is done (tag `cp1`). Part I (R1–R6, scenarios A–H, R) works end to end o
 Part II is **required** ("Both parts are required. The complete build is R1–R17 and scenarios A–H plus I–R",
 `docs/PROBLEM.md:1895`) and none of it is on `main`. This plan comes from re-reading the full 45-page statement, the
 organizers' files, our research notes, an audit of the code on `main`, and two independent reviews of the draft
-(technical, and an adversarial judge check). It replaces `docs/PLAN.md` (written 12:00, before the fixtures, for
+(technical, and an adversarial judge check). It replaces `docs/planning/PLAN.md` (written 12:00, before the fixtures, for
 another stack) as the plan we execute.
 
 Scope rule (Rafi): **everything is built on `main` from the code on `main`. The other branch is not read, merged or

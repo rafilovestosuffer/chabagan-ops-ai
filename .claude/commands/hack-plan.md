@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 The leader chose concept: $ARGUMENTS. Read `docs/PROBLEM.md`, `docs/KICKOFF.md` (requirements), `docs/BRIEF.md` (the locked problem: user, pain, evidence), `docs/SOLUTION.md` (the chosen concept, hero flow, wow, spikes, cut list), `docs/research/spikes.md` and `AGENTS.md` first. The plan serves the solution in SOLUTION.md; if something there does not fit the hours left, say so before writing.
 Also fill the "Product context" in `AGENTS.md` (product sentence, primary user, core pain, hero flow, wow, what is mocked) so every member's Claude knows the product.
-The files in `docs/` (PRD.md, TASKS.md, API_CONTRACT.md, DEMO_SCRIPT.md, FAQ.md) are templates: fill them in place, keeping their structure. Do not write application code yet.
+Start `docs/PRD.md`, `docs/TASKS.md` and `docs/FAQ.md` from `.claude/templates/prd.md`, `tasks.md` and `faq.md` (fill `docs/API_CONTRACT.md` and `docs/DEMO_SCRIPT.md` in place), keeping their structure. Do not write application code yet.
 
 Fill, in this order:
 

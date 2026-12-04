@@ -5,7 +5,7 @@ Full Flow:
   STEP 2: Readiness (R17, 14A) — GET /api/readyz probes the shared SQLite store with a real read and a rolled-back
           write; 503 names the failing dependency so the balancer and the operator see why
   STEP 3: Information only — the reasoning adapter and LLM key state are reported but never make the instance
-          unready: a slow or missing model must not take both API instances out of rotation (docs/PLAN.md rule 16)
+          unready: a slow or missing model must not take both API instances out of rotation (docs/planning/PLAN.md rule 16)
 """
 
 from __future__ import annotations

@@ -3,10 +3,10 @@
 Read by Claude Code (via `CLAUDE.md` → `@AGENTS.md`). Keep under 150 lines.
 Event: AI Builders Hackathon 2026 finale. Code freeze 09:00 on 5 Dec, no feature freeze before it (Rafi, 4 Dec 23:40). Judges score at 16:00, 22:00 and the final review, and may ask any member to explain their own code. Rules, timeline and scoring: `docs/RULES.md`. The problem statement (`docs/PROBLEM.md`) overrides any default below.
 
-## Product context (filled by `/hack-plan` after the solution is chosen; how we got here: `docs/SOLVE.md`)
-- Problem: see `docs/PROBLEM.md`. Requirements R1..Rn: `docs/KICKOFF.md`. Locked problem (user, pain, evidence): `docs/BRIEF.md`. Chosen solution: `docs/SOLUTION.md`.
-- One-sentence product: <fill in>
-- Hero flow (the demo): `docs/DEMO_SCRIPT.md`. Scope and tasks: `docs/PRD.md`, `docs/TASKS.md`.
+## Product context
+- Problem: `docs/PROBLEM.md` (official statement; requirements R1–R17 and scenarios A–R are defined there). How we chose and planned: `docs/planning/`.
+- One-sentence product: an AI incident commander for a service mesh that measures user harm against the SLO, attributes the failure to a specific change with evidence, and runs only the recovery steps a coded safety chain and a named human allow.
+- Hero flow (the demo): `docs/DEMO_SCRIPT.md`. Build plan: `docs/planning/FINAL_PLAN.md`; tasks were GitHub issues.
 - API contract (source of truth): `docs/API_CONTRACT.md`.
 
 ## Stack and commands
@@ -36,7 +36,7 @@ The leader may fix integration bugs in any area (commit `fix(<area>): ...`) and 
 - Push every 20–40 minutes of work with conventional messages (`feat(fe): ...`, `fix(be): ...`, `docs: ...`). Each human commits from their own GitHub account. Keep the agent's co-author trailer: it is the honest record.
 - `git pull --rebase` only replays your own unpushed commits. Never force-push, never `reset --hard`, never rewrite pushed history. To undo a pushed commit: `git revert <hash>` and push.
 - CI runs on every push to `main` as an alarm, not a gate. `/next` reads the latest result first; the owner of a red job fixes it before their next task. If your push breaks the hero flow and you cannot fix it in 15 minutes, revert it.
-- Contract: `backend/app/schemas.py` implements exactly what `docs/API_CONTRACT.md` says. To change the contract, post it in chat; the leader approves and updates `API_CONTRACT.md`, then the schema change and the regenerated types go in one commit. Only the leader edits `backend/app/ai/client.py`, `AGENTS.md` and `.github/`.
+- Contract: `backend/app/schemas.py` implements exactly what `docs/API_CONTRACT.md` says. To change the contract, post it in chat; the leader approves and updates `API_CONTRACT.md`, then the schema change and the regenerated types go in one commit. Only the leader edits `backend/app/ai/reasoning.py`, `AGENTS.md` and `.github/`.
 - Tags: `cp1`, `cp2` on `main` before each checkpoint visit, `freeze` at 08:55. The final demo runs from `freeze`.
 - Never commit `.env`, keys, tokens, `node_modules/`, `.venv/`, large data files. The pre-commit hook blocks keys and `.env` files: run `git config core.hooksPath .githooks` once after cloning.
 
@@ -44,7 +44,7 @@ The leader may fix integration bugs in any area (commit `fix(<area>): ...`) and 
 - Claude Code runs `.claude/hooks/stop-check.mjs` before the agent may finish: type check for changed frontend files; real-bug lint and `import app.main` for changed backend files (lint and tests run in `/push`; the production build in CI and `/sync`). If it blocks, fix the errors in your own area. `SKIP_CHECKS=1` only if the check itself is broken, and tell the leader.
 - Claude Code also blocks `git commit` when a key or `.env` file would be committed (`.claude/hooks/guard-secrets.mjs`).
 - Outside Claude Code: run your folder's check command before every commit; the git pre-commit hook still guards secrets.
-- Subagents (`.claude/agents/`): `reviewer` on the commits since the last sync (inside `/sync`) and before checkpoints; `silent-failure-hunter` before CP2 and CP3 and after any `client.py` change; `ui-verifier` after UI changes. Skills (`.claude/skills/`): `ai-feature`, `screen`.
+- Subagents (`.claude/agents/`): `reviewer` on the commits since the last sync (inside `/sync`) and before checkpoints; `silent-failure-hunter` before CP2 and CP3 and after any `reasoning.py` change; `ui-verifier` after UI changes. Skills (`.claude/skills/`): `ai-feature`, `screen`.
 
 ## How to work (agents)
 1. Plan before coding: restate the task, list files you will touch, then implement. Stay inside the owner's area.
@@ -61,7 +61,7 @@ The leader may fix integration bugs in any area (commit `fix(<area>): ...`) and 
 
 ## AI rules (backend/app/ai)
 These defaults cover LLM calls. If the problem needs another kind of model (vision, speech, tabular ML, forecasting, a given dataset or API), keep the same principles: one module for model calls, timeouts, an honest fallback or cached result, a validated output schema, a visible trace, and an eval with measured numbers.
-- All model calls go through one client module (`backend/app/ai/client.py`) with: a timeout, retries with backoff, a provider fallback chain **Gemini (google-genai SDK) → Groq → OpenRouter free model → demo cache**, and a `model` field saying who answered. The demo cache is keyed by input and served when the network or provider fails, flagged `cached: true`.
+- All model calls go through one module (`backend/app/ai/reasoning.py`) with: a per-model timeout, a budget for the whole chain, a breaker that rests a model after a quota error or timeout (`breaker.py`), a provider fallback chain **Gemini (OpenAI-compatible endpoint) → Groq → rules draft**, and a `model` field saying who answered. When every provider fails, the incident goes to a human with the error shown; nothing is presented as a model answer.
 - Gemini free tier: develop on a Flash-Lite model, use the stronger Flash model for the demo path, and keep one unused API key for the demo. Free-tier prompts may be used by Google, so send only synthetic or open data, never real personal data.
 - Gemini daily quotas reset at midnight Pacific (14:00 Dhaka). The demo path uses its own untouched project/key.
 - If the product needs retrieval, hand-build it (embed chunks once with a Gemini embedding model, store vectors locally, rank by cosine, cite page numbers) so the owner can explain it; no managed black box unless ours fails by CP1.
@@ -73,4 +73,4 @@ These defaults cover LLM calls. If the problem needs another kind of model (visi
 
 ## Commands (`.claude/commands/`) and saved workflows (`.claude/workflows/`)
 Everyone: `/next` (every task: next issue → build → verify → `/push`) · `/push [issue]` (send work to `main`) · `/research <lane>` (10:20, once your scaffold is pushed) · `/explain-my-part <AI|FE|BE|BIZ>` (before CP2 and CP3).
-Leader: `/hack-understand` (10:00; `/kickoff` if workflows fail) · `/hack-research` · `/hack-solutions` · `/hack-plan` (about 12:40) · `/sync` (every ~2 h) · `/hack-verify` (before each checkpoint) · `/checkpoint 1|2|3` · `/demo-check` (before the 09:00 freeze). When and how: `docs/SOLVE.md`.
+Leader: `/hack-understand` (10:00; `/kickoff` if workflows fail) · `/hack-research` · `/hack-solutions` · `/hack-plan` (about 12:40) · `/sync` (every ~2 h) · `/hack-verify` (before each checkpoint) · `/checkpoint 1|2|3` · `/demo-check` (before the 09:00 freeze). When and how: `docs/planning/SOLVE.md`.

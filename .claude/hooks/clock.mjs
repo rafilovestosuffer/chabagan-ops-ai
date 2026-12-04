@@ -2,7 +2,7 @@
 // so each agent knows how much time is left without being told. Plain stdout from this hook goes into the agent's context.
 // Test with another time: CLOCK_NOW=2026-12-05T02:30:00+06:00 node .claude/hooks/clock.mjs
 const EVENTS = [
-  ["2026-12-04T10:00:00+06:00", "problem statement revealed (docs/SOLVE.md)"],
+  ["2026-12-04T10:00:00+06:00", "problem statement revealed (docs/planning/SOLVE.md)"],
   ["2026-12-04T10:20:00+06:00", "statement understood, research lanes start (target)"],
   ["2026-12-04T11:15:00+06:00", "problem research done (target)"],
   ["2026-12-04T11:40:00+06:00", "problem brief locked (target)"],

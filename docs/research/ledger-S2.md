@@ -1,4 +1,4 @@
-Ledger S2: covers docs/PROBLEM.md pages 14-20 (Section 4.6 first-hour steps on page 14, Section 5 R1-R3, Section 6 R4-R6 and the completion boundary, Section 7 AI integration and human review, and the Section 8 "Record identity" paragraphs that start on page 20), checked against docs/PLAN.md on 4 Dec 2026 (read-only cross-check).
+Ledger S2: covers docs/PROBLEM.md pages 14-20 (Section 4.6 first-hour steps on page 14, Section 5 R1-R3, Section 6 R4-R6 and the completion boundary, Section 7 AI integration and human review, and the Section 8 "Record identity" paragraphs that start on page 20), checked against docs/planning/PLAN.md on 4 Dec 2026 (read-only cross-check).
 
 Quotes are copied from single lines of PROBLEM.md. Rows: 131. covered 101, partial 27, missing 3, contradicted 0. Status is strict: "covered" needs a concrete mechanism in the plan and a gate/block that builds it.
 

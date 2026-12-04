@@ -7,7 +7,7 @@ Outbox, Event Sourcing + CQRS, Command), 14A/14B.
 
 R17 requires at least two API instances behind a local load balancer, a separate worker, and idempotency keys and the
 outbox in a shared store, "so any instance can serve any request", and a killed instance must not lose or double an
-action. The demo laptop is Windows 10 with about 3.4 GB of free RAM and no Docker (`docs/FINAL_PLAN.md`, finding 9).
+action. The demo laptop is Windows 10 with about 3.4 GB of free RAM and no Docker (`docs/planning/FINAL_PLAN.md`, finding 9).
 
 ## Decision
 
