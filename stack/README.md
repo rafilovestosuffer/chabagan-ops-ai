@@ -52,3 +52,16 @@ docker run --rm -p 8080:8080 -v "$PWD/stack/lb/nginx.conf:/etc/nginx/nginx.conf:
 ```
 
 Needs roughly 6-8 GB of free RAM with your own platform running alongside. The images are pinned to exact versions.
+
+## R17: two API instances behind nginx
+
+```bash
+bash scripts/r17-up.sh                         # api-1 :8001 + api-2 :8002 on one shared SQLite store, nginx :8080
+cd frontend && API_URL=http://127.0.0.1:8080 npm run dev   # the console goes through the balancer
+bash scripts/r17-kill-test.sh                  # kill api-1 mid-incident, keep answering, replay one action twice
+bash scripts/r17-down.sh
+```
+
+- nginx (open source) has passive health checks: the first failed request marks an instance down for 5 s and is retried on the other one (`proxy_next_upstream ... non_idempotent`). Retrying a POST is safe because each action carries an idempotency key stored in the shared database.
+- Every response carries `X-Served-By`; `/api/status` and the console header show which instance answered.
+- Checked on 4 Dec without nginx (not installed on that laptop): both instances share the store; an action executed on api-1 and resubmitted with the same key on api-2 returns `replayed=true` and one execution is recorded. The balancer step itself still needs a laptop with nginx or Docker.
