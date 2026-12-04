@@ -121,7 +121,7 @@
     background-image: radial-gradient(60% 40% at 50% 110%, rgb(16 185 129 / 0.12), transparent 70%);
     background-attachment: fixed;
   }
-  /* Thin diagonal lines that drift slowly to the right. The layer is larger than the
+  /* Thin diagonal lines that slide to the right. The layer is larger than the
      screen and moves by exactly one line period (28px / sin 45deg = 39.6px), so the loop is seamless. */
   body::before {
     content: "";
@@ -131,14 +131,37 @@
     pointer-events: none;
     background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.055) 0 1px, transparent 1px 28px);
     mask-image: radial-gradient(120% 90% at 50% 0%, #000 40%, transparent 100%);
-    animation: slide-lines 7s linear infinite;
+    animation: slide-lines 4.5s linear infinite;
   }
   @keyframes slide-lines {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(39.6px, 0, 0); }
   }
+  /* A soft light at the top: an emerald pool with a white core that drifts side to side
+     and breathes a little, fading out well before the content. */
+  body::after {
+    content: "";
+    position: fixed;
+    top: -280px;
+    left: 50%;
+    width: 1100px;
+    height: 560px;
+    margin-left: -550px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(closest-side, rgb(255 255 255 / 0.07), transparent 55%),
+      radial-gradient(closest-side, rgb(16 185 129 / 0.22), rgb(16 185 129 / 0.06) 60%, transparent 100%);
+    filter: blur(20px);
+    animation: top-light 14s ease-in-out infinite alternate;
+  }
+  @keyframes top-light {
+    0%   { transform: translate3d(-32vw, 0, 0) scale(0.9); opacity: 0.7; }
+    50%  { transform: translate3d(0, 20px, 0) scale(1.05); opacity: 1; }
+    100% { transform: translate3d(32vw, 0, 0) scale(0.9); opacity: 0.7; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    body::before { animation: none; }
+    body::before, body::after { animation: none; }
     *, *::before, *::after { transition-duration: 0.01ms !important; }
   }
 
