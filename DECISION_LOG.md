@@ -73,3 +73,9 @@ Format: date + time (Asia/Dhaka) — decision · why · rejected alternatives ·
 - **Evidence:** `backend/tests/test_scenarios.py` (12 passing at commit `9672b1a`); `docs/research/plan-crosscheck.md` (819 statement obligations, 627 covered by the draft, 24 gaps confirmed); `docs/research/fixtures-*.md`.
 - **Rejected:** Postgres + HAProxy + Vite (untested here, 2-core laptop); Gitea (draft already cut it); rerunning the cut-off workflows before CP1.
 - **Status:** locked.
+
+## 2026-12-04 15:44 — Main repo is chabagan-ops-ai
+- **Decision (Rafi):** https://github.com/rafilovestosuffer/chabagan-ops-ai (private) is the team's main hackathon repo, the one given to organizers and judges. It starts from a single commit `c361018` at 15:42 Dhaka holding the whole project; shahedtheboss and Nabil421-t invited with write access.
+- **Why:** the organizers said every commit must come after 15:00; the old repo `cha-bagan-ops-ai` has commits from before 15:00.
+- **Rejected:** rewriting history in the old repo (force-push is blocked and the old timestamps would remain in the fork network).
+- **Status:** locked. Old repo is not submitted; locally its history is branch `old-main`, remote `old-origin`.
