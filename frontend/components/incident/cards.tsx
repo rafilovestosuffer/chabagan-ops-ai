@@ -24,7 +24,7 @@ export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "
     simulated: "bg-amber-100 text-amber-800",
   };
   const label = { rule: "rule", model: "AI model", human: "human confirmed", refused: "system refused", simulated: "simulated" };
-  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${styles[kind]}`}>{label[kind]}</span>;
+  return <span className={`rounded px-1.5 py-0.5 text-[12px] font-medium ${styles[kind]}`}>{label[kind]}</span>;
 }
 
 function Stage({ title, question, children, right, folded, open }: { title: string; question?: string; children: React.ReactNode; right?: React.ReactNode; folded?: boolean; open?: boolean }) {
@@ -289,7 +289,7 @@ function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean })
       <div className="flex flex-wrap items-center gap-1">
         <span className="text-muted-foreground flex items-center gap-1 text-xs">{passed} of {chain.decisions.length} safety checks passed <Hint term="safety checks" /></span>
         {chain.decisions.map((d) => (
-          <span key={d.guard} title={d.reason} className={`rounded border px-1.5 py-0.5 text-[11px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
+          <span key={d.guard} title={d.reason} className={`rounded border px-1.5 py-0.5 text-[12px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
         ))}
       </div>
     </div>
@@ -338,7 +338,7 @@ function ActionBox({ inc, a, busy, onApprove, onExecute }: { inc: Incident; a: A
         <b className="capitalize">{a.ladder_level.replace(/_/g, " ")}</b>
         <span className="font-mono text-xs">{a.target}</span>
         <span className="text-muted-foreground text-xs">via {a.channel.replace(/_/g, " ")}</span>
-        {badge && <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badgeTone}`}>{badge}</span>}
+        {badge && <span className={`rounded border px-1.5 py-0.5 text-[12px] font-medium ${badgeTone}`}>{badge}</span>}
       </div>
       <div className="text-xs">{a.rationale}</div>
       {a.action !== "escalate" && <GuardChecks chain={ch} approved={!!approval} />}
