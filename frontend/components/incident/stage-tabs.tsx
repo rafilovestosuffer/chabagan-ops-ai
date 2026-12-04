@@ -34,7 +34,7 @@ export function StageTabs({ status, active, onSelect }: { status: string; active
         const note = state === "current" ? (stuck ? "With a human" : NEEDS_HUMAN.has(status) ? "Needs you" : "Running") : s.question;
         return (
           <Tab key={s.id} id={s.id} active={active === s.id} onSelect={onSelect}
-            icon={state === "done" ? <Check className="text-primary size-4" /> : state === "current" ? <CircleDot className={`size-4 ${stuck ? "text-red-600" : "text-amber-600"}`} /> : <Circle className="size-4 text-slate-300" />}
+            icon={state === "done" ? <Check className="text-brand-soft size-4" /> : state === "current" ? <CircleDot className={`size-4 ${stuck ? "text-red-600" : "text-amber-600"}`} /> : <Circle className="size-4 text-slate-300" />}
             label={s.label}
             note={<span className={state === "current" ? (stuck ? "font-medium text-red-700" : "font-medium text-amber-700") : ""}>{note}</span>} />
         );
@@ -50,7 +50,7 @@ export function StageTabs({ status, active, onSelect }: { status: string; active
 function Tab({ id, active, onSelect, icon, label, note }: { id: TabId; active: boolean; onSelect: (t: TabId) => void; icon: React.ReactNode; label: string; note: React.ReactNode }) {
   return (
     <button role="tab" id={`tab-${id}`} aria-selected={active} aria-controls="stage-panel" onClick={() => onSelect(id)}
-      className={`-mb-px flex min-w-[9.5rem] shrink-0 items-start gap-2 border-b-2 px-4 py-3 text-left transition-colors ${active ? "border-primary bg-white" : "hover:bg-muted/60 border-transparent"}`}>
+      className={`-mb-px flex min-w-[9.5rem] shrink-0 items-start gap-2 border-b-2 px-4 py-3 text-left transition-colors ${active ? "border-brand bg-card" : "hover:bg-muted/60 border-transparent"}`}>
       <span className="mt-0.5">{icon}</span>
       <span className="leading-tight">
         <span className={`block text-sm ${active ? "font-semibold" : "font-medium"}`}>{label}</span>

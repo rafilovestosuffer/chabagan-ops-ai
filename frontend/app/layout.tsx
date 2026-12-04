@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// IBM Plex: an engineering typeface with even-width figures, so numbers line up in tables and tiles.
-const plexSans = IBM_Plex_Sans({ variable: "--font-plex-sans", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
-const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
+// Fonts are self-hosted from public/fonts (General Sans for text, Commit Mono for IDs and numbers);
+// the @font-face rules are in globals.css.
 
 export const metadata: Metadata = {
   title: "CHA-BAGAN OPS AI",
@@ -14,10 +12,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
+    <html
+      lang="en"
+      className="dark h-full antialiased"
+    >
+      <body className="min-h-full flex flex-col">
         {children}
-        <Toaster position="top-right" richColors theme="light" closeButton />
+        <Toaster position="top-right" richColors theme="dark" closeButton />
       </body>
     </html>
   );

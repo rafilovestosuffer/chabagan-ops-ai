@@ -26,7 +26,7 @@ function TierTable({ tiers }: { tiers: Slo72Tier[] }) {
             <td className="num">{t.factor}x</td>
             <td className="num">{burn(t.long_burn)}</td>
             <td className="num">{burn(t.short_burn)}</td>
-            <td>{t.firing_now ? <span className="rounded-md border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-800">Firing</span> : t.suppressed_now ? "Suppressed" : <span className="text-muted-foreground">Quiet</span>}</td>
+            <td>{t.firing_now ? <span className="rounded-md border border-red-200 bg-red-50 px-1.5 py-0.5 text-[12px] font-semibold text-red-800">Firing</span> : t.suppressed_now ? "Suppressed" : <span className="text-muted-foreground">Quiet</span>}</td>
             <td className="text-xs">{t.first_fired_at ? bst(t.first_fired_at) : t.suppressed_reason ? `Suppressed: ${t.suppressed_reason}` : <span className="text-muted-foreground">Never</span>}</td>
           </tr>
         ))}
@@ -123,7 +123,7 @@ export function Slo72Card({ inc, onObjective }: { inc: { observe: { objective: n
         </div>
         <details>
           <summary className="text-muted-foreground hover:text-foreground cursor-pointer text-xs font-medium">OpenSLO and Prometheus-rule export</summary>
-          <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#f2f4f3] p-3 text-xs">{JSON.stringify(e.exports, null, 1)}</pre>
+          <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(e.exports, null, 1)}</pre>
         </details>
       </More>
     </Stage>

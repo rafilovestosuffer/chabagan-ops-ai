@@ -16,7 +16,7 @@ const NAV = [
 export function AppHeader({ subtitle, children, status }: { subtitle: string; children?: React.ReactNode; status?: React.ReactNode }) {
   const path = usePathname();
   return (
-    <header className="relative z-30 lg:sticky lg:top-0 -mt-4 mb-5 w-screen border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85"
+    <header className="relative z-30 lg:sticky lg:top-0 -mt-4 mb-5 w-screen border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75"
       style={{ marginLeft: "calc(50% - 50vw)" }}>
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Cha-Bagan Ops AI, incidents">
@@ -49,8 +49,8 @@ export function AppHeader({ subtitle, children, status }: { subtitle: string; ch
 /** The product mark: a tea leaf (cha-bagan = tea garden), drawn once here. */
 function Leaf() {
   return (
-    <span className="bg-primary grid size-8 place-items-center rounded-lg" aria-hidden>
-      <svg viewBox="0 0 24 24" className="size-[18px] fill-none stroke-white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <span className="bg-brand/15 border border-brand/40 grid size-8 place-items-center rounded-lg" aria-hidden>
+      <svg viewBox="0 0 24 24" className="size-[18px] fill-none stroke-brand-soft" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z" />
         <path d="M5 19 13 11" />
       </svg>

@@ -16,9 +16,9 @@ export function Hint({ term }: { term: Term }) {
           </button>
         </T.Trigger>
         <T.Portal>
-          <T.Content side="top" sideOffset={4} className="z-50 max-w-64 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs leading-snug text-white shadow">
+          <T.Content side="top" sideOffset={4} className="z-50 max-w-64 rounded-md border bg-popover px-2.5 py-1.5 text-xs leading-snug text-popover-foreground shadow-lg">
             {GLOSSARY[term]}
-            <T.Arrow className="fill-slate-900" />
+            <T.Arrow className="fill-popover" />
           </T.Content>
         </T.Portal>
       </T.Root>

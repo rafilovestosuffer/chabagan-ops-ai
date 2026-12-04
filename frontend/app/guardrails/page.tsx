@@ -60,9 +60,9 @@ function RiskBadges({ risks, links }: { risks: string[]; links: Record<string, s
       {risks.map((r) => {
         const href = links[r] ?? (r.startsWith("ASI") ? links["ASI"] : undefined);
         return href ? (
-          <a key={r} href={href} target="_blank" rel="noreferrer" className="rounded border px-1.5 py-0.5 text-[11px] hover:underline">{r}</a>
+          <a key={r} href={href} target="_blank" rel="noreferrer" className="rounded border px-1.5 py-0.5 text-[12px] hover:underline">{r}</a>
         ) : (
-          <span key={r} className="rounded border px-1.5 py-0.5 text-[11px]">{r}</span>
+          <span key={r} className="rounded border px-1.5 py-0.5 text-[12px]">{r}</span>
         );
       })}
     </span>

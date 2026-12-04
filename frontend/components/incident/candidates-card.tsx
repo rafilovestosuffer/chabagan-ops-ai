@@ -33,7 +33,7 @@ function CandidateRow({ c }: { c: Candidate }) {
     <tr className={c.verdict === "cause" ? "bg-red-50/30" : ""}>
       <td className="num font-semibold">{c.rank}</td>
       <td className="whitespace-nowrap">
-        <div className="flex items-center gap-1.5"><span className="font-mono text-xs font-medium">{c.change_event}</span><span className="rounded border bg-white px-1 text-[11px]">{c.source.replace(/_/g, " ")}</span></div>
+        <div className="flex items-center gap-1.5"><span className="font-mono text-xs font-medium">{c.change_event}</span><span className="rounded border bg-card px-1 text-[12px]">{c.source.replace(/_/g, " ")}</span></div>
         <div className="text-muted-foreground text-xs" title={c.at ?? undefined}>{c.at ? bst(c.at) : "Time unknown"}</div>
       </td>
       <td className="min-w-[15rem]">
@@ -48,12 +48,12 @@ function CandidateRow({ c }: { c: Candidate }) {
       </td>
       <td className="min-w-[18rem]">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${tone}`}>{verdict.charAt(0).toUpperCase() + verdict.slice(1)}</span>
+          <span className={`inline-block rounded-md border px-1.5 py-0.5 text-[12px] font-semibold ${tone}`}>{verdict.charAt(0).toUpperCase() + verdict.slice(1)}</span>
           <span className="text-muted-foreground text-xs">Mechanism match: {c.mechanism_match.replace(/_/g, " ")}</span>
         </div>
         <p className={`text-muted-foreground mt-1 text-xs leading-relaxed ${open ? "" : "line-clamp-2"}`}>{humanize(c.reason)}</p>
         {c.reason.length > 110 && (
-          <button onClick={() => setOpen(!open)} className="text-primary mt-0.5 text-xs font-medium hover:underline">{open ? "Show less" : "Show more"}</button>
+          <button onClick={() => setOpen(!open)} className="text-brand-soft mt-0.5 text-xs font-medium hover:underline">{open ? "Show less" : "Show more"}</button>
         )}
       </td>
     </tr>
@@ -69,7 +69,7 @@ export function CandidatesCard({ inc }: { inc: Incident }) {
       question={`Every change from the last ${n((a.lookback_minutes ?? 0) / 60)} hours across ${a.sources_searched.length} sources, ranked by whether it can produce this failure, not by how recent it is.`}>
       <div className="flex flex-wrap gap-2">
         {a.sources_searched.map((s) => (
-          <span key={s.source} className="rounded-lg border bg-white px-3 py-1.5 text-xs">
+          <span key={s.source} className="rounded-lg border bg-card px-3 py-1.5 text-xs">
             <b className="font-semibold">{s.source.replace(/_/g, " ")}</b>
             <span className="text-muted-foreground"> {s.records} searched{s.candidates !== undefined ? `, ${s.candidates} candidate${s.candidates === 1 ? "" : "s"}` : ""}</span>
           </span>
@@ -77,8 +77,8 @@ export function CandidatesCard({ inc }: { inc: Incident }) {
       </div>
 
       {a.discriminator && (
-        <div className="border-primary/70 rounded-r-lg border-l-[3px] bg-[#f2f6f4] px-4 py-3 text-[13px] leading-relaxed">
-          <div className="text-primary mb-0.5 text-xs font-semibold">What tells the candidates apart</div>
+        <div className="border-brand/70 rounded-r-lg border-l-[3px] bg-brand/10 px-4 py-3 text-[13px] leading-relaxed">
+          <div className="text-brand-soft mb-0.5 text-xs font-semibold">What tells the candidates apart</div>
           <p className="max-w-[90ch]">{lead}</p>
           {rest && (
             <details className="group mt-1">

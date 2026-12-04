@@ -67,14 +67,14 @@ export function ControlsCard({ inc, onCommand }: { inc: Incident; onCommand: Com
         <span className="mb-1 block text-xs font-medium">Reason for the control</span>
         <Input placeholder="Required for every control, e.g. confirmed with the service owner" value={rationale} onChange={(e) => setRationale(e.target.value)} />
       </label>
-      <div className="divide-y rounded-lg border bg-white">
+      <div className="divide-y rounded-lg border bg-card">
         {!inc.taken_over_by && inc.status !== "RESOLVED" && (
           <ControlRow title="Take over from the agent" note="The agent stops acting on this incident; you own every next step.">
             <Button size="sm" variant="outline" disabled={!why} onClick={() => onCommand("takeover", { rationale }, "You took over from the agent")}>Take over</Button>
           </ControlRow>
         )}
         <ControlRow title="Severity" note={`The rules computed ${inc.severity}. Override it when they misjudge the impact.`}>
-          <select className="h-8 rounded-md border bg-white px-2 text-[13px]" value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="severity">
+          <select className="h-8 rounded-md border bg-card px-2 text-[13px]" value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="severity">
             {["SEV-1", "SEV-2", "SEV-3", "SEV-4"].map((s) => <option key={s}>{s}</option>)}
           </select>
           <Button size="sm" variant="outline" disabled={!why} onClick={() => onCommand("severity", { severity, rationale }, `Severity set to ${severity}`)}>Set severity</Button>
@@ -108,14 +108,14 @@ function ReviewView({ review }: { review: PostIncidentReview }) {
     m[k].minutes_after_detection === null ? "not reached" : `${m[k].minutes_after_detection} min`;
   const steps: [keyof PostIncidentReview["milestones"], string][] = [["attributed", "Cause found"], ["decided", "Decided"], ["acted", "Acted"], ["recovered", "Recovered"], ["closed", "Closed"]];
   return (
-    <div id="post-incident-review" className="space-y-4 rounded-lg border bg-[#f7f9f8] p-4 text-[13px]">
+    <div id="post-incident-review" className="space-y-4 rounded-lg border bg-muted/40 p-4 text-[13px]">
       <div><h4 className="text-[15px] font-semibold">Post-incident review</h4><div className="text-muted-foreground text-xs">Generated from {review.generated_from}</div></div>
       <p className="max-w-[80ch] leading-relaxed first-letter:uppercase">{humanize(review.summary)}</p>
       <div>
         <h5 className="mb-1.5 font-semibold">Time after detection</h5>
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-[var(--border)] sm:grid-cols-5">
           {steps.map(([k, label]) => (
-            <div key={k} className="bg-white px-3 py-2">
+            <div key={k} className="bg-card px-3 py-2">
               <div className="text-muted-foreground text-xs">{label}</div>
               <div className="text-[15px] font-semibold tabular-nums">{minutes(k)}</div>
             </div>
@@ -166,7 +166,7 @@ export function RemediationCard({ inc }: { inc: Incident }) {
         <ol className="space-y-2">
           {steps.map((s, i) => (
             <li key={s.step} className="flex gap-3 text-[13px]">
-              <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${/done|ok|merged|passed|confirmed|opened|success/i.test(s.status) ? "bg-primary text-white" : /fail|refus|paus|block/i.test(s.status) ? "bg-red-600 text-white" : "border bg-white text-slate-600"}`}>{i + 1}</span>
+              <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${/done|ok|merged|passed|confirmed|opened|success/i.test(s.status) ? "bg-brand text-white" : /fail|refus|paus|block/i.test(s.status) ? "bg-red-600 text-white" : "border bg-card text-slate-600"}`}>{i + 1}</span>
               <span><b className="font-semibold">{s.step.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase())}</b> <span className="text-muted-foreground">({s.status})</span><br />{humanize(s.reason)}</span>
             </li>
           ))}

@@ -24,7 +24,7 @@ export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "
     simulated: "border-amber-200 bg-amber-50 text-amber-800",
   };
   const label = { rule: "Computed by rules", model: "AI model", human: "Human confirmed", refused: "System refused", simulated: "Simulated" };
-  return <span className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${styles[kind]}`}>{label[kind]}</span>;
+  return <span className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[12px] font-medium ${styles[kind]}`}>{label[kind]}</span>;
 }
 
 /** One evidence panel: a titled white surface. Panels sit inside the stage tabs, so they are never folded. */
@@ -164,7 +164,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
 
       {f?.object && (
         <div className="overflow-hidden rounded-lg border">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b bg-[#f7f9f8] px-4 py-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b bg-muted/40 px-4 py-2.5">
             <span className="font-mono text-[13px] font-medium">{f.object}</span>
             <span className="text-muted-foreground text-xs">
               {f.source && f.source !== "git" ? `${f.source.replace(/_/g, " ")} change` : "Commit"} <span className="font-mono">{f.change_event}</span>
@@ -234,12 +234,12 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
           <div className="flex flex-wrap gap-1.5">
             {a.evidence.map((e) => (
               <button key={e.id} onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}
-                className={`rounded-md border px-2 py-1 text-xs hover:bg-slate-50 ${open === e.id ? "border-primary bg-accent" : ""}`}>
+                className={`rounded-md border px-2 py-1 text-xs hover:bg-slate-50 ${open === e.id ? "border-brand bg-accent" : ""}`}>
                 {e.kind.replace(/_/g, " ")} <span className="font-mono">{e.id}</span>
               </button>
             ))}
           </div>
-          {open && <div className="mt-2 rounded-lg bg-[#f2f4f3] p-3 font-mono text-xs leading-relaxed break-words">{a.evidence.find((e) => e.id === open)?.detail}</div>}
+          {open && <div className="mt-2 rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed break-words">{a.evidence.find((e) => e.id === open)?.detail}</div>}
         </div>
         {a.ruled_out.length > 0 && (
           <div>
@@ -281,7 +281,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
       {f?.change_event && correctionOpen && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-medium">Correct the intent reading</span>
-          <select className="h-8 rounded-md border bg-white px-2 text-[13px]" aria-label="corrected intent reading" value={intent} onChange={(e) => setIntent(e.target.value)}>
+          <select className="h-8 rounded-md border bg-card px-2 text-[13px]" aria-label="corrected intent reading" value={intent} onChange={(e) => setIntent(e.target.value)}>
             <option value="mistake">Mistake</option>
             <option value="deliberate_mitigation">Deliberate mitigation</option>
             <option value="ambiguous">Ambiguous</option>
@@ -300,7 +300,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
 function Reading({ value }: { value: string }) {
   const tone = value === "mistake" ? "border-red-200 bg-red-50 text-red-800" : value === "deliberate_mitigation" ? "border-sky-200 bg-sky-50 text-sky-800" : "border-amber-200 bg-amber-50 text-amber-900";
   const text = value.replace(/_/g, " ");
-  return <span className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${tone}`}>{text.charAt(0).toUpperCase() + text.slice(1)}</span>;
+  return <span className={`rounded-md border px-1.5 py-0.5 text-[12px] font-semibold ${tone}`}>{text.charAt(0).toUpperCase() + text.slice(1)}</span>;
 }
 
 const GUARD_COLOR = { ALLOW: "bg-emerald-50 text-emerald-800 border-emerald-200", REQUIRE_APPROVAL: "bg-amber-50 text-amber-900 border-amber-200", REFUSE: "bg-red-50 text-red-800 border-red-200" };
@@ -323,7 +323,7 @@ function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean })
         </summary>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {chain.decisions.map((d) => (
-            <span key={d.guard} title={humanize(d.reason)} className={`rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
+            <span key={d.guard} title={humanize(d.reason)} className={`rounded-md border px-1.5 py-0.5 text-[12px] font-medium ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
           ))}
         </div>
       </details>
@@ -385,7 +385,7 @@ function ActionBox({ inc, a, busy, onApprove, onExecute }: { inc: Incident; a: A
         <span title={`Step ${a.ladder_position} on the remediation ladder: lower steps are less invasive`} className="text-muted-foreground grid size-6 place-items-center rounded-full border text-xs font-semibold tabular-nums">{a.ladder_position}</span>
         <b className="text-[15px] font-semibold">{title.charAt(0).toUpperCase() + title.slice(1)}</b>
         <span className="font-mono text-xs">{a.target}</span>
-        {badge && <span className={`ml-auto rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${badgeTone}`}>{badge}</span>}
+        {badge && <span className={`ml-auto rounded-md border px-1.5 py-0.5 text-[12px] font-semibold ${badgeTone}`}>{badge}</span>}
       </div>
       <div>
         <p className="text-[13px] leading-relaxed first-letter:uppercase">{humanize(a.rationale)}</p>
@@ -429,7 +429,7 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
           <div className="text-muted-foreground text-xs font-medium">Affected path</div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px]">
             {b.call_path.map((svc, i) => (
-              <span key={svc} className="flex items-center gap-1.5">{i > 0 && <span className="text-muted-foreground">→</span>}<span className="rounded-md border bg-white px-2 py-0.5 font-mono text-xs">{svc}</span></span>
+              <span key={svc} className="flex items-center gap-1.5">{i > 0 && <span className="text-muted-foreground">→</span>}<span className="rounded-md border bg-card px-2 py-0.5 font-mono text-xs">{svc}</span></span>
             ))}
             {b.pod && <span className="text-muted-foreground text-xs">pod <span className="font-mono">{b.pod}</span></span>}
           </div>
@@ -441,7 +441,7 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
         <div className="space-y-2.5">
           <h4 className="flex items-center gap-2 text-[13px] font-semibold">
             Proposed actions, least invasive first
-            {inc.plan.draft && <span className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">Draft: confirm the cause first</span>}
+            {inc.plan.draft && <span className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[12px] font-medium text-amber-900">Draft: confirm the cause first</span>}
           </h4>
           <ol className="space-y-2.5">
             {inc.plan.actions.map((a) => <ActionBox key={a.id} inc={inc} a={a} busy={busy} onApprove={onApprove} onExecute={onExecute} />)}
@@ -557,20 +557,20 @@ function HistoryRow({ h }: { h: Incident["history"][number] }) {
     <li className="grid grid-cols-[4.5rem_1rem_1fr] gap-x-2 pb-3 last:pb-0">
       <span className="text-muted-foreground pt-0.5 text-xs tabular-nums" title={bst(h.ts)}>{shortTime(h.ts).replace(" BST", "")}</span>
       <span className="relative flex justify-center">
-        <span className={`mt-1.5 size-2.5 rounded-full ${h.role ? "bg-primary" : "bg-slate-300"}`} />
+        <span className={`mt-1.5 size-2.5 rounded-full ${h.role ? "bg-brand" : "bg-slate-300"}`} />
       </span>
       <div className="min-w-0 text-[13px]">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <b className="font-medium">{h.event_type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}</b>
           <span className="text-muted-foreground">by {h.actor}{h.role && ` (${h.role})`}</span>
           {m && (
-            <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px]">
-              <span className="rounded border bg-white px-1">{STATUS_LABEL[m[1]] ?? m[1]}</span>→<span className="rounded border bg-white px-1 font-medium text-foreground">{STATUS_LABEL[m[2]] ?? m[2]}</span>
+            <span className="text-muted-foreground inline-flex items-center gap-1 text-[12px]">
+              <span className="rounded border bg-card px-1">{STATUS_LABEL[m[1]] ?? m[1]}</span>→<span className="rounded border bg-card px-1 font-medium text-foreground">{STATUS_LABEL[m[2]] ?? m[2]}</span>
             </span>
           )}
         </div>
         {note && <div className={`text-muted-foreground break-words first-letter:uppercase ${long && !open ? "line-clamp-2" : ""}`}>{note}</div>}
-        {long && <button onClick={() => setOpen(!open)} className="text-primary text-xs font-medium hover:underline">{open ? "Show less" : "Show more"}</button>}
+        {long && <button onClick={() => setOpen(!open)} className="text-brand-soft text-xs font-medium hover:underline">{open ? "Show less" : "Show more"}</button>}
       </div>
     </li>
   );
@@ -609,7 +609,7 @@ export function AgentCard({ inc }: { inc: Incident }) {
         {t.slice(0, upTo).map((s) => (
           <li key={s.step} className={`space-y-1 rounded-lg border p-3 text-[13px] ${s.guardrail === "input" ? "border-amber-200 bg-amber-50/60" : s.guardrail ? "border-red-200 bg-red-50/60" : ""}`}>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <b className="font-semibold">Step {s.step}</b>{s.role && <span className="rounded-md border bg-white px-1.5 text-xs">{s.role}</span>}
+              <b className="font-semibold">Step {s.step}</b>{s.role && <span className="rounded-md border bg-card px-1.5 text-xs">{s.role}</span>}
               <span className="font-mono text-xs">{s.tool}</span>
               <span className="text-muted-foreground ml-auto text-xs tabular-nums">{s.ms !== undefined && `${s.ms} ms`}{s.tokens != null && `, ${s.tokens} tokens`}</span>
             </div>

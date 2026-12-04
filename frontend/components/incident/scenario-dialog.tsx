@@ -24,12 +24,12 @@ export function ScenarioDialog(p: Props) {
       className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-left text-sm">
       {letter && <span className="grid size-6 shrink-0 place-items-center rounded bg-slate-100 text-xs font-bold">{s.id}</span>}
       <span className="flex-1">{s.title}</span>
-      {s.id === "A" && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">demo start</span>}
+      {s.id === "A" && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[12px] font-medium text-emerald-800">demo start</span>}
     </Button>
   );
   return (
     <Dialog open={p.open} onOpenChange={p.onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto bg-white sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto bg-card sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Simulate an incident</DialogTitle>
           <DialogDescription>Each button replays one recorded failure from the organizers&apos; data. The platform then measures it, finds the cause and proposes a safe fix.</DialogDescription>

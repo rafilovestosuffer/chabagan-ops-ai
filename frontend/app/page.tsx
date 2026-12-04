@@ -189,7 +189,7 @@ export default function Home() {
               <div className="bg-muted flex rounded-md p-0.5 text-xs" role="group" aria-label="Filter incidents">
                 {(["open", "all"] as const).map((f) => (
                   <button key={f} onClick={() => setQueueFilter(f)} aria-pressed={queueFilter === f}
-                    className={`rounded px-2.5 py-1 font-medium ${queueFilter === f ? "bg-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                    className={`rounded px-2.5 py-1 font-medium ${queueFilter === f ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                     {f === "open" ? `Open ${openCount}` : `All ${rows?.length ?? 0}`}
                   </button>
                 ))}
@@ -207,7 +207,7 @@ export default function Home() {
                   <li key={r.id}>
                     <button onClick={() => select(r.id)} aria-current={on ? "true" : undefined}
                       className={`relative w-full px-4 py-3 text-left transition-colors ${on ? "bg-accent" : "hover:bg-muted/60"}`}>
-                      {on && <span className="bg-primary absolute inset-y-0 left-0 w-[3px]" aria-hidden />}
+                      {on && <span className="bg-brand absolute inset-y-0 left-0 w-[3px]" aria-hidden />}
                       <div className="flex items-start gap-2">
                         <span className="min-w-0 flex-1 text-sm leading-snug font-medium">{r.title}</span>
                         <SevChip sev={r.severity} small />
@@ -229,7 +229,7 @@ export default function Home() {
           {!inc && missing && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Incident {selected} is not in this database (it may have been reset). Pick one from the queue or simulate a new one.</div>
           )}
-          {!inc && selected && !missing && <div className="space-y-3"><Skeleton className="h-36 bg-white" /><Skeleton className="h-28 bg-white" /><Skeleton className="h-64 bg-white" /></div>}
+          {!inc && selected && !missing && <div className="space-y-3"><Skeleton className="h-36 bg-card" /><Skeleton className="h-28 bg-card" /><Skeleton className="h-64 bg-card" /></div>}
           {!inc && !selected && (
             <EmptyState busy={busy} onStart={() => run("A")} onMore={() => setSimOpen(true)} hasRows={(rows?.length ?? 0) > 0} />
           )}
@@ -260,7 +260,7 @@ export default function Home() {
 
               <section id="stage-tabs" className="bg-card scroll-mt-24 overflow-hidden rounded-xl border">
                 <StageTabs status={inc.status} active={tab} onSelect={pickTab} />
-                <div id="stage-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-4 bg-[#f7f9f8] p-4 sm:p-5">
+                <div id="stage-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-4 bg-muted/40 p-4 sm:p-5">
                   {tab === "observe" && (
                     <CardBoundary key={`${inc.id}-observe`} name="Observe">
                       {inc.observe.advanced
@@ -301,10 +301,10 @@ export default function Home() {
   );
 }
 
-const SELECT = "h-8 rounded-md border bg-white px-2 text-[13px] font-medium disabled:opacity-60";
+const SELECT = "h-8 cursor-pointer rounded-md border border-input bg-secondary px-2 text-[13px] font-medium transition-colors hover:border-brand/50 hover:bg-accent focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60";
 
 function SevChip({ sev, small }: { sev: string; small?: boolean }) {
-  return <span className={`shrink-0 rounded-md border font-semibold ${small ? "px-1.5 py-px text-[11px]" : "px-2 py-0.5 text-xs"} ${severityChip(sev)}`}>{sev}</span>;
+  return <span className={`shrink-0 rounded-md border font-semibold ${small ? "px-1.5 py-px text-[12px]" : "px-2 py-0.5 text-xs"} ${severityChip(sev)}`}>{sev}</span>;
 }
 
 function EmptyState({ busy, onStart, onMore, hasRows }: { busy: boolean; onStart: () => void; onMore: () => void; hasRows: boolean }) {
@@ -322,7 +322,7 @@ function EmptyState({ busy, onStart, onMore, hasRows }: { busy: boolean; onStart
       </div>
       <ol className="bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 xl:grid-cols-4">
         {steps.map(([t, d], i) => (
-          <li key={t} className="bg-white p-4">
+          <li key={t} className="bg-card p-4">
             <div className="text-muted-foreground text-xs">Step {i + 1}</div>
             <div className="text-[15px] font-semibold">{t}</div>
             <div className="text-muted-foreground mt-1 text-[13px]">{d}</div>
@@ -338,5 +338,5 @@ function EmptyState({ busy, onStart, onMore, hasRows }: { busy: boolean; onStart
 }
 
 function Control({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
-  return <label className="flex flex-col gap-0.5 text-[11px] leading-tight"><span className="text-muted-foreground flex items-center gap-1">{label}</span>{children}</label>;
+  return <label className="flex flex-col gap-0.5 text-[12px] leading-tight"><span className="text-muted-foreground flex items-center gap-1">{label}</span>{children}</label>;
 }
