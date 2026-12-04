@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
-from app.application import advanced, observability, service
+from app.application import advanced, controls, observability, service
 from app.application.service import ApiError
 from app.routers import health as health_router
 from app.schemas import Observability
@@ -213,6 +213,44 @@ def verification(incident_id: str, body: Actor) -> dict:
 @app.post("/api/incidents/{incident_id}/closure")
 def closure(incident_id: str, body: ClosureRequest) -> dict:
     return service.close(incident_id, body.actor, body.role, body.note)
+
+
+class HumanCommand(Actor):
+    rationale: str = ""
+
+
+class SeverityOverride(HumanCommand):
+    severity: str
+
+
+@app.post("/api/incidents/{incident_id}/takeover")
+def takeover(incident_id: str, body: HumanCommand) -> dict:
+    return controls.take_over(incident_id, body.actor, body.role, body.rationale)
+
+
+@app.post("/api/incidents/{incident_id}/severity")
+def severity(incident_id: str, body: SeverityOverride) -> dict:
+    return controls.override_severity(incident_id, body.severity, body.actor, body.role, body.rationale)
+
+
+@app.post("/api/incidents/{incident_id}/review")
+def back_to_review(incident_id: str, body: HumanCommand) -> dict:
+    return controls.send_back_to_review(incident_id, body.actor, body.role, body.rationale)
+
+
+@app.post("/api/incidents/{incident_id}/reopen")
+def reopen(incident_id: str, body: HumanCommand) -> dict:
+    return controls.reopen(incident_id, body.actor, body.role, body.rationale)
+
+
+@app.get("/api/incidents/{incident_id}/postmortem")
+def postmortem(incident_id: str) -> dict:
+    return controls.post_incident_review(incident_id)
+
+
+@app.get("/api/incidents/{incident_id}/evidence/{evidence_id}")
+def evidence(incident_id: str, evidence_id: str) -> dict:
+    return controls.rerun_evidence(incident_id, evidence_id)
 
 
 @app.get("/api/observability", response_model=Observability)

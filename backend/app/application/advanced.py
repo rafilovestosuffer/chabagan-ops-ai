@@ -67,7 +67,6 @@ def _mark_already_reverted(att: dict) -> dict:
     finding["statement"] = (f'{finding["change_event"]} was already reverted by {revert["change_event"]} at {revert["at"]}, '
                             "but requests still fail: the cause is removed and the symptom persists. "
                             "A second revert would change nothing; the load on the upstream needs a human decision.")
-    att["status"] = "correlated"
     att["gaps"] = att.get("gaps", []) + ["cause removed, symptom persists: recovery needs load shedding, not another revert"]
     return att
 

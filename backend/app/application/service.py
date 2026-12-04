@@ -13,7 +13,8 @@ from app.adapters import fixtures, store
 from app.ai import reasoning
 from app.application import advanced
 from app.domain import attribution as attribution_mod
-from app.domain import impact, lifecycle, safety, simulator, slo
+from app.adapters import git_pr
+from app.domain import gitops, impact, lifecycle, recovery, safety, saga, simulator, slo
 
 
 class ApiError(Exception):
@@ -49,7 +50,7 @@ def _env(inc: dict, cfg: dict) -> dict:
     return {
         "now": attribution_mod.parse_time(inc["scenario_now"]), "safety": cfg["safety"], "autonomy": cfg["autonomy"],
         "autonomy_level": config_mod.autonomy_level(cfg), "context": inc["bundle"].get("context", {}),
-        "ai_intent": _intent_reading(inc),
+        "ai_intent": _intent_reading(inc), "gitops": cfg["gitops"],
     }
 
 
@@ -225,6 +226,7 @@ def _decide_after_reasoning(inc: dict) -> None:
                             {"flags": inc["ai"]["injection_flags"]}, inc["scenario_now"])
         _record_agent_steps(conn, inc)
         inc["attribution_decision"] = {"state": "machine_proposed"}
+        _reuse_correction(conn, inc)
         _set_severity(conn, inc, obs)
         if att["status"] == "attributed":
             f = att["finding"]
@@ -246,6 +248,24 @@ def _decide_after_reasoning(inc: dict) -> None:
         store.save_incident(conn, inc)
 
 
+def _reuse_correction(conn, inc: dict) -> None:
+    """R14: an operator's earlier intent correction on the same object and fields applies to this incident too, so
+    the safety chain decides with it. The reuse names the correction it came from; a human can still change it."""
+    signature = _correction_signature(inc)
+    if not signature["object"]:
+        return
+    earlier = [e for e in store.events_of(("attribution_corrected",)) if (e["data"] or {}).get("signature") == signature]
+    if not earlier:
+        return
+    source = earlier[-1]
+    reading = source["data"]["after"]
+    inc["attribution_decision"] = {"state": "correction_reused", "intent_correction": reading, "model_reading": source["data"]["before"],
+                                   "by": source["actor"], "reused_from": {"incident": source["entity_id"], "event": source["id"]}}
+    store.add_event(conn, inc["id"], "correction_reused", SYSTEM, None,
+                    f'intent reading set to {reading} by correction #{source["id"]} ({source["actor"]} on {source["entity_id"]})',
+                    {"from_event": source["id"], "from_incident": source["entity_id"], "intent_reading": reading}, inc["scenario_now"])
+
+
 def _record_agent_steps(conn, inc: dict) -> None:
     """Every reasoning step becomes an agent_step event, so the trajectory shown on screen is rebuilt from the
     event stream (R15: "an incident's full trajectory replayed step by step")."""
@@ -258,6 +278,12 @@ def _agent_may_continue(conn, inc: dict, cfg: dict) -> bool:
     """Checked before the agent plans. The kill switch drops the incident to L0 (observe only) within one step; a
     budget breach in the reasoning step stops the agent and escalates with the trajectory (R15, R16)."""
     steps = len(inc["ai"].get("trajectory", []))
+    taken = _load(conn, inc["id"]).get("taken_over_by")
+    if taken:
+        inc["taken_over_by"] = taken
+        store.add_event(conn, inc["id"], "agent_stopped", taken["actor"], taken["role"],
+                        f'{taken["actor"]} took over while the agent was thinking; the agent does not plan', {"at_step": steps + 1}, inc["scenario_now"])
+        return False
     if config_mod.autonomy_level(cfg) == "L0":
         stop = {"step": steps + 1, "tool": "stop", "result": f"stopped by kill switch at step {steps + 1}", "guardrail": None}
         inc["ai"].setdefault("trajectory", []).append(stop)
@@ -278,6 +304,9 @@ def _agent_may_continue(conn, inc: dict, cfg: dict) -> bool:
 def _set_severity(conn, inc: dict, obs: dict) -> None:
     tier1 = obs["ladder"]["tiers"][0]
     sev, reason = impact.severity(obs["ladder"], tier1["short_burn"], tier1["factor"], inc["attribution"], obs["minutes_to_tier1"])
+    if inc.get("severity_override"):
+        override = inc["severity_override"]
+        sev, reason = override["severity"], f'set by {override["by"]}: {override["rationale"]} (computed: {sev}, {reason})'
     if sev != inc.get("severity"):
         store.add_event(conn, inc["id"], "severity_changed", SYSTEM, None, f"{inc.get('severity') or 'none'} -> {sev}: {reason}", {"severity": sev}, inc.get("scenario_now"))
     inc["severity"], inc["severity_reason"] = sev, reason
@@ -286,12 +315,40 @@ def _set_severity(conn, inc: dict, obs: dict) -> None:
 def _plan(conn, inc: dict, cfg: dict) -> None:
     """ATTRIBUTED -> PLANNING -> (AWAITING_APPROVAL | ESCALATED | EXECUTING) through the safety chain."""
     _transition(conn, inc, "PLANNING", SYSTEM, None, "building the recovery-ladder plan")
-    plan = safety.build_plan(inc["attribution"], inc["bundle"]["context"], cfg["remediation"]["default_channel"])
+    finding = inc["attribution"].get("finding") or {}
+    inc["gitops"] = gitops.assess(inc["bundle"], finding, attribution_mod.parse_time(inc["scenario_now"]), cfg["gitops"])
+    plan = _recovery_plan(inc, cfg) or safety.build_plan(inc["attribution"], inc["bundle"]["context"], _channel(inc, cfg))
     inc["plan"] = plan
     store.add_event(conn, inc["id"], "plan_proposed", SYSTEM, None,
                     "; ".join(f'{a["id"]} {a["ladder_level"]} {a["target"]} via {a["channel"]} ({a["idempotency_class"]}, {a["reversibility"]})' for a in plan["actions"]),
                     {"actions": plan["actions"]}, inc["scenario_now"])
     _evaluate(conn, inc, cfg)
+
+
+def _channel(inc: dict, cfg: dict) -> str:
+    """Part II changes come from the configuration repository, so their roll-back is a revert PR through Git (R11);
+    Part I keeps the configured channel (runtime setting remediation_channel)."""
+    finding = inc["attribution"].get("finding") or {}
+    if advanced.is_advanced(inc) and finding.get("source") == "git" and finding.get("revertable_in_git"):
+        return "git_pr"
+    return cfg["remediation"]["default_channel"]
+
+
+def _recovery_plan(inc: dict, cfg: dict) -> dict | None:
+    """Scenario M (R12): the cause is already reverted and users still fail. Measured on the fixture over the hold
+    period, the plan is ONE held load-shedding step; a second revert or a retry loop is never proposed."""
+    finding = inc["attribution"].get("finding") or {}
+    if finding.get("kind") != "cause_removed_symptom_persists":
+        return None
+    result = recovery.verify_after_revert(advanced.load_doc(inc["fixture"]), inc["bundle"], finding, inc["service"],
+                                          cfg["slo"]["objective"], cfg["recovery"]["hold_minutes"], cfg["remediation"]["default_channel"])
+    inc["recovery"] = result
+    step = dict(result["next_step"])
+    step["args"] = dict(step["args"]) | {"set": {"local_rate_limit.shed_fraction": str(step["args"]["local_rate_limit"]["shed_fraction"])}}
+    escalate = {"id": "ACT-ESC-1", "ladder_level": "escalate", "ladder_position": 5, "action": "escalate", "target": "human on call",
+                "args": {}, "idempotency_class": "idempotent", "reversibility": "n/a", "blast_radius": "none", "channel": "notification",
+                "rationale": "a human owns the outcome if load shedding is not approved", "hash": "esc"}
+    return {"actions": [step, escalate], "note": result["reason"]}
 
 
 def _evaluate(conn, inc: dict, cfg: dict) -> None:
@@ -393,8 +450,8 @@ def _apply_correction(conn, inc: dict, cfg: dict, correction: dict, actor: str, 
                                    "intent_correction": reading, "model_reading": model}
     inc["corrections"].append({"by": actor, "role": role, "rationale": rationale, "intent_reading": {"before": model, "after": reading},
                                "signature": _correction_signature(inc)})
-    store.add_event(conn, inc["id"], "attribution_corrected", actor, role,
-                    f"intent reading corrected from {model} to {reading}: {rationale}", {"before": model, "after": reading}, inc["scenario_now"])
+    store.add_event(conn, inc["id"], "attribution_corrected", actor, role, f"intent reading corrected from {model} to {reading}: {rationale}",
+                    {"before": model, "after": reading, "signature": _correction_signature(inc)}, inc["scenario_now"])
     if inc.get("plan") and not inc["plan"].get("draft"):
         env = _env(inc, cfg)
         finding = inc["attribution"].get("finding") or {}
@@ -525,13 +582,52 @@ def apply_queued_action(conn, job: dict) -> dict:
     if inc["status"] != "EXECUTING":
         return {"skipped": f'incident is {inc["status"]}, not EXECUTING'}
     action = next(a for a in inc["plan"]["actions"] if a["id"] == payload["action_id"])
+    if payload["actor"] == "auto-agent" and inc.get("taken_over_by"):
+        _transition(conn, inc, "ESCALATED", inc["taken_over_by"]["actor"], inc["taken_over_by"]["role"],
+                    f'{action["id"]} was queued by the agent before a human took over; not applied')
+        store.save_incident(conn, inc)
+        return {"skipped": "taken over"}
     if payload["actor"] == "auto-agent" and config_mod.autonomy_level(config_mod.effective()) == "L0":
         _transition(conn, inc, "ESCALATED", "kill_switch", None, f'{action["id"]} was queued by the agent but the kill switch is on; not applied')
         store.save_incident(conn, inc)
         return {"skipped": "kill switch"}
-    outcome = _execute_effect(conn, inc, action, payload["actor"], payload["role"])
+    if action["channel"] == "git_pr":
+        outcome = _run_git_saga(conn, inc, action, job)
+    else:
+        outcome = _execute_effect(conn, inc, action, payload["actor"], payload["role"])
     store.save_incident(conn, inc)
     return outcome
+
+
+def _run_git_saga(conn, inc: dict, action: dict, job: dict) -> dict:
+    """R11: revert PR -> approval and CI -> merge -> sync confirmed, each step recorded and compensable. A deny sync
+    window pauses the saga (the job comes back in a minute); a failed step runs the compensations in reverse."""
+    cfg = config_mod.effective()
+    finding = inc["attribution"].get("finding") or {}
+    port = git_pr.LocalGitRemediation(git_pr.DATA_DIR / inc["id"])
+    port.seed(finding, gitops.list_git_records(inc["bundle"]["config_revisions"], finding))
+    ctx = {"action": action, "finding": finding, "env": _env(inc, cfg), "approvals": inc["approvals"],
+           "revert": inc["gitops"]["revert"], "gitops": inc["gitops"], "done": inc.setdefault("saga_done", {}).setdefault(action["id"], {}),
+           "verify": lambda ctx: {"deferred": True, "reason": "the Verify stage checks cause and symptom with the hold period"}}
+    record = saga.run_remediation(port, ctx)
+    inc["saga"] = {k: v for k, v in record.items()}
+    for step in record["steps"]:
+        store.add_event(conn, inc["id"], "saga_step", job["payload"]["actor"], job["payload"]["role"],
+                        f'{step["step"]}: {step["status"]} ({step["reason"]})', step, inc["scenario_now"])
+    for comp in record.get("compensations", []):
+        store.add_event(conn, inc["id"], "saga_compensated", SYSTEM, None, f'compensated {comp["step"]}: {comp["reason"]}', comp, inc["scenario_now"])
+    if record["status"] == "paused":
+        store.enqueue(conn, inc["id"], "apply_action", job["payload"], delay_seconds=60)
+        return {"paused": True, "reason": record["steps"][-1]["reason"]}
+    if record["status"] != "completed":
+        _transition(conn, inc, "ESCALATED", SYSTEM, None, f'Git remediation saga {record["status"]}; compensations ran in reverse')
+        return {"saga": record["status"]}
+    return _execute_effect(conn, inc, action | {"args": {"set": record_set(inc)}}, job["payload"]["actor"], job["payload"]["role"])
+
+
+def record_set(inc: dict) -> dict:
+    """The field values the merged revert put back (a field-level patch keeps later emergency fields untouched)."""
+    return dict(inc["gitops"]["revert"].get("set") or {})
 
 
 def send_notification(conn, job: dict) -> dict:
@@ -595,6 +691,13 @@ def verify(incident_id: str, actor: str, role: str) -> dict:
             ratio = errors / total if cause_removed and total else observed
             note = (f"canary weight 0: all traffic on the stable subset, which failed {errors} of {total} requests in the same window"
                     if cause_removed else "the canary subset still receives traffic")
+        elif f.get("kind") == "cause_removed_symptom_persists":
+            # M: the revert already removed the cause (measured on the fixture). After shedding, the post window is
+            # simulated at the healthy baseline: the fixtures hold no data after a load-shedding step.
+            cause_removed = True
+            shed = "local_rate_limit.shed_fraction" in live
+            ratio = cfg["simulator"]["baseline_error_ratio"] if shed else observed
+            note = "load shedding applied; post window simulated at the baseline" if shed else "no load shedding applied yet"
         elif f.get("kind") == "workload_health":
             # Quarantine: the crash-looping replica leaves the endpoints; the Ready replicas serve its share.
             cause_removed = live.get(f'endpoints.{f.get("pod")}') == "removed"
@@ -638,7 +741,7 @@ def close(incident_id: str, actor: str, role: str, note: str) -> dict:
             raise ApiError(409, "VERIFICATION_MISSING", "a verified recovery must be recorded before closure", f'incident is {inc["status"]}')
         obs = observe(inc, cfg)
         consumed = obs["budget"]["consumed_fraction"]
-        inc["closure"] = {"by": actor, "role": role, "note": note, "budget_consumed_fraction": consumed,
+        inc["closure"] = {"by": actor, "role": role, "note": note, "budget_consumed_fraction": consumed, "objective": obs["objective"],
                           "budget_consumed_failures": obs["budget"]["consumed_failures"], "recovery": inc["verification"]}
         _transition(conn, inc, "RESOLVED", actor, role,
                     f'closed by {actor}: {note}; error budget consumed {consumed:.2%} ({obs["budget"]["consumed_failures"]:,} of {obs["budget"]["allowed_failures"]:,} allowed failures)',
@@ -663,6 +766,8 @@ def change_config(key: str, value, actor: str, role: str) -> dict:
             store.add_event(conn, "platform", "kill_switch_set" if key == "kill_switch" else "autonomy_changed", actor, role, f"{key} = {value}", {})
     if key in ("kill_switch", "autonomy_level"):
         _reevaluate_waiting(actor, role)
+    if key == "objective":
+        _record_objective_change(actor, role)
     run_inline_jobs()
     return config_mod.effective()
 
@@ -675,6 +780,8 @@ def _reevaluate_waiting(actor: str, role: str) -> None:
     for row in store.list_incident_rows():
         if row["status"] != "AWAITING_APPROVAL":
             continue
+        if (store.read_incident(row["id"]) or {}).get("taken_over_by"):
+            continue  # a human owns it: the agent does not act on it at any level
         with store.transaction() as conn:
             inc = _load(conn, row["id"])
             primary = inc["plan"]["actions"][0]
@@ -691,6 +798,21 @@ def _reevaluate_waiting(actor: str, role: str) -> None:
                             f'{primary["id"]} allowed by every guard at autonomy {env["autonomy_level"]}')
                 _dispatch(conn, inc, primary, "auto-agent", None)
             store.save_incident(conn, inc)
+
+
+def _record_objective_change(actor: str, role: str) -> None:
+    """R1: the indicator is recomputed from stored counts, never re-ingested; each open incident records the new burn."""
+    cfg = config_mod.effective()
+    for row in store.list_incident_rows():
+        if row["status"] == "RESOLVED":
+            continue
+        inc = store.read_incident(row["id"])
+        obs = observe(inc, cfg)
+        with store.transaction() as conn:
+            store.add_event(conn, inc["id"], "indicator_computed", actor, role,
+                            f'objective {obs["objective"]}: {obs["indicator"]["error_ratio"]:.3%} failed, '
+                            f'tier firing: {obs["ladder"]["highest_tier_firing"] or "none"} (recomputed from stored counts)',
+                            {"objective": obs["objective"]}, inc["scenario_now"])
 
 
 def _within_action_budget(conn, cfg: dict) -> bool:

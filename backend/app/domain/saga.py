@@ -176,6 +176,9 @@ def run_verify(ctx: dict) -> dict:
     """Run the caller's verifier. Cause still present fails (compensate); cause removed with the symptom
     persisting is a held follow-up, not a failure: undoing the revert would bring the cause back (scenario M)."""
     result = ctx["verify"](ctx)
+    if result.get("deferred"):
+        # The application verifies in its own Verify stage, with the hold period and both lights (R6, R12).
+        return {"ok": True, "outcome": "handed_to_verify", **result}
     if not result.get("cause_removed"):
         return {"ok": False, "reason": f'cause still present after sync: {result.get("reason", "")}', **result}
     if not result.get("symptom_resolved"):

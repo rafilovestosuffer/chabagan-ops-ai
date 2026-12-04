@@ -206,8 +206,8 @@ def events_of(types: tuple[str, ...]) -> list[dict]:
     """Every event of the given types, oldest first (used by the observability read model)."""
     marks = ",".join("?" for _ in types)
     with closing(connect()) as c:
-        rows = c.execute(f"SELECT id, entity_id, event_type, ts FROM events WHERE event_type IN ({marks}) ORDER BY id", types).fetchall()
-    return [dict(r) for r in rows]
+        rows = c.execute(f"SELECT id, entity_id, event_type, actor, ts, data FROM events WHERE event_type IN ({marks}) ORDER BY id", types).fetchall()
+    return [dict(r) | {"data": json.loads(r["data"] or "{}")} for r in rows]
 
 
 # ---------- transactional outbox (Transactional Outbox pattern, R17: the worker runs separately) ----------

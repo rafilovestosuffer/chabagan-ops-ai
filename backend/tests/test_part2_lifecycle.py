@@ -49,12 +49,14 @@ def test_I_pages_on_tier1_and_resolves_after_the_git_revert(c):
     assert inc["attribution"]["finding"]["change_event"] == "d41c9e0"
     assert "counters" not in inc["bundle"]  # the 72 h counters are never stored
     action = inc["plan"]["actions"][0]
-    assert action["action"] == "roll_back" and inc["status"] == "AWAITING_APPROVAL"
+    assert action["action"] == "roll_back" and action["channel"] == "git_pr" and inc["status"] == "AWAITING_APPROVAL"
     c.post(f"/api/incidents/{inc['id']}/approvals", json={**SRE, "action_id": action["id"], "decision": "approve", "rationale": "ok"})
     c.post(f"/api/incidents/{inc['id']}/actions", json={**SRE, "action_id": action["id"], "idempotency_key": "i-1"})
     c.post(f"/api/incidents/{inc['id']}/verification", json=SRE)
     done = c.post(f"/api/incidents/{inc['id']}/closure", json={**SRE, "note": "pool restored"}).json()
     assert done["status"] == "RESOLVED"
+    steps = [h["data"]["step"] for h in done["history"] if h["event_type"] == "saga_step"]
+    assert steps[:4] == ["safety_chain", "open_revert_pr", "approval_and_ci", "merge"]
 
 
 def test_objective_change_recomputes_the_72h_ladder(c):
@@ -70,11 +72,16 @@ def test_J_is_a_latent_limit_not_a_page(c):
     assert inc["status"] == "NEEDS_REVIEW" and inc["severity"] == "SEV-3"
 
 
-def test_M_already_reverted_gets_no_second_revert(c):
+def test_M_already_reverted_gets_one_held_load_shedding_step(c):
+    """R12: cause removed (measured on the fixture), symptom persists -> ONE held shed step, never a second revert."""
     inc = run(c, "M")
     assert inc["attribution"]["finding"]["kind"] == "cause_removed_symptom_persists"
-    assert inc["status"] == "NEEDS_REVIEW"
-    assert not (inc.get("plan") or {}).get("actions")
+    assert inc["recovery"]["cause_removed"] is True and inc["recovery"]["symptom_resolved"] is False
+    actions = [a["action"] for a in inc["plan"]["actions"]]
+    assert actions == ["shed_load", "escalate"] and "roll_back" not in actions
+    assert inc["status"] == "AWAITING_APPROVAL"
+    c.post("/api/config", json={**SRE, "key": "autonomy_level", "value": "L3"})
+    assert c.get(f"/api/incidents/{inc['id']}").json()["status"] == "AWAITING_APPROVAL"  # L2 action: held even at L3
 
 
 def test_K_L_P_go_to_a_human_and_Q_flags_the_injection(c):
