@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LanguageToggle } from "@/components/language";
+import { LogoMark } from "@/components/logo";
 import { checkCredentials, DEMO_ACCOUNTS, DEMO_PASSWORD, saveSession } from "@/lib/session";
 
 export default function LoginPage() {
@@ -53,7 +55,7 @@ export default function LoginPage() {
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-[#08090a] via-[#08090a]/70 to-transparent" aria-hidden />
         <div className="relative flex h-full flex-col justify-between p-12 animate-in fade-in slide-in-from-bottom-3 duration-700 xl:p-16">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-md border border-brand/40 bg-brand/10 font-mono text-[13px] font-bold text-brand-soft shadow-[0_0_16px_rgb(16_185_129/0.25)]" aria-hidden>CB</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-brand/30 bg-linear-to-br from-brand/15 to-transparent shadow-[0_0_24px_rgb(16_185_129/0.2)] transition-transform group-hover:scale-105" aria-hidden><LogoMark className="size-[70%]" /></span>
             <span className="text-lg font-semibold tracking-tight text-white">CHA-BAGAN OPS AI</span>
           </div>
           <div className="max-w-md">
@@ -65,10 +67,11 @@ export default function LoginPage() {
         </div>
       </section>
 
+      <LanguageToggle className="fixed top-4 right-4 z-20 bg-[#08090a]/70 backdrop-blur" />
       <section className="flex items-center justify-center border-l border-border/60 bg-[#08090a]/40 px-4 py-12 backdrop-blur-[2px] sm:px-10">
         <div className="w-full max-w-sm animate-in fade-in slide-in-from-bottom-3 duration-700">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="grid size-9 place-items-center rounded-md border border-brand/40 bg-brand/10 font-mono text-[13px] font-bold text-brand-soft shadow-[0_0_16px_rgb(16_185_129/0.25)]" aria-hidden>CB</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-brand/30 bg-linear-to-br from-brand/15 to-transparent shadow-[0_0_24px_rgb(16_185_129/0.2)] transition-transform group-hover:scale-105" aria-hidden><LogoMark className="size-[70%]" /></span>
             <span className="text-lg font-semibold tracking-tight">CHA-BAGAN OPS AI</span>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight">Take the watch</h1>

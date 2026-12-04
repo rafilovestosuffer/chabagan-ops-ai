@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Activity, FileCheck2, LogOut, ShieldCheck, Siren } from "lucide-react";
 import { clearSession, useSession } from "@/lib/session";
 import { ROLE_LABEL } from "@/lib/ui";
+import { LogoMark } from "@/components/logo";
+import { LanguageToggle } from "@/components/language";
 
 const NAV = [
   { href: "/", label: "Incidents", icon: Siren },
@@ -22,11 +24,20 @@ export function AppHeader({ subtitle, children, status }: { subtitle: string; ch
   return (
     <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b pb-3">
       <div className="mr-auto min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="grid size-7 place-items-center rounded-md border border-brand/40 bg-brand/10 font-mono text-[12px] font-bold text-brand-soft shadow-[0_0_16px_rgb(16_185_129/0.2)]" aria-hidden>CB</span>
-          <h1 className="text-lg font-semibold tracking-tight">CHA-BAGAN OPS AI</h1>
-        </div>
-        <div className="text-muted-foreground text-xs">{subtitle}</div>
+        {/* Logo and name go home: a full load of "/" clears the selected incident and shows the start screen.
+            A plain <a> on purpose: <Link> would keep the console mounted with the old incident selected. */}
+        {/* Profile-style brand block: badge on the left, the name as a title and the subtitle as a one-line bio. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className="group flex w-fit items-center gap-3 rounded-xl transition-opacity hover:opacity-90" aria-label="CHA-BAGAN OPS AI home">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-brand/30 bg-linear-to-br from-brand/15 to-transparent shadow-[0_0_24px_rgb(16_185_129/0.2)] transition-transform group-hover:scale-105" aria-hidden><LogoMark className="size-[70%]" /></span>
+          <span className="min-w-0">
+            <h1 className="text-xl leading-tight font-bold tracking-tight">CHA-BAGAN OPS AI</h1>
+            <span className="mt-1 flex items-center gap-2">
+              <span className="h-px w-5 shrink-0 bg-brand/60" aria-hidden />
+              <span className="text-muted-foreground truncate text-[13px] leading-snug">{subtitle}</span>
+            </span>
+          </span>
+        </a>
       </div>
       <nav aria-label="Main" className="flex flex-wrap items-center gap-1 text-sm">
         {NAV.map(({ href, label, icon: Icon }) => {
@@ -41,6 +52,7 @@ export function AppHeader({ subtitle, children, status }: { subtitle: string; ch
       </nav>
       {children}
       {status && <div className="text-xs tabular-nums" aria-live="polite">{status}</div>}
+      <LanguageToggle />
       {session && (
         // Signed-in account, pinned to the right end of the header row.
         <div className="group ml-auto flex items-center gap-2.5 rounded-full border border-brand/20 bg-linear-to-r from-brand/10 to-card py-1 pr-1 pl-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_6px_20px_-10px_rgb(16_185_129/0.5)] transition-colors hover:border-brand/40">

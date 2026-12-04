@@ -4,13 +4,14 @@
 // Rules match the backend: confirm in review, approve only held actions, execute only allowed ones, close only when verified.
 
 import { useState } from "react";
-import { ArrowDown, CircleAlert, CircleCheck, Loader2, ShieldAlert } from "lucide-react";
+import { ArrowDown, Check, CircleAlert, CircleCheck, Copy, Flame, ListChecks, Loader2, ShieldAlert, UserCheck, Wrench } from "lucide-react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pct } from "@/lib/api";
 import type { Action, Incident } from "@/lib/incident";
 import { AiDownNote } from "@/components/incident/ai-down";
+import { CountUp } from "@/components/incident/extras";
 
 type Handlers = {
   busy: boolean;
@@ -32,13 +33,23 @@ export function ChangeList({ inc, action }: { inc: Incident; action: Action }) {
   const set = (action.args.set ?? {}) as Record<string, string>;
   const now = Object.fromEntries((inc.attribution.finding?.fields ?? []).map((x) => [x.field, x.current_value]));
   const keys = Object.keys(set);
+  const [copied, setCopied] = useState(false);
   if (keys.length === 0) return <div><b>{cap(action.ladder_level)}</b> on <span className="font-mono">{action.target}</span>.</div>;
+  const text = keys.map((k) => `- ${field(k)}: ${now[k] ?? "?"}\n+ ${field(k)}: ${set[k]}`).join("\n");
+  const copy = () => { navigator.clipboard?.writeText(`${action.target}\n${text}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); };
   return (
-    <div className="space-y-1">
-      <div><b>{cap(action.ladder_level)}</b> on <span className="font-mono">{action.target}</span>:</div>
-      {keys.map((k) => (
-        <div key={k} className="font-mono text-xs">{field(k)}: <span className="text-muted-foreground">{now[k] ?? "?"}</span> → <b>{set[k]}</b></div>
-      ))}
+    <div className="space-y-2">
+      <div className="flex items-center gap-2"><b>{cap(action.ladder_level)}</b><span className="truncate font-mono text-xs">{action.target}</span>
+        <button type="button" onClick={copy} className="text-muted-foreground hover:text-foreground ml-auto flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px]">{copied ? <Check className="size-3" /> : <Copy className="size-3" />}{copied ? "Copied" : "Copy diff"}</button>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-white/[0.07] bg-[#0b0c0d] font-mono text-xs leading-6">
+        {keys.map((k) => (
+          <div key={k}>
+            <div className="flex gap-3 bg-red-500/10 px-3 text-[#fca5a5]"><span aria-hidden className="select-none">−</span><span>{field(k)}: {now[k] ?? "?"}</span></div>
+            <div className="flex gap-3 bg-emerald-500/10 px-3 text-[#86efac]"><span aria-hidden className="select-none">+</span><span>{field(k)}: {set[k]}</span></div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -47,7 +58,7 @@ function Shell({ tone, icon, title, children, footer }: { tone: "amber" | "red" 
   const ring = { amber: "border-amber-300 bg-amber-50/60", red: "border-red-300 bg-red-50/60", sky: "border-sky-300 bg-sky-50/60", green: "border-emerald-300 bg-emerald-50/60", slate: "border-slate-200 bg-slate-50" }[tone];
   const label = { amber: "Needs you now", red: "Needs a human owner", sky: "In progress", green: "Done", slate: "Nothing needs you" }[tone];
   return (
-    <section aria-label="Next decision" className={`space-y-3 rounded-xl border-2 p-4 ${ring}`}>
+    <section aria-label="Next decision" className={`space-y-4 rounded-3xl border-2 p-5 ${ring}`}>
       <div className="flex items-start gap-2">
         <span className="mt-0.5">{icon}</span>
         <div className="min-w-0 flex-1">
@@ -245,32 +256,34 @@ export function SummaryTiles({ inc }: { inc: Incident }) {
   const burnPct = pct(o.advanced ? o.advanced.sli.error_ratio : o.indicator.error_ratio);
   const burning = o.advanced ? "of requests fail (72 h)" : "of requests fail";
   const alert = o.ladder.page ? "paging on-call" : o.ladder.ticket ? "ticket raised" : o.minutes_to_tier1 !== null ? `page in about ${o.minutes_to_tier1} min` : "no alert";
+  const handled = inc.taken_over_by ? `${inc.taken_over_by.actor} took over` : lastHuman ? `${lastHuman.actor}` : "Nobody yet";
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <Tile q="What is burning" big={burnPct} a={burning} sub={`${inc.severity} · ${alert}`} tone={inc.severity === "SEV-1" ? "hot" : undefined} />
-      <Tile q="What is broken" a={f?.object ? `${f.object}` : f?.statement ?? f?.reason ?? "not known yet"} sub={f?.fields?.map((x) => field(x.field)).join(", ")} />
-      <Tile q="What to do" a={primary ? `${human(primary.ladder_level)} ${primary.target}` : "no plan yet"}
-        sub={verdict ? { allowed: "safety checks passed", needs_approval: "held for a human approval", refused: "refused by a safety check" }[verdict] : undefined} />
-      <Tile q="Already handled" a={inc.taken_over_by ? `${inc.taken_over_by.actor} took over` : lastHuman ? `${lastHuman.actor}: ${human(lastHuman.event_type)}` : "No human has acted yet"}
-        sub={lastHuman?.note} />
+    <div className="grid grid-cols-2 content-start gap-3">
+      <Tile icon={<Flame className="size-[18px]" />} color="bg-[#f2541b] text-[#1a0a02]" q="What is burning" big={burnPct} a={burning} sub={`${inc.severity} · ${alert}`} tone={inc.severity === "SEV-1" ? "hot" : undefined} />
+      <Tile icon={<Wrench className="size-[18px]" />} color="bg-[#facc15] text-[#422006]" q="What is broken" a={f?.object ? `${f.object}` : f?.statement ?? f?.reason ?? "not known yet"} sub={f?.fields?.map((x) => field(x.field)).join(", ")} />
+      <Tile icon={<ListChecks className="size-[18px]" />} color="bg-brand text-[#022c1e]" q="What to do" a={primary ? `${human(primary.ladder_level)}` : "no plan yet"}
+        sub={verdict ? { allowed: "safety checks passed", needs_approval: "held for your approval", refused: "refused by a safety check" }[verdict] : primary?.target} />
+      <Tile icon={<UserCheck className="size-[18px]" />} color="bg-sky-400 text-[#06202e]" q="Already handled" a={handled}
+        sub={lastHuman ? human(lastHuman.event_type) : "no human decision recorded"} />
     </div>
   );
 }
 
-/** One answer tile. `big` is a headline figure shown large in mono; `tone="hot"` tints it red for a SEV-1. */
-function Tile({ q, a, sub, big, tone }: { q: string; a: string; sub?: string; big?: string; tone?: "hot" }) {
+/** One answer tile: a coloured icon, the question, one short answer. `big` is a headline figure; `tone="hot"` tints it for a SEV-1. */
+function Tile({ q, a, sub, big, tone, icon, color }: { q: string; a: string; sub?: string; big?: string; tone?: "hot"; icon: React.ReactNode; color: string }) {
   return (
-    <div className={`min-w-0 rounded-lg border bg-card p-3 transition-colors hover:border-brand/30 ${tone === "hot" ? "bg-[radial-gradient(120%_100%_at_0%_0%,rgb(239_68_68/0.12),transparent_60%)]" : ""}`}>
-      <div className="text-muted-foreground text-[12px] font-medium tracking-wide">{q}</div>
+    <div className={`min-w-0 rounded-2xl border border-white/[0.07] bg-[#17181b] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 ${tone === "hot" ? "bg-[radial-gradient(120%_100%_at_0%_0%,rgb(242_84_27/0.16),transparent_60%)]" : ""}`}>
+      <span className={`grid size-9 place-items-center rounded-[10px] ${color}`} aria-hidden>{icon}</span>
+      <div className="text-muted-foreground mt-3 text-[13px]">{q}</div>
       {big ? (
-        <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
-          <span className={`font-mono text-3xl leading-none font-bold tracking-tight ${tone === "hot" ? "text-[#fca5a5]" : ""}`}>{big}</span>
-          <span className="truncate text-sm font-medium" title={a}>{a}</span>
+        <div className="mt-0.5 min-w-0">
+          <span className={`font-mono text-3xl leading-none font-bold tracking-tight ${tone === "hot" ? "text-[#fdba74]" : ""}`}><CountUp value={big} /></span>
+          <div className="truncate text-sm" title={a}>{a}</div>
         </div>
       ) : (
-        <div className="mt-0.5 truncate text-[17px] leading-snug font-semibold" title={a}>{a}</div>
+        <div className="mt-0.5 truncate text-lg leading-snug font-semibold" title={a}>{a}</div>
       )}
-      {sub && <div className="text-muted-foreground mt-1 line-clamp-2 text-xs" title={sub}>{sub}</div>}
+      {sub && <div className="text-muted-foreground mt-1 truncate text-xs" title={sub}>{sub}</div>}
     </div>
   );
 }

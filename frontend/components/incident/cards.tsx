@@ -2,8 +2,8 @@
 // Each card shows only what the operator needs to act; tables and evidence sit under "Show details".
 // Every item says who produced it: [rule] computed by code, [model] read by the LLM, human confirmed, system refused.
 
-import { useState } from "react";
-import { CircleCheckBig, Eye, Layers, Scale, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CircleCheckBig, Eye, Layers, Pause, Play, Scale, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,8 @@ import { bst, pct } from "@/lib/api";
 import { plural, shortTime } from "@/lib/ui";
 import type { Action, Chain, Incident } from "@/lib/incident";
 import { AiDownNote } from "@/components/incident/ai-down";
+import { Gauge, Meter } from "@/components/incident/visuals";
+import { CountUp } from "@/components/incident/extras";
 
 export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
   const styles = {
@@ -44,26 +46,26 @@ function Stage({ title, question, children, right, folded, open }: { title: stri
         {mark && <span className="bg-background absolute -right-1.5 -bottom-1.5 grid size-4 place-items-center rounded-full border border-brand/40 font-mono text-[10px] font-bold">{mark.n}</span>}
       </span>
       <div>
-        <div className="text-base font-semibold">{title}</div>
-        {question && <div className="text-muted-foreground text-xs">{question}</div>}
+        <div className="text-lg font-semibold tracking-tight">{title}</div>
+        {question && <div className="text-muted-foreground mt-0.5 text-[13px] font-normal">{question}</div>}
       </div>
     </div>
   );
   if (folded) {
     return (
-      <details className="bg-card rounded-xl border" open={open}>
-        <summary className="flex cursor-pointer items-center justify-between gap-2 px-5 py-4">{head}{right}</summary>
-        <div className="space-y-3 px-5 pb-5 text-sm">{children}</div>
+      <details className="rounded-3xl border bg-linear-to-b from-[#141518] to-[#0f1012]" open={open}>
+        <summary className="flex cursor-pointer items-center justify-between gap-2 px-6 py-5">{head}{right}</summary>
+        <div className="space-y-4 px-6 pb-6 text-sm leading-relaxed">{children}</div>
       </details>
     );
   }
   return (
-    <Card className="gap-3">
-      <CardHeader className="flex flex-row items-start justify-between">
+    <Card className="gap-4 rounded-3xl bg-linear-to-b from-[#141518] to-[#0f1012] py-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]">
+      <CardHeader className="flex flex-row items-start justify-between px-6">
         <CardTitle>{head}</CardTitle>
         {right}
       </CardHeader>
-      <CardContent className="space-y-3 text-sm">{children}</CardContent>
+      <CardContent className="space-y-4 px-6 text-sm leading-relaxed">{children}</CardContent>
     </Card>
   );
 }
@@ -80,27 +82,43 @@ function More({ label = "Show details", children }: { label?: string; children: 
 
 const n = (x: number) => x.toLocaleString("en-US");
 
+/** Long model or rule text: two lines by default, the rest one click away, so the card stays readable. */
+function Clamped({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  if (text.length < 180) return <p className="text-zinc-300">{text}</p>;
+  return (
+    <div>
+      <p className={`text-zinc-300 ${open ? "" : "line-clamp-2"}`}>{text}</p>
+      <button type="button" onClick={() => setOpen(!open)} className="text-brand-soft mt-1 text-xs hover:underline">{open ? "Show less" : "Read the full explanation"}</button>
+    </div>
+  );
+}
+
 export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: (v: number) => void }) {
   const o = inc.observe;
   const [objective, setObjective] = useState(String(o.objective * 100));
   const firing = o.ladder.tiers.find((t) => t.fires);
   return (
     <Stage title="Observe" question="Are users really getting errors, and is it urgent?" right={<Tag kind="rule" />}>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
-          <div className="text-muted-foreground text-xs">users getting errors</div>
-          <div className="text-2xl font-semibold">{pct(o.indicator.error_ratio)}</div>
-          <div className="text-muted-foreground text-xs">{n(o.indicator.errors)} of {n(o.indicator.total)} requests</div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#17181b] p-4">
+          <div className="text-muted-foreground text-[13px]">Users getting errors</div>
+          <div className="mt-1 font-mono text-3xl font-semibold tracking-tight"><CountUp value={pct(o.indicator.error_ratio)} /></div>
+          <div className="mt-3"><Meter value={o.indicator.error_ratio * 10} tone={o.ladder.page ? "red" : "amber"} /></div>
+          <div className="text-muted-foreground mt-2 text-xs">{n(o.indicator.errors)} of {n(o.indicator.total)} requests</div>
         </div>
-        <div>
-          <div className="text-muted-foreground flex items-center gap-1 text-xs">error budget left ({o.window_days} days) <Hint term="error budget" /></div>
-          <div className="text-2xl font-semibold">{pct(o.budget.remaining_fraction)}</div>
-          <div className="text-muted-foreground text-xs">this incident used {pct(o.budget.consumed_fraction)}</div>
+        <div className="rounded-2xl border border-white/[0.07] bg-[#17181b] p-4">
+          <div className="text-muted-foreground flex items-center gap-1 text-[13px]">Error budget left · {o.window_days} days <Hint term="error budget" /></div>
+          <div className="mt-2"><Gauge value={o.budget.remaining_fraction} label={pct(o.budget.remaining_fraction)} sub={`this incident used ${pct(o.budget.consumed_fraction)}`}
+            tone={o.budget.remaining_fraction < 0.25 ? "red" : o.budget.remaining_fraction < 0.6 ? "amber" : "brand"} /></div>
         </div>
-        <div>
-          <div className="text-muted-foreground flex items-center gap-1 text-xs">alert <Hint term="alert tier" /></div>
-          <div className="text-base font-semibold">{o.ladder.page ? "Paging on-call" : firing ? "Ticket" : "No alert yet"}</div>
-          <div className="text-muted-foreground text-xs">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#17181b] p-4">
+          <div className="text-muted-foreground flex items-center gap-1 text-[13px]">Alert <Hint term="alert tier" /></div>
+          <div className="mt-1 flex items-center gap-2">
+            <span className={`size-3 rounded-full ${o.ladder.page ? "animate-pulse bg-[#f2541b] shadow-[0_0_12px_#f2541b]" : firing ? "bg-amber-400" : "bg-brand"}`} aria-hidden />
+            <span className="text-xl font-semibold">{o.ladder.page ? "Paging on-call" : firing ? "Ticket" : "No alert yet"}</span>
+          </div>
+          <div className="text-muted-foreground mt-2 text-xs">
             {firing ? `tier ${firing.tier} fired` : o.minutes_to_tier1 !== null ? `page in about ${o.minutes_to_tier1} min if the rate holds` : "below every alert threshold"}
           </div>
         </div>
@@ -200,7 +218,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
           {f.message && <div className="text-muted-foreground text-xs">&quot;{f.message}&quot;</div>}
         </div>
       )}
-      {f?.statement && <div>{f.statement}</div>}
+      {f?.statement && <Clamped text={f.statement} />}
       {f?.kind === "declined" && <div>Declined: {f.reason}</div>}
 
       {inc.ai.injection_flags.length > 0 && (
@@ -310,12 +328,22 @@ function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean })
           </span>
           {stops.length > 0 && <span className="text-amber-700 truncate">held by {stops.map((d) => d.guard.replace(/_/g, " ")).join(", ")}</span>}
         </div>
-        <div className="flex gap-1" role="img" aria-label={`${passed} of ${chain.decisions.length} safety checks passed`}>
-          {chain.decisions.map((d) => (
-            <span key={d.guard} title={`${d.guard.replace(/_/g, " ")}: ${d.reason}`}
-              className={`h-1.5 flex-1 rounded-full ${SEGMENT[d.decision]}`} />
+        {/* The chain as a pipeline: one node per check, joined in order. A held or refused node jumps to the decision panel. */}
+        <ol className="flex items-start pt-1" aria-label={`${passed} of ${chain.decisions.length} safety checks passed`}>
+          {chain.decisions.map((d, i) => (
+            <li key={d.guard} className="flex min-w-0 flex-1 items-start last:flex-none">
+              <span className="flex flex-col items-center gap-1">
+                <button type="button" title={`${d.guard.replace(/_/g, " ")}: ${d.reason}`} aria-label={`${d.guard.replace(/_/g, " ")}: ${d.decision.toLowerCase().replace("_", " ")}`}
+                  onClick={() => d.decision !== "ALLOW" && document.getElementById("next-decision")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`grid size-7 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold text-[#0b0b0c] transition-transform hover:scale-110 ${SEGMENT[d.decision]} ${d.decision !== "ALLOW" ? "ring-2 ring-offset-2 ring-offset-[#0f1012] " + (d.decision === "REFUSE" ? "ring-red-400" : "ring-amber-300 animate-pulse") : ""}`}>
+                  {d.decision === "ALLOW" ? "✓" : d.decision === "REFUSE" ? "✕" : "!"}
+                </button>
+                <span className="text-muted-foreground hidden w-14 truncate text-center text-[10px] xl:block" title={d.guard.replace(/_/g, " ")}>{d.guard.replace(/_/g, " ")}</span>
+              </span>
+              {i < chain.decisions.length - 1 && <span className={`mt-3.5 h-0.5 min-w-1 flex-1 rounded-full ${d.decision === "ALLOW" ? "bg-emerald-500/60" : "bg-white/10"}`} aria-hidden />}
+            </li>
           ))}
-        </div>
+        </ol>
         <details className="group">
           <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer select-none text-xs">Every check by name</summary>
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -515,17 +543,42 @@ export function AgentCard({ inc }: { inc: Incident }) {
   const flagged = t.filter((s) => s.guardrail === "input").length;
   const rejected = t.filter((s) => s.guardrail && s.guardrail !== "input").length;
   const [shown, setShown] = useState(t.length);
+  const [playing, setPlaying] = useState(false);
   const upTo = Math.min(shown, t.length);
+  // Auto-play: one step every 0.9 s, stopping at the last step.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => setShown((n) => { if (n >= t.length) { setPlaying(false); return n; } return n + 1; }), 900);
+    return () => clearInterval(timer);
+  }, [playing, t.length]);
   return (
     <Stage folded open={rejected + flagged > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${plural(t.length, "step")}${flagged ? " · injected text flagged" : ""}${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
       <div className="text-xs">adapter <b>{inc.ai.adapter}</b> · status {inc.ai.status}{inc.ai.stopped && ` · stopped: ${inc.ai.stopped}`}</div>
       {t.length === 0 && <div className="text-muted-foreground text-xs">No model steps for this incident.</div>}
       {t.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          Replay:
-          <Button size="sm" variant="outline" onClick={() => setShown(Math.max(1, upTo - 1))}>previous step</Button>
-          <Button size="sm" variant="outline" onClick={() => setShown(Math.min(t.length, upTo + 1))}>next step</Button>
-          <span>showing {upTo} of {t.length}, rebuilt from the agent_step events</span>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant={playing ? "secondary" : "default"} onClick={() => { if (!playing && upTo >= t.length) setShown(1); setPlaying(!playing); }}>
+              {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}{playing ? "Pause" : "Replay the agent"}
+            </Button>
+            <span className="text-muted-foreground text-xs">step {upTo} of {t.length}, rebuilt from the agent_step events</span>
+          </div>
+          {/* Horizontal timeline: one stop per step; red = rejected by a guardrail, amber = flagged input. Click a stop to jump. */}
+          <ol className="flex items-center overflow-x-auto pb-1" aria-label="Agent steps">
+            {t.map((s, i) => {
+              const tone = s.guardrail === "input" ? "bg-amber-400 text-[#2a1a02]" : s.guardrail ? "bg-rose-500 text-white" : "bg-brand text-[#022c1e]";
+              const reached = i < upTo;
+              return (
+                <li key={s.step} className="flex shrink-0 items-center">
+                  <button type="button" onClick={() => { setPlaying(false); setShown(i + 1); }} title={`${s.tool}${s.guardrail ? ` · ${s.guardrail}` : ""}`}
+                    className={`flex min-h-9 items-center gap-1.5 rounded-full px-2.5 font-mono text-[11px] transition-all ${reached ? tone : "bg-white/[0.06] text-zinc-400"} ${i === upTo - 1 ? "ring-2 ring-white/60" : ""}`}>
+                    {s.step}<span className="max-w-28 truncate">{s.tool}</span>
+                  </button>
+                  {i < t.length - 1 && <span className={`h-0.5 w-4 ${i < upTo - 1 ? "bg-brand/60" : "bg-white/10"}`} aria-hidden />}
+                </li>
+              );
+            })}
+          </ol>
         </div>
       )}
       <ol className="space-y-1 text-xs">
