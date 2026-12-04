@@ -15,6 +15,7 @@ export type Incident = {
   id: string; scenario: string; title: string; reading: string; status: string; severity: string; severity_reason: string;
   scenario_now: string; edits: string[]; autonomy_level: string;
   observe: {
+    advanced?: Slo72;
     objective: number; window_days: number; reading: string; prior_period: string; measured_at: string;
     indicator: { raw_errors: number; raw_total: number; raw_error_ratio: number; errors: number; total: number; error_ratio: number; sli: number; rules: Rule[] };
     routes: Route[]; ladder: { tiers: TierRow[]; single_window_burn: number; single_window: string; page: boolean; ticket: boolean; highest_tier_firing: number | null };
@@ -53,3 +54,28 @@ export type Incident = {
 };
 
 export type IncidentRow = { id: string; scenario: string; title: string; reading: string; status: string; severity: string };
+
+// R8 evaluator output for the Part II scenarios (backend/app/domain/slo72.py evaluate()).
+export type Slo72Tier = {
+  tier: number; long_window: string; short_window: string; factor: number; action: string;
+  long_burn: number | null; short_burn: number | null; firing_now: boolean; suppressed_now: boolean;
+  first_fired_at: string | null; suppressed_reason: string | null;
+};
+export type Slo72Breakdown = { name: string; good: number; bad: number; error_ratio: number; first_fired_at: string | null; tiers: Slo72Tier[] };
+export type Slo72Budget = { method: string; good: number; valid: number; sli: number; burn: number };
+export type Slo72 = {
+  service: string; evaluated_at: string;
+  sli: { good: number; bad: number; total: number; error_ratio: number; assumption: string };
+  series_used: { role: string; name: string; labels: Record<string, string>; increase: number }[];
+  burns: { window: string; burn: number | null; spans_gap: boolean }[];
+  tiers: Slo72Tier[];
+  no_data_alerts: { start: string; end: string; minutes: number }[];
+  budgeting: { chosen: Slo72Budget; occurrences: Slo72Budget; timeslices: Slo72Budget };
+  budget: { consumed_fraction: number; assumption: string };
+  merchants: Slo72Breakdown[]; routes: Slo72Breakdown[];
+  latency: {
+    available: boolean; threshold_ms: number; objective: number; fraction_under_threshold: number; reason?: string;
+    degradation_onset_minute?: number | null; latency_before_first_5xx?: boolean;
+  };
+  exports: Record<string, unknown>;
+};

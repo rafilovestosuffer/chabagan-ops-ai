@@ -74,6 +74,14 @@ fixtures = "fixtures/corrected"
 prior_period = "clean"
 page_tiers = [1, 2]        # erratum 11: tiers 3-4 usually raise a ticket
 
+# R8 evaluator for the 72 h Part II fixtures. The latency target was chosen on the shipped seed (20261203): it does
+# not fire on normal traffic and does fire on queueing; this is an in-sample calibration and is labelled so.
+[slo72]
+latency_threshold_ms = 300
+latency_objective = 0.985
+budgeting = "occurrences"      # occurrences | timeslices
+slice_threshold = 0.01         # a minute counts as good when at most 1% of its requests failed
+
 [safety]
 human_change_hold_minutes = 30
 emergency_pattern = "^EMERGENCY-"

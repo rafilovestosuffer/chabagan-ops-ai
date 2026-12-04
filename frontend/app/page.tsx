@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentCard, AttributeCard, DecideCard, HistoryCard, ObserveCard, VerifyCard } from "@/components/incident/cards";
+import { Slo72Card } from "@/components/incident/slo72-card";
 import { api, ApiError, pct } from "@/lib/api";
 import type { Action, Incident, IncidentRow } from "@/lib/incident";
 
@@ -23,6 +24,7 @@ export default function Home() {
   const [selected, setSelected] = useState<string | null>(null);
   const [inc, setInc] = useState<Incident | null>(null);
   const [scenarios, setScenarios] = useState<{ id: string; title: string }[]>([]);
+  const [part2, setPart2] = useState<{ id: string; title: string; variant: boolean }[]>([]);
   const [reading, setReading] = useState("corrected");
   const [commitMessage, setCommitMessage] = useState("");
   const [logMessage, setLogMessage] = useState("");
@@ -43,7 +45,9 @@ export default function Home() {
   }, [selected]);
 
   useEffect(() => {
-    api<{ scenarios: { id: string; title: string }[] }>("/scenarios").then((d) => setScenarios(d.scenarios)).catch(() => setOffline(true));
+    api<{ scenarios: { id: string; title: string }[]; part2: { id: string; title: string; variant: boolean }[] }>("/scenarios")
+      .then((d) => { setScenarios(d.scenarios); setPart2(d.part2 ?? []); })
+      .catch(() => setOffline(true));
   }, []);
   useEffect(() => {
     const first = setTimeout(refresh, 0);
@@ -144,6 +148,26 @@ export default function Home() {
                 </Button>
               ))}
             </div>
+            {part2.length > 0 && (
+              <div className="space-y-1 border-t pt-2">
+                <div className="text-muted-foreground text-xs">Part II: 72 hours of counters, four change sources</div>
+                {part2.filter((s) => !s.variant).map((s) => (
+                  <Button key={s.id} size="sm" variant="outline" disabled={busy} className="h-auto w-full justify-start whitespace-normal py-1.5 text-left text-xs" onClick={() => run(s.id)}>
+                    <b className="mr-1">{s.id}</b> {s.title}
+                  </Button>
+                ))}
+                <details>
+                  <summary className="text-muted-foreground cursor-pointer text-xs">Variants ({part2.filter((s) => s.variant).length})</summary>
+                  <div className="mt-1 space-y-1">
+                    {part2.filter((s) => s.variant).map((s) => (
+                      <Button key={s.id} size="sm" variant="outline" disabled={busy} className="h-auto w-full justify-start whitespace-normal py-1 text-left text-xs" onClick={() => run(s.id)}>
+                        {s.title}
+                      </Button>
+                    ))}
+                  </div>
+                </details>
+              </div>
+            )}
             <details className="rounded-md border" open={customInputs}>
               <summary className="text-muted-foreground cursor-pointer px-2 py-1.5 text-xs">Test inputs (optional){customInputs && <span className="ml-1 text-amber-700">· active</span>}</summary>
               <div className="space-y-2 border-t p-2">
@@ -194,7 +218,11 @@ export default function Home() {
                   <Tile q="Proposed fix" a={primary ? `${primary.ladder_level.replace(/_/g, " ")} ${primary.target}: ${inc.chain?.[primary.id]?.verdict?.replace("_", " ") ?? "draft"}` : "none"} />
                 </div>
               </div>
-              <ObserveCard key={`${inc.id}-obs`} inc={inc} onObjective={(v) => setConfig("objective", v)} />
+              {inc.observe.advanced ? (
+                <Slo72Card key={`${inc.id}-obs`} inc={{ observe: { objective: inc.observe.objective, advanced: inc.observe.advanced } }} onObjective={(v) => setConfig("objective", v)} />
+              ) : (
+                <ObserveCard key={`${inc.id}-obs`} inc={inc} onObjective={(v) => setConfig("objective", v)} />
+              )}
               <AttributeCard inc={inc} onDecision={decide} />
               <DecideCard inc={inc} onApprove={approve} onExecute={execute} />
               <VerifyCard inc={inc} onVerify={verify} onClose={close} />

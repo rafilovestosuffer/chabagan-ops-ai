@@ -11,6 +11,7 @@ from app.adapters import store
 from app.domain.slo import Exclusion, Tier
 
 DEFAULTS_PATH = Path(__file__).resolve().parents[1] / "config" / "platform.toml"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # runtime-changeable keys and how they map into the config tree
 RUNTIME_KEYS = {
