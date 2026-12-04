@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Hint } from "@/components/hint";
 import { ChangeList } from "@/components/incident/action-panel";
 import { bst, pct } from "@/lib/api";
+import { shortTime } from "@/lib/ui";
 import type { Action, Chain, Incident } from "@/lib/incident";
 
 export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
@@ -75,12 +77,12 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
           <div className="text-muted-foreground text-xs">{n(o.indicator.errors)} of {n(o.indicator.total)} requests</div>
         </div>
         <div>
-          <div className="text-muted-foreground text-xs">error budget left ({o.window_days} days)</div>
+          <div className="text-muted-foreground flex items-center gap-1 text-xs">error budget left ({o.window_days} days) <Hint term="error budget" /></div>
           <div className="text-2xl font-semibold">{pct(o.budget.remaining_fraction)}</div>
           <div className="text-muted-foreground text-xs">this incident used {pct(o.budget.consumed_fraction)}</div>
         </div>
         <div>
-          <div className="text-muted-foreground text-xs">alert</div>
+          <div className="text-muted-foreground flex items-center gap-1 text-xs">alert <Hint term="alert tier" /></div>
           <div className="text-base font-semibold">{o.ladder.page ? "Paging on-call" : firing ? "Ticket" : "No alert yet"}</div>
           <div className="text-muted-foreground text-xs">
             {firing ? `tier ${firing.tier} fired` : o.minutes_to_tier1 !== null ? `page in about ${o.minutes_to_tier1} min if the rate holds` : "below every alert threshold"}
@@ -99,7 +101,7 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
         </div>
         <div>
           <div className="mb-1 font-medium">Exclusions (each counted on its own)</div>
-          <table className="w-full text-xs">
+          <div className="overflow-x-auto"><table className="w-full min-w-[28rem] text-xs">
             <thead className="text-muted-foreground text-left"><tr><th>rule</th><th>removed</th><th>of which errors</th><th>error rate without it</th><th>burn without it</th></tr></thead>
             <tbody>
               {o.indicator.rules.map((r) => (
@@ -110,14 +112,14 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {o.side_indicators.map((s) => (
             <div key={s.name} className="mt-1 text-xs"><b>{s.name}:</b> {s.value} <span className="text-muted-foreground">({s.note})</span></div>
           ))}
         </div>
         <div>
-          <div className="mb-1 font-medium">Burn-rate ladder (long AND short window must both burn)</div>
-          <table className="w-full text-xs">
+          <div className="mb-1 flex items-center gap-1 font-medium">Burn-rate ladder (long and short window must both burn) <Hint term="burn rate" /></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[28rem] text-xs">
             <thead className="text-muted-foreground text-left"><tr><th>tier</th><th>windows</th><th>threshold</th><th>long burn</th><th>short burn</th><th>decision</th></tr></thead>
             <tbody>
               {o.ladder.tiers.map((t) => (
@@ -128,7 +130,7 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <div className="text-muted-foreground mt-1 text-xs">
             Single {o.ladder.single_window} window alone: {o.ladder.single_window_burn}x. Reading <b>{o.reading}</b>: the fixture holds 5 minutes, so the
             time before it is assumed <b>{o.prior_period}</b>.
@@ -163,7 +165,7 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={a.status === "attributed" ? "default" : "secondary"}>{verdict}</Badge>
         {a.mode_info ? (
-          <span className="text-xs">failure mode <b>{a.mode_info.mode}</b> (Envoy flag {a.mode_info.flag})</span>
+          <span className="flex items-center gap-1 text-xs">failure mode <b>{a.mode_info.mode}</b> (Envoy flag {a.mode_info.flag}) <Hint term="failure mode" /></span>
         ) : (
           <span className="text-muted-foreground text-xs">no failure mode classified from the signals</span>
         )}
@@ -284,7 +286,7 @@ function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean })
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-1">
-        <span className="text-muted-foreground text-xs">{passed} of {chain.decisions.length} safety checks passed:</span>
+        <span className="text-muted-foreground flex items-center gap-1 text-xs">{passed} of {chain.decisions.length} safety checks passed <Hint term="safety checks" /></span>
         {chain.decisions.map((d) => (
           <span key={d.guard} title={d.reason} className={`rounded border px-1.5 py-0.5 text-[11px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
         ))}
@@ -387,10 +389,10 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
       )}
 
       <More label="Show impact numbers, rejected options and action details">
-        <table className="w-full text-xs">
+        <div className="overflow-x-auto"><table className="w-full min-w-[28rem] text-xs">
           <thead className="text-muted-foreground text-left"><tr><th>route</th><th>requests</th><th>errors</th><th>error rate</th></tr></thead>
           <tbody>{inc.observe.routes.map((x) => <tr key={x.route} className="border-t"><td className="py-1">{x.route}</td><td>{n(x.total)}</td><td>{n(x.errors)}</td><td>{pct(x.error_ratio)}</td></tr>)}</tbody>
-        </table>
+        </table></div>
         <div className="text-xs">
           <b>Internal vs user-visible:</b> failed attempts {n(r.failed_attempts)} / {n(r.attempts)} = {pct(r.internal_error_rate)} · failed requests {n(r.failed_requests)} / {n(r.requests)} = {pct(r.user_visible_error_rate)}
           {r.retries > 0 && <> · rate ratio {r.rate_ratio?.toFixed(2)} · attempts per failed request {r.attempts_per_failed_request?.toFixed(2)} · load amplification {r.load_amplification?.toFixed(3)}x</>}
@@ -424,7 +426,7 @@ export function VerifyCard({ inc, busy, onVerify, onClose }: { inc: Incident; bu
     <div className="flex items-center gap-2"><span className={`h-3 w-3 rounded-full ${ok === undefined ? "bg-slate-300" : ok ? "bg-emerald-500" : "bg-red-500"}`} />{label}</div>
   );
   return (
-    <Stage title="Verify and close" question="Did the fix work? Only a human closes the incident." right={<Tag kind="simulated" />}>
+    <Stage title="Verify and close" question="Did the fix work? Only a human closes the incident." right={<span className="flex items-center gap-1"><Tag kind="simulated" /><Hint term="simulated" /></span>}>
       {!started && <div className="text-muted-foreground text-xs">Nothing has run yet. This step opens after an action is executed.</div>}
       {started && (
         <>
@@ -464,7 +466,7 @@ export function HistoryCard({ inc }: { inc: Incident }) {
       <ol className="space-y-1 text-xs">
         {inc.history.map((h) => (
           <li key={h.id} className="border-l-2 pl-2">
-            <span className="font-mono">{h.event_type}</span> · {h.actor}{h.role && ` (${h.role})`} · <span className="text-muted-foreground">{bst(h.ts)}</span>
+            <span className="text-muted-foreground tabular-nums" title={bst(h.ts)}>{shortTime(h.ts)}</span> · <b>{h.event_type.replace(/_/g, " ")}</b> · {h.actor}{h.role && ` (${h.role})`}
             <div>{h.note}</div>
           </li>
         ))}

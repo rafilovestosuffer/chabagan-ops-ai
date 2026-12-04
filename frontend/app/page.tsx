@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Power } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Hint } from "@/components/hint";
 import { CardBoundary } from "@/components/incident/card-boundary";
 import { ActionPanel, SummaryTiles } from "@/components/incident/action-panel";
 import { CandidatesCard } from "@/components/incident/candidates-card";
@@ -139,7 +140,7 @@ export default function Home() {
           <Control label="Acting as">
             <select className="bg-transparent text-sm" value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           </Control>
-          <Control label="AI may">
+          <Control label={<>AI may <Hint term="autonomy" /></>}>
             <select className="bg-transparent text-sm" disabled={killOn} value={killOn ? "L0" : status?.autonomy_level ?? "L1"} onChange={(e) => setConfig("autonomy_level", e.target.value, `AI may now: ${AUTONOMY_LABEL[e.target.value]}`)}>
               {Object.entries(AUTONOMY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -219,7 +220,7 @@ export default function Home() {
               <section className="space-y-3 rounded-xl border p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-semibold">{inc.title}</h2>
-                  <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${severityChip(inc.severity)}`} title={inc.severity_reason}>{inc.severity}</span>
+                  <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${severityChip(inc.severity)}`} title={inc.severity_reason}>{inc.severity}</span><Hint term="severity" />
                   <span className={`rounded border px-1.5 py-0.5 text-xs font-medium ${statusTone(inc.status).chip}`}>{STATUS_LABEL[inc.status] ?? inc.status}</span>
                   {inc.edits.map((e) => <span key={e} className="rounded border bg-slate-50 px-1.5 py-0.5 text-xs">{e}</span>)}
                   <span className="text-muted-foreground ml-auto text-xs">{inc.id} · scenario {inc.scenario}</span>
@@ -321,6 +322,6 @@ function EmptyState({ busy, onStart, onMore, hasRows }: { busy: boolean; onStart
   );
 }
 
-function Control({ label, children }: { label: string; children: React.ReactNode }) {
+function Control({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return <label className="flex flex-col text-[11px] leading-tight"><span className="text-muted-foreground">{label}</span>{children}</label>;
 }

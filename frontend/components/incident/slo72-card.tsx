@@ -12,7 +12,7 @@ const burn = (x: number | null) => (x === null || x === undefined ? "no data" : 
 
 function TierTable({ tiers }: { tiers: Slo72Tier[] }) {
   return (
-    <table className="w-full text-xs">
+    <div className="overflow-x-auto"><table className="w-full min-w-[32rem] text-xs">
       <thead className="text-muted-foreground text-left">
         <tr><th>tier</th><th>windows</th><th>threshold</th><th>long burn</th><th>short burn</th><th>now</th><th>first fired</th></tr>
       </thead>
@@ -29,7 +29,7 @@ function TierTable({ tiers }: { tiers: Slo72Tier[] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
