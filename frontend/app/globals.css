@@ -142,6 +142,22 @@
     *, *::before, *::after { transition-duration: 0.01ms !important; }
   }
 
+  /* Tailwind 4 resets buttons to the default arrow; show the hand on everything clickable. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  a[href],
+  select:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   /* Native dropdowns: the closed control and the open option list both follow the dark theme. */
   select {
     color-scheme: dark;
@@ -189,5 +205,3 @@
   font-display: swap;
   src: url('/fonts/commit-mono-700-normal-latin-abb29cc1.woff2') format('woff2');
 }
-
-
