@@ -164,10 +164,13 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
         <div className="rounded-md border p-3">
           <div className="font-medium">{f.object}</div>
           {f.fields?.map((x) => (
-            <div key={x.field} className="font-mono text-xs">{x.field.split(".").pop()}: <s className="text-muted-foreground">{x.previous_value}</s> → <b className="text-red-700">{x.current_value}</b></div>
+            <div key={x.field ?? "unrecorded"} className="font-mono text-xs">{(x.field ?? "field not recorded").split(".").pop()}: <s className="text-muted-foreground">{x.previous_value}</s> → <b className="text-red-700">{x.current_value}</b></div>
           ))}
-          <div className="mt-1 text-xs">changed by <b>{f.author}</b> ({f.author_type}) · commit {f.change_event} · {bst(f.committed_at)}</div>
-          <div className="text-muted-foreground text-xs">&quot;{f.message}&quot;</div>
+          <div className="mt-1 text-xs">
+            changed by <b>{f.author}</b> ({f.author_type}) · {f.source && f.source !== "git" ? `${f.source} change` : "commit"} {f.change_event}
+            {f.committed_at ? ` · ${bst(f.committed_at)}` : f.at ? ` · ${bst(f.at)}` : ""}
+          </div>
+          {f.message && <div className="text-muted-foreground text-xs">&quot;{f.message}&quot;</div>}
         </div>
       )}
       {f?.statement && <div>{f.statement}</div>}

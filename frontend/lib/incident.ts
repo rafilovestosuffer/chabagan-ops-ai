@@ -4,7 +4,8 @@
 export type Rule = { id: string; enabled: boolean; removed: number; removed_errors: number; explain: string; error_ratio_without_rule: number | null; burn_without_rule: number | null };
 export type TierRow = { tier: number; long_window: string; short_window: string; factor: number; long_burn: number; short_burn: number; fires: boolean; action: string };
 export type Evidence = { id: string; kind: string; detail: string };
-export type Field = { field: string; previous_value: string; current_value: string };
+// Part II changes from k8s audit or feature flags may not record the field or its values.
+export type Field = { field: string | null; previous_value: string | null; current_value: string | null };
 export type Decision = { guard: string; decision: "ALLOW" | "REQUIRE_APPROVAL" | "REFUSE"; reason: string };
 export type Chain = { verdict: "allowed" | "needs_approval" | "refused"; decisions: Decision[]; refused_by?: string; reason?: string; reasons?: string[] };
 export type Action = { id: string; ladder_level: string; ladder_position: number; action: string; target: string; args: Record<string, unknown>; idempotency_class: string; reversibility: string; blast_radius: string; channel: string; rationale: string; hash: string };
@@ -26,9 +27,11 @@ export type Incident = {
   attribution: {
     failure_mode: string; upstream: string | null; status: "attributed" | "correlated" | "declined";
     mode_info: { flag: string; mode: string; owner: string; first_response: string };
-    finding: { kind: string; object?: string; fields?: Field[]; change_event?: string; author?: string; author_type?: string; committed_at?: string; merged_at?: string; synced_at?: string; message?: string; statement?: string; reason?: string; pod?: string } | null;
+    finding: { kind: string; object?: string; fields?: Field[]; change_event?: string; author?: string; author_type?: string; committed_at?: string; at?: string; source?: string; merged_at?: string; synced_at?: string; message?: string; statement?: string; reason?: string; pod?: string } | null;
     evidence: Evidence[]; ruled_out: { alternative: string; reason: string }[]; gaps: string[]; notes?: string[];
-    sources_searched: { source: string; searched: boolean; records: number; note?: string }[];
+    sources_searched: { source: string; searched: boolean; records: number; candidates?: number; note?: string }[];
+    // Part II only (backend/app/domain/changes.py)
+    candidates?: Candidate[]; discriminator?: string; lookback_minutes?: number;
   };
   attribution_decision: { state: string; by?: string; rationale?: string; intent_correction?: string; model_reading?: string };
   ai: {
@@ -78,4 +81,10 @@ export type Slo72 = {
     degradation_onset_minute?: number | null; latency_before_first_5xx?: boolean;
   };
   exports: Record<string, unknown>;
+};
+
+export type Candidate = {
+  rank: number; change_id: string; change_event: string; source: string; at: string | null; object: string;
+  fields: { field: string | null; previous_value: string | null; current_value: string | null }[];
+  author: string | null; author_type: string | null; mechanism_match: string; verdict: string; reason: string;
 };

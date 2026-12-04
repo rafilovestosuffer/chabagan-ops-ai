@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CandidatesCard } from "@/components/incident/candidates-card";
 import { AgentCard, AttributeCard, DecideCard, HistoryCard, ObserveCard, VerifyCard } from "@/components/incident/cards";
 import { Slo72Card } from "@/components/incident/slo72-card";
 import { api, ApiError, pct } from "@/lib/api";
@@ -214,7 +215,7 @@ export default function Home() {
                 <div className="rounded-md bg-slate-50 p-3 text-sm"><b>Next step: </b>{nextStep(inc)}</div>
                 <div className="grid gap-2 md:grid-cols-3">
                   <Tile q="Users hurt" a={`${pct(inc.observe.indicator.error_ratio)} of requests fail`} />
-                  <Tile q="Broken thing" a={f?.object ? `${f.object} (${f.fields?.map((x) => x.field.split(".").pop()).join(", ")})` : f?.statement ?? f?.reason ?? "unknown"} />
+                  <Tile q="Broken thing" a={f?.object ? `${f.object} (${f.fields?.map((x) => (x.field ?? "field not recorded").split(".").pop()).join(", ")})` : f?.statement ?? f?.reason ?? "unknown"} />
                   <Tile q="Proposed fix" a={primary ? `${primary.ladder_level.replace(/_/g, " ")} ${primary.target}: ${inc.chain?.[primary.id]?.verdict?.replace("_", " ") ?? "draft"}` : "none"} />
                 </div>
               </div>
@@ -224,6 +225,7 @@ export default function Home() {
                 <ObserveCard key={`${inc.id}-obs`} inc={inc} onObjective={(v) => setConfig("objective", v)} />
               )}
               <AttributeCard inc={inc} onDecision={decide} />
+              <CandidatesCard inc={inc} />
               <DecideCard inc={inc} onApprove={approve} onExecute={execute} />
               <VerifyCard inc={inc} onVerify={verify} onClose={close} />
               <AgentCard inc={inc} />
