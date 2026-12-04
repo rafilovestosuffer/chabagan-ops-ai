@@ -26,7 +26,7 @@ export type Incident = {
   };
   attribution: {
     failure_mode: string; upstream: string | null; status: "attributed" | "correlated" | "declined";
-    mode_info: { flag: string; mode: string; owner: string; first_response: string };
+    mode_info: { flag: string; mode: string; owner: string; first_response: string } | null;
     finding: { kind: string; object?: string; fields?: Field[]; change_event?: string; author?: string; author_type?: string; committed_at?: string; at?: string; source?: string; merged_at?: string; synced_at?: string; message?: string; statement?: string; reason?: string; pod?: string } | null;
     evidence: Evidence[]; ruled_out: { alternative: string; reason: string }[]; gaps: string[]; notes?: string[];
     sources_searched: { source: string; searched: boolean; records: number; candidates?: number; note?: string }[];

@@ -3,6 +3,7 @@
 // and the selected incident's four answers and stage cards. Polls every 2 s, so either API instance can serve it.
 
 import Link from "next/link";
+import { CardBoundary } from "@/components/incident/card-boundary";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -223,19 +224,21 @@ export default function Home() {
                   <Tile q="Proposed fix" a={primary ? `${primary.ladder_level.replace(/_/g, " ")} ${primary.target}: ${inc.chain?.[primary.id]?.verdict?.replace("_", " ") ?? "draft"}` : "none"} />
                 </div>
               </div>
-              {inc.observe.advanced ? (
-                <Slo72Card key={`${inc.id}-obs`} inc={{ observe: { objective: inc.observe.objective, advanced: inc.observe.advanced } }} onObjective={(v) => setConfig("objective", v)} />
-              ) : (
-                <ObserveCard key={`${inc.id}-obs`} inc={inc} onObjective={(v) => setConfig("objective", v)} />
-              )}
-              <AttributeCard inc={inc} onDecision={decide} />
-              <CandidatesCard inc={inc} />
-              <DecideCard inc={inc} onApprove={approve} onExecute={execute} />
-              <RemediationCard inc={inc} />
-              <VerifyCard inc={inc} onVerify={verify} onClose={close} />
-              <ControlsCard key={`${inc.id}-controls`} inc={inc} onCommand={command} />
-              <AgentCard inc={inc} />
-              <HistoryCard inc={inc} />
+              <CardBoundary key={`${inc.id}-observe`} name="Observe">
+                {inc.observe.advanced ? (
+                  <Slo72Card key={`${inc.id}-obs`} inc={{ observe: { objective: inc.observe.objective, advanced: inc.observe.advanced } }} onObjective={(v) => setConfig("objective", v)} />
+                ) : (
+                  <ObserveCard key={`${inc.id}-obs`} inc={inc} onObjective={(v) => setConfig("objective", v)} />
+                )}
+              </CardBoundary>
+              <CardBoundary key={`${inc.id}-AttributeCard`} name="Attribute"><AttributeCard inc={inc} onDecision={decide} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-CandidatesCard`} name="Candidates"><CandidatesCard inc={inc} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-DecideCard`} name="Decide"><DecideCard inc={inc} onApprove={approve} onExecute={execute} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-RemediationCard`} name="Remediation"><RemediationCard inc={inc} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-VerifyCard`} name="Verify"><VerifyCard inc={inc} onVerify={verify} onClose={close} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-ControlsCard`} name="Human controls"><ControlsCard key={`${inc.id}-controls`} inc={inc} onCommand={command} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-AgentCard`} name="Agent"><AgentCard inc={inc} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-HistoryCard`} name="History"><HistoryCard inc={inc} /></CardBoundary>
             </>
           )}
         </main>

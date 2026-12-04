@@ -157,7 +157,11 @@ export function AttributeCard({ inc, onDecision }: { inc: Incident; onDecision: 
     <Stage title="Attribute" question="What is actually broken, and who changed it?" right={<div className="flex gap-1"><Tag kind="rule" />{inc.ai.llm && <Tag kind="model" />}</div>}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={a.status === "attributed" ? "default" : "secondary"}>{verdict}</Badge>
-        <span className="text-xs">failure mode <b>{a.mode_info.mode}</b> (Envoy flag {a.mode_info.flag})</span>
+        {a.mode_info ? (
+          <span className="text-xs">failure mode <b>{a.mode_info.mode}</b> (Envoy flag {a.mode_info.flag})</span>
+        ) : (
+          <span className="text-muted-foreground text-xs">no failure mode classified from the signals</span>
+        )}
       </div>
 
       {f?.object && (
@@ -329,7 +333,8 @@ export function DecideCard({ inc, onApprove, onExecute }: {
           <div className="font-medium">Proposed actions {inc.plan.draft && <Badge variant="secondary">draft: confirm the cause first</Badge>}</div>
           {inc.plan.actions.map((a) => {
             const ch = inc.chain?.[a.id];
-            const canApprove = ["AWAITING_APPROVAL", "ESCALATED"].includes(inc.status) && ch?.verdict !== "allowed";
+            // A guard refusal cannot be approved away (the API refuses it too), so only held actions get the buttons.
+            const canApprove = ["AWAITING_APPROVAL", "ESCALATED"].includes(inc.status) && ch?.verdict === "needs_approval";
             const canRun = ["AWAITING_APPROVAL", "PLANNING"].includes(inc.status);
             return (
               <div key={a.id} className={`space-y-2 rounded-md border p-3 ${ch?.verdict === "refused" ? "border-red-300" : ""}`}>
@@ -371,7 +376,7 @@ export function DecideCard({ inc, onApprove, onExecute }: {
           {Object.keys(r.counters).length > 0 && <div>counters: {Object.entries(r.counters).map(([k, v]) => `${k} = ${n(v.value)} (${v.id})`).join(" · ")}</div>}
           <div className="text-muted-foreground">The error budget is charged on the user-visible rate only.</div>
         </div>
-        {inc.plan?.considered_not_proposed.map((c) => <div key={c.action} className="text-xs">Not proposed: <b>{c.action}</b>: {c.why_not}</div>)}
+        {(inc.plan?.considered_not_proposed ?? []).map((c) => <div key={c.action} className="text-xs">Not proposed: <b>{c.action}</b>: {c.why_not}</div>)}
         {inc.plan?.actions.map((a) => (
           <div key={a.id} className="text-xs">
             <b>{a.id}</b> {a.action}: {a.idempotency_class} · {a.reversibility} · blast radius {a.blast_radius} · args <span className="font-mono">{JSON.stringify(a.args)}</span>
@@ -392,6 +397,8 @@ export function VerifyCard({ inc, onVerify, onClose }: { inc: Incident; onVerify
   const v = inc.verification;
   const [note, setNote] = useState("");
   const started = inc.executions.length > 0 || ["VERIFYING", "RESOLVED"].includes(inc.status);
+  // The backend refuses closure without a verified recovery; the button follows the same rule instead of failing on click.
+  const canClose = inc.status === "VERIFYING" && !!v?.cause_removed && !!v?.symptom_resolved;
   const light = (ok: boolean | undefined, label: string) => (
     <div className="flex items-center gap-2"><span className={`h-3 w-3 rounded-full ${ok === undefined ? "bg-slate-300" : ok ? "bg-emerald-500" : "bg-red-500"}`} />{label}</div>
   );
@@ -406,7 +413,8 @@ export function VerifyCard({ inc, onVerify, onClose }: { inc: Incident; onVerify
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" disabled={inc.status !== "VERIFYING"} onClick={onVerify}>Run verification</Button>
             <Input className="h-8 max-w-56" placeholder="closure note" value={note} onChange={(e) => setNote(e.target.value)} />
-            <Button size="sm" disabled={inc.status === "RESOLVED"} onClick={() => onClose(note || "recovery verified")}>Close incident</Button>
+            <Button size="sm" disabled={!canClose} onClick={() => onClose(note || "recovery verified")}>Close incident</Button>
+            {!canClose && inc.status !== "RESOLVED" && <span className="text-muted-foreground self-center text-xs">Closing opens once both lights are green.</span>}
           </div>
           <More label="Show what was changed">
             {inc.executions.map((e, i) => (
