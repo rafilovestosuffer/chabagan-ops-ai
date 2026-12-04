@@ -92,3 +92,10 @@ Format: date + time (Asia/Dhaka) — decision · why · rejected alternatives ·
 - **Rejected:** rebuilding on the teammate branch (Rafi: build from `main` only); Docker for nginx and the Collector (RAM); eight new stage modules (one `STAGES` table wraps the existing functions instead); a 3-call cap that would stop scenario R before its loop guard.
 - **Evidence:** code audit and two independent reviews (technical, adversarial judge) on 4 Dec 19:00–19:15; `docs/research/fixtures-*.md`.
 - **Status:** locked.
+
+## 2026-12-04 22:05 — Proof Board generated from the test run; crashes in the model adapter go to a human
+- **Decision:** `docs/EVIDENCE.md` and `docs/evidence/proof.json` are written only by `cd backend; uv run python -m app.proof`. It runs pytest with a JUnit report and maps each test to R1–R17 by name in one table in `backend/app/proof.py`, labelled implemented / simulated / measured, with the commit and environment. The console shows it at `/proof` (`GET /api/proof`). A model adapter that raises anything unexpected is treated as "model unavailable" (`reasoning.call_model_safely`): the run ends with a human and the error is shown. An invalid lifecycle transition answers 409 `INVALID_TRANSITION`.
+- **Why:** judges ask "how do you know it works"; a board typed by hand could drift from the tests. The new chaos test showed that a crashing adapter returned HTTP 500 and lost the run.
+- **Rejected:** a hand-written evidence table; catching the exception inside each provider call (an unexpected crash would still escape the chain).
+- **Evidence:** `backend/tests/test_concurrency.py` (4 tests); proof board at d3c132c: 170 passed. The pipeline stage table (`application/pipeline.py`) and an event-replay rebuild of incident state were **not built**: listed as gaps in `docs/ARCHITECTURE.md`.
+- **Status:** locked.
