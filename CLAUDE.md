@@ -6,6 +6,7 @@
 ## Where to look first
 - Rules and scoring: `docs/RULES.md`. The problem and what we promised: `docs/PROBLEM.md`, `docs/KICKOFF.md` (requirements R1..Rn), `docs/PRD.md`, `docs/DEMO_SCRIPT.md`.
 - The contract: `backend/app/schemas.py` (source) → `shared/openapi.json` → `frontend/lib/api-types.ts` (generated). Endpoint list: `docs/API_CONTRACT.md`.
+- Backend code style (read before writing any backend Python): `backend/CODING_STYLE.md`.
 - Tasks: GitHub issues (`gh issue list`), plan snapshot in `docs/TASKS.md`. Decisions: `DECISION_LOG.md`.
 - Library docs, not memory (these APIs changed in 2025–2026): Next.js docs for the installed version are in `frontend/node_modules/next/dist/docs/` (see `frontend/AGENTS.md`); for Tailwind, shadcn/ui, FastAPI, pydantic, uv and Gemini fetch the official docs (those sites are pre-approved).
 
