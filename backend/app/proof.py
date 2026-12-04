@@ -57,7 +57,7 @@ REQUIREMENTS = [
     ("R16", "Guardrails outside the model: input, tool, output, policy, budget", "implemented",
      ["test_paraphrased_injection", "test_tool_not_on_allowlist", "test_unknown_evidence_id", "test_probability_and_invented",
       "test_r_faulty_model", "test_step_budget", "test_identical_tool_call", "test_breaker_opens",
-      "test_model_adapter_dying"]),
+      "test_model_adapter_dying", "test_guardrails.py", "test_redteam.py"]),
     ("R17", "Two API instances, load balancer, separate worker, shared outbox and keys", "measured",
      ["test_health.py", "test_outbox.py", "test_writer_not_blocked", "test_worker_crash_mid_job"]),
     ("Arch", "Hexagonal core, ports, no fixture identifiers in code", "implemented",

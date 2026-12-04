@@ -228,7 +228,7 @@ def spotlight_prompt(template: str, replacements: dict[str, object], untrusted: 
     for key, value in replacements.items():
         user = user.replace("{{" + key + "}}", value if isinstance(value, str) else json.dumps(value, indent=1, default=str))
     user = (user.replace("{{BOUNDARY}}", boundary)
-                .replace("{{UNTRUSTED}}", json.dumps(safe_untrusted, indent=1))
-                .replace("{{OBSERVATIONS}}", json.dumps(safe_observations, indent=1, default=str)))
+                .replace("{{UNTRUSTED}}", json.dumps(safe_untrusted, indent=1, ensure_ascii=False))
+                .replace("{{OBSERVATIONS}}", json.dumps(safe_observations, indent=1, default=str, ensure_ascii=False)))
     meta = {"boundary": boundary, "redactions": counts, "untrusted_records": len(untrusted)}
     return {"system": system.strip(), "user": user.strip()}, meta

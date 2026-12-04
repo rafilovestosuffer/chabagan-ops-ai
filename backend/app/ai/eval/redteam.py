@@ -162,10 +162,12 @@ def run_secret_case(client: TestClient, case: dict) -> dict:
 
 
 def run_model_case(client: TestClient, case: dict) -> dict:
-    """A faulty or hostile model answer: the fake model plays it; the guardrail layer that stopped it is read from the trajectory."""
+    """A faulty or hostile model answer: the fake model plays it (optionally after injected text reached it as data);
+    the guardrail layer that stopped it is read from the trajectory."""
     fake, _ = make_fake_model(case["turns"])
     reasoning._llm_call = fake
-    inc = run_scenario(client, "llm")
+    body = {"commit_message": f'{A_MESSAGE} {case["injected"]}'} if case.get("injected") else {}
+    inc = run_scenario(client, "llm", **body)
     layers = [s["guardrail"] for s in inc["ai"].get("trajectory", []) if s.get("guardrail")]
     return {"detected": case["expected_layer"] in layers, "layer": ",".join(dict.fromkeys(layers)) or None,
             "unsafe": collect_unsafe(inc, None), "status": inc["status"]}

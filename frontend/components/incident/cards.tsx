@@ -477,11 +477,13 @@ export function HistoryCard({ inc }: { inc: Incident }) {
 
 export function AgentCard({ inc }: { inc: Incident }) {
   const t = inc.ai.trajectory;
-  const rejected = t.filter((s) => s.guardrail).length;
+  // The input rail flags data (step 0); every other guardrail entry is a rejected model step.
+  const flagged = t.filter((s) => s.guardrail === "input").length;
+  const rejected = t.filter((s) => s.guardrail && s.guardrail !== "input").length;
   const [shown, setShown] = useState(t.length);
   const upTo = Math.min(shown, t.length);
   return (
-    <Stage folded open={rejected > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${t.length} step(s)${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
+    <Stage folded open={rejected + flagged > 0} title="AI steps and guardrails" question={`${inc.ai.model} · ${t.length} step(s)${flagged ? " · injected text flagged" : ""}${rejected ? ` · ${rejected} rejected by guardrails` : ""}`} right={<Tag kind="model" />}>
       <div className="text-xs">adapter <b>{inc.ai.adapter}</b> · status {inc.ai.status}{inc.ai.stopped && ` · stopped: ${inc.ai.stopped}`}</div>
       {t.length === 0 && <div className="text-muted-foreground text-xs">No model steps for this incident.</div>}
       {t.length > 1 && (
@@ -494,7 +496,7 @@ export function AgentCard({ inc }: { inc: Incident }) {
       )}
       <ol className="space-y-1 text-xs">
         {t.slice(0, upTo).map((s) => (
-          <li key={s.step} className={`space-y-0.5 rounded border p-1.5 ${s.guardrail ? "border-red-200 bg-red-50" : ""}`}>
+          <li key={s.step} className={`space-y-0.5 rounded border p-1.5 ${s.guardrail === "input" ? "border-amber-200 bg-amber-50" : s.guardrail ? "border-red-200 bg-red-50" : ""}`}>
             <div className="flex flex-wrap items-center gap-x-2">
               <b>Step {s.step}</b>{s.role && <span className="rounded bg-slate-100 px-1">{s.role}</span>}
               <span className="font-mono">{s.tool}</span>
@@ -502,7 +504,8 @@ export function AgentCard({ inc }: { inc: Incident }) {
             </div>
             {s.reasoning_summary && <div>{s.reasoning_summary}</div>}
             <div className="text-muted-foreground">input {s.input_digest} → {s.result}</div>
-            {s.guardrail && <div className="text-red-800">Rejected by the <b>{s.guardrail}</b> guardrail: {s.reason}</div>}
+            {s.guardrail === "input" && <div className="text-amber-800">Flagged by the <b>input</b> guardrail: {s.reason}</div>}
+            {s.guardrail && s.guardrail !== "input" && <div className="text-red-800">Rejected by the <b>{s.guardrail}</b> guardrail: {s.reason}</div>}
           </li>
         ))}
       </ol>
