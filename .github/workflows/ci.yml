@@ -48,7 +48,7 @@ jobs:
       - name: Type check
         if: hashFiles('frontend/package-lock.json') != ''
         working-directory: frontend
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
       - name: Production build
         if: hashFiles('frontend/package-lock.json') != ''
