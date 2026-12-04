@@ -1,7 +1,7 @@
 // Shared labels and colours for the incident screens, so the queue, badges, stepper and decision panel agree.
 // Also turns API errors into one plain sentence for the operator (the code stays visible in small text).
 
-import { ApiError } from "@/lib/api";
+import { ApiError, bst } from "@/lib/api";
 
 export const ROLES = ["sre", "platform", "service_owner", "manager"];
 export const ACTORS: Record<string, string> = { sre: "nusrat.sre", platform: "arif.platform", service_owner: "mitu.ledger-owner", manager: "kamal.manager" };
@@ -63,4 +63,10 @@ export function explainError(e: unknown): { text: string; code?: string } {
 export function shortTime(iso: string | null | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", hour12: false }) + " BST";
+}
+
+/** Replace ISO timestamps inside backend sentences ("since 2026-12-03T01:35:00+06:00") with "3 Dec, 01:35 BST". */
+const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})/g;
+export function humanize(text: string | null | undefined): string {
+  return (text ?? "").replace(ISO, (m) => bst(m)).replace(/ -> /g, " → ").replace(/ >= /g, " ≥ ").replace(/ <= /g, " ≤ ");
 }

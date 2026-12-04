@@ -445,7 +445,7 @@ function AlertItem({ a }: { a: Alert }) {
             <dt className="text-muted-foreground">Last fired</dt><dd className="tabular-nums">{bstTime(a.last_fired_at)}</dd>
             <dt className="text-muted-foreground">Last cleared</dt><dd className="tabular-nums">{a.last_fired_at && !a.last_cleared_at ? "not yet" : bstTime(a.last_cleared_at)}</dd>
             {a.evidence.length > 0 && (
-              <><dt className="text-muted-foreground">Evidence</dt><dd className="space-y-0.5 tabular-nums">{a.evidence.map((e) => <div key={e}>{e}</div>)}</dd></>
+              <><dt className="text-muted-foreground">Evidence</dt><dd className="space-y-0.5 tabular-nums">{a.evidence.map((e) => <div key={e}>{e.replace(/\d+\.\d{4,}/g, (m) => Number(m).toFixed(1))}</div>)}</dd></>
             )}
             {a.reason && <><dt className="text-muted-foreground">Note</dt><dd>{a.reason}</dd></>}
           </>

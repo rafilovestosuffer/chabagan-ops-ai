@@ -31,5 +31,7 @@ export function pct(x: number | null | undefined, digits = 2): string {
 export function bst(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return d.toLocaleString("en-GB", { timeZone: "Asia/Dhaka", hour12: false }) + " BST";
+  if (Number.isNaN(d.getTime())) return iso;
+  // "3 Dec, 01:34 BST": day and minute are what an on-call engineer reads; the full value stays in title attributes.
+  return d.toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) + " BST";
 }

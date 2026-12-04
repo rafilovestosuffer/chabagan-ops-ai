@@ -4,7 +4,7 @@
 
 import { AppHeader } from "@/components/app-header";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, bst } from "@/lib/api";
 
 type Test = { file: string; name: string; seconds: number; passed: boolean };
 type Row = { requirement: string; what: string; label: string; tests: Test[]; passed: number; total: number };
@@ -65,7 +65,7 @@ export default function ProofPage() {
           <section className="bg-card rounded-xl border p-4 text-sm">
             <div className="font-medium">Pytest: {board.summary}</div>
             <div className="text-muted-foreground text-xs">
-              Generated {new Date(board.generated_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} BST · commit {board.commit} · {board.environment}.
+              Generated {bst(board.generated_at)} · commit {board.commit} · {board.environment}.
               Written by a script from the test run; nothing here is typed by hand.
             </div>
           </section>

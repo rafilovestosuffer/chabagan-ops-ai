@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pct } from "@/lib/api";
+import { humanize } from "@/lib/ui";
 import type { Action, Incident } from "@/lib/incident";
 import { AiDownNote } from "@/components/incident/ai-down";
 
@@ -44,19 +45,19 @@ export function ChangeList({ inc, action }: { inc: Incident; action: Action }) {
 }
 
 function Shell({ tone, icon, title, children, footer }: { tone: "amber" | "red" | "sky" | "green" | "slate"; icon: React.ReactNode; title: string; children: React.ReactNode; footer?: React.ReactNode }) {
-  const ring = { amber: "border-amber-300 bg-amber-50/60", red: "border-red-300 bg-red-50/60", sky: "border-sky-300 bg-sky-50/60", green: "border-emerald-300 bg-emerald-50/60", slate: "border-slate-200 bg-slate-50" }[tone];
+  const edge = { amber: "before:bg-amber-500", red: "before:bg-red-600", sky: "before:bg-sky-600", green: "before:bg-emerald-600", slate: "before:bg-slate-300" }[tone];
+  const chip = { amber: "bg-amber-50 text-amber-800 border-amber-200", red: "bg-red-50 text-red-800 border-red-200", sky: "bg-sky-50 text-sky-800 border-sky-200", green: "bg-emerald-50 text-emerald-800 border-emerald-200", slate: "bg-slate-50 text-slate-700 border-slate-200" }[tone];
   const label = { amber: "Needs you now", red: "Needs a human owner", sky: "In progress", green: "Done", slate: "Nothing needs you" }[tone];
   return (
-    <section aria-label="Next decision" className={`space-y-3 rounded-xl border-2 p-4 ${ring}`}>
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <div className="text-muted-foreground text-xs font-medium">{label}</div>
-          <h3 className="text-base font-semibold leading-snug">{title}</h3>
+    <section aria-label="Next decision" className={`bg-card relative overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(16,24,20,0.04)] before:absolute before:inset-y-0 before:left-0 before:w-1 ${edge}`}>
+      <div className="space-y-4 p-5 pl-6">
+        <div className="space-y-2">
+          <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${chip}`}>{icon}{label}</span>
+          <h2 className="max-w-[70ch] text-lg leading-snug font-semibold">{title}</h2>
         </div>
+        <div className="space-y-4 text-sm">{children}</div>
       </div>
-      <div className="space-y-3 text-sm">{children}</div>
-      {footer && <div className="text-muted-foreground border-t pt-2 text-xs">{footer}</div>}
+      {footer && <div className="text-muted-foreground border-t bg-[#f7f9f8] px-6 py-2.5 text-xs">{footer}</div>}
     </section>
   );
 }
@@ -80,13 +81,13 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
   const reasonBox = (placeholder: string, onEnter?: () => void) => (
     <form className="flex-1" onSubmit={(e) => { e.preventDefault(); if (reason.trim() && !h.busy) onEnter?.(); }}>
       <label className="sr-only" htmlFor={`reason-${inc.id}`}>Reason</label>
-      <Input id={`reason-${inc.id}`} className="h-9 min-w-56 bg-white" placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input id={`reason-${inc.id}`} className="h-10 min-w-64 bg-white text-sm" placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
     </form>
   );
   const needReason = !reason.trim() && <span className="text-muted-foreground text-xs">Type a reason to enable the buttons.</span>;
   const executeButton = (a: Action, label = "Execute the fix") => (
     <ConfirmButton
-      size="default" disabled={h.busy} label={label} confirmLabel="Execute"
+      size="lg" className="h-10 px-4" disabled={h.busy} label={label} confirmLabel="Execute"
       title={`Execute ${human(a.ladder_level)}?`}
       description={<>
         <ChangeList inc={inc} action={a} />
@@ -105,19 +106,19 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
       const noPlan = inc.status === "ATTRIBUTED" && !inc.plan;
       const question = inc.ai.llm?.question_for_author ?? inc.attribution.gaps[0];
       return (
-        <Shell tone="amber" icon={<CircleAlert className="size-5 text-amber-600" />} footer={who}
+        <Shell tone="amber" icon={<CircleAlert className="size-3.5" />} footer={who}
           title={noPlan ? "Cause found, but the AI did not plan a fix (it may only watch). Confirm the cause to build the plan." : inc.attribution.status === "attributed" ? "Check the cause before anything is changed" : "The evidence is not strong enough for the platform to decide alone. Is this the cause?"}>
           {aiDown}
-          <div className="rounded-md border bg-white p-3">
-            <div className="text-muted-foreground text-xs">{inc.attribution.status === "attributed" ? "Cause found" : inc.attribution.status === "correlated" ? "Likely cause (correlated, not proven)" : "Platform reading"}</div>
-            <div className="font-medium">{cause}</div>
-            {f?.author && <div className="text-xs">changed by <b>{f.author}</b>{f.change_event && <> · {f.change_event}</>}</div>}
-            {question && <div className="mt-1 text-xs"><b>Open question:</b> {question}</div>}
+          <div className="rounded-lg border bg-[#f7f9f8] p-3.5">
+            <div className="text-muted-foreground mb-0.5 text-xs">{inc.attribution.status === "attributed" ? "Cause found" : inc.attribution.status === "correlated" ? "Likely cause (correlated, not proven)" : "Platform reading"}</div>
+            <div className="text-[15px] font-semibold">{cause}</div>
+            {f?.author && <div className="text-muted-foreground mt-0.5 text-[13px]">Changed by <span className="text-foreground font-medium">{f.author}</span>{f.change_event && <> in <span className="font-mono text-xs">{f.change_event}</span></>}</div>}
+            {question && <div className="mt-2 text-[13px]"><b className="font-semibold">Open question:</b> {humanize(question)}</div>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {reasonBox("Why do you agree or disagree?", () => h.onDecision("confirm", reason))}
-            <Button disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("confirm", reason)}>Confirm cause</Button>
-            <Button variant="outline" disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("decline", reason)}>Decline</Button>
+            <Button size="lg" className="h-10 px-4" disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("confirm", reason)}>Confirm cause</Button>
+            <Button size="lg" variant="outline" className="h-10 px-4" disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("decline", reason)}>Decline</Button>
           </div>
           <div className="flex flex-wrap items-center gap-3">{needReason}{jump("attribute", "See the evidence or correct the intent")}</div>
         </Shell>
@@ -128,18 +129,18 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
       if (held) {
         const holds = inc.chain?.[held.id]?.decisions.filter((d) => d.decision === "REQUIRE_APPROVAL" && d.guard !== "approval") ?? [];
         return (
-          <Shell tone="amber" icon={<ShieldAlert className="size-5 text-amber-600" />} footer={who} title="A safety check is holding the fix. Approve or reject it.">
+          <Shell tone="amber" icon={<ShieldAlert className="size-3.5" />} footer={who} title="A safety check is holding the fix. Approve or reject it.">
             {aiDown}
-            <div className="rounded-md border bg-white p-3"><ChangeList inc={inc} action={held} /></div>
+            <div className="rounded-lg border bg-[#f7f9f8] p-3.5"><ChangeList inc={inc} action={held} /></div>
             <div className="space-y-1">
               {holds.map((d) => (
-                <div key={d.guard} className="rounded border border-amber-200 bg-white px-2 py-1 text-xs"><b>Held by {human(d.guard)}:</b> {d.reason}</div>
+                <div key={d.guard} className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-[13px]"><ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-700" /><span><b className="font-semibold">Held by {human(d.guard)}.</b> {humanize(d.reason)}</span></div>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {reasonBox("Approval reason (required)", () => h.onApprove(held, "approve", reason))}
-              <Button disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "approve", reason)}>Approve</Button>
-              <Button variant="outline" disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "reject", reason)}>Reject</Button>
+              <Button size="lg" className="h-10 px-4" disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "approve", reason)}>Approve</Button>
+              <Button size="lg" variant="outline" className="h-10 px-4" disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "reject", reason)}>Reject</Button>
             </div>
             <div className="flex flex-wrap items-center gap-3">{needReason}{jump("decide", "Edit the values or see every safety check")}</div>
           </Shell>
@@ -148,15 +149,15 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
       if (ready) {
         const by = approvedBy(ready);
         return (
-          <Shell tone="amber" icon={<CircleCheck className="size-5 text-emerald-600" />} footer={who}
+          <Shell tone="amber" icon={<CircleCheck className="size-3.5" />} footer={who}
             title={by ? `Approved by ${by.actor}. Execute the fix.` : "Every safety check passed. Execute the fix."}>
-            <div className="rounded-md border bg-white p-3"><ChangeList inc={inc} action={ready} /></div>
+            <div className="rounded-lg border bg-[#f7f9f8] p-3.5"><ChangeList inc={inc} action={ready} /></div>
             <div className="flex flex-wrap items-center gap-3">{executeButton(ready)}{jump("decide", "See the safety checks")}</div>
           </Shell>
         );
       }
       return (
-        <Shell tone="amber" icon={<CircleAlert className="size-5 text-amber-600" />} footer={who} title="No action is allowed to run yet.">
+        <Shell tone="amber" icon={<CircleAlert className="size-3.5" />} footer={who} title="No action is allowed to run yet.">
           <div className="text-xs">{refused.map((a) => <div key={a.id}><b>{cap(a.ladder_level)}</b> refused: {inc.chain?.[a.id]?.reason}</div>)}</div>
           {jump("decide", "See the plan")}
         </Shell>
@@ -165,11 +166,11 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
     case "ESCALATED": {
       const owner = actions.find((a) => a.action === "escalate")?.target;
       return (
-        <Shell tone="red" icon={<ShieldAlert className="size-5 text-red-600" />} footer={who}
+        <Shell tone="red" icon={<ShieldAlert className="size-3.5" />} footer={who}
           title={`The platform will not act here on its own. ${owner ? `It has handed the incident to ${human(owner)}.` : "A human owns the next step."}`}>
           <div className="space-y-1">
             {refused.map((a) => (
-              <div key={a.id} className="rounded border border-red-200 bg-white px-2 py-1 text-xs">
+              <div key={a.id} className="rounded-lg border border-red-200 bg-red-50/60 px-3 py-2 text-[13px]">
                 <b>{cap(a.ladder_level)} refused by {human(inc.chain?.[a.id]?.refused_by ?? "a safety check")}:</b> {inc.chain?.[a.id]?.reason}
               </div>
             ))}
@@ -178,7 +179,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
           {held ? (
             <div className="flex flex-wrap items-center gap-2">
               {reasonBox("Reason to approve anyway (required)", () => h.onApprove(held, "approve", reason))}
-              <Button disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "approve", reason)}>Approve {human(held.ladder_level)} instead</Button>
+              <Button size="lg" className="h-10 px-4" disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "approve", reason)}>Approve {human(held.ladder_level)} instead</Button>
             </div>
           ) : null}
           <div className="flex flex-wrap gap-3">{jump("controls", "Take over or change severity")}{jump("decide", "See why")}</div>
@@ -187,7 +188,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
     }
     case "EXECUTING":
       return (
-        <Shell tone="sky" icon={<Loader2 className="size-5 animate-spin text-sky-600" />} title="Applying the fix once. This page updates by itself.">
+        <Shell tone="sky" icon={<Loader2 className="size-3.5 animate-spin" />} title="Applying the fix once. This page updates by itself.">
           <div className="text-xs">The action is queued in the outbox; a worker applies it exactly once.</div>
         </Shell>
       );
@@ -195,7 +196,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
       const v = inc.verification;
       const green = !!v?.cause_removed && !!v?.symptom_resolved;
       return (
-        <Shell tone="amber" icon={<CircleAlert className="size-5 text-amber-600" />} footer={who}
+        <Shell tone="amber" icon={<CircleAlert className="size-3.5" />} footer={who}
           title={!v ? "The fix ran. Check that it worked." : green ? "Both checks are green. Close the incident." : "Recovery is not confirmed yet."}>
           {v && (
             <div className="flex flex-wrap gap-4 text-sm">
@@ -203,11 +204,11 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
               <span className="text-muted-foreground text-xs">errors after the fix {pct(v.post_window.error_ratio, 3)} (simulated)</span>
             </div>
           )}
-          {!v && <Button disabled={h.busy} onClick={h.onVerify}>Run verification</Button>}
+          {!v && <div><Button size="lg" className="h-10 px-4" disabled={h.busy} onClick={h.onVerify}>Run verification</Button></div>}
           {v && green && (
             <div className="flex flex-wrap items-center gap-2">
               {reasonBox("Closure note (what fixed it)")}
-              <ConfirmButton size="default" disabled={h.busy} label="Close incident" confirmLabel="Close incident" title="Close this incident?"
+              <ConfirmButton size="lg" className="h-10 px-4" disabled={h.busy} label="Close incident" confirmLabel="Close incident" title="Close this incident?"
                 description={<>Closing is a human act. The error budget this incident used is recorded, and you can reopen it later from Human controls.</>}
                 onConfirm={() => h.onClose(reason.trim() || "recovery verified")} />
             </div>
@@ -217,14 +218,14 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
     }
     case "RESOLVED":
       return (
-        <Shell tone="green" icon={<CircleCheck className="size-5 text-emerald-600" />} title={`Resolved and closed${inc.closure ? ` by ${inc.closure.by}` : ""}.`}>
+        <Shell tone="green" icon={<CircleCheck className="size-3.5" />} title={`Resolved and closed${inc.closure ? ` by ${inc.closure.by}` : ""}.`}>
           {inc.closure && <div className="text-xs">&quot;{inc.closure.note}&quot; · error budget used by this incident <b>{pct(inc.closure.budget_consumed_fraction)}</b></div>}
           {jump("controls", "Read the post-incident review")}
         </Shell>
       );
     default:
       return (
-        <Shell tone="sky" icon={<Loader2 className="size-5 animate-spin text-sky-600" />} title="The platform is measuring the errors and looking for the cause.">
+        <Shell tone="sky" icon={<Loader2 className="size-3.5 animate-spin" />} title="The platform is measuring the errors and looking for the cause.">
           <div className="text-xs">This takes a few seconds; with the Gemini model, 10–25 s.</div>
         </Shell>
       );
@@ -245,24 +246,23 @@ export function SummaryTiles({ inc }: { inc: Incident }) {
   const burning = o.advanced ? `${pct(o.advanced.sli.error_ratio)} of requests fail (72 h)` : `${pct(o.indicator.error_ratio)} of requests fail`;
   const alert = o.ladder.page ? "paging on-call" : o.ladder.ticket ? "ticket raised" : o.minutes_to_tier1 !== null ? `page in about ${o.minutes_to_tier1} min` : "no alert";
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid divide-y border-t sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x [&>*]:border-border sm:[&>*:nth-child(n+3)]:border-t xl:[&>*:nth-child(n+3)]:border-t-0">
       <Tile q="What is burning" a={burning} sub={`${inc.severity} · ${alert}`} />
       <Tile q="What is broken" a={f?.object ? `${f.object}` : f?.statement ?? f?.reason ?? "not known yet"} sub={f?.fields?.map((x) => field(x.field)).join(", ")} />
       <Tile q="What to do" a={primary ? `${human(primary.ladder_level)} ${primary.target}` : "no plan yet"}
         sub={verdict ? { allowed: "safety checks passed", needs_approval: "held for a human approval", refused: "refused by a safety check" }[verdict] : undefined} />
-      <Tile q="Already handled" a={inc.taken_over_by ? `${inc.taken_over_by.actor} took over` : lastHuman ? `${lastHuman.actor}: ${human(lastHuman.event_type)}` : "No human has acted yet"}
-        sub={lastHuman?.note} />
+      <Tile q="Already handled" a={inc.taken_over_by ? `${inc.taken_over_by.actor} took over` : lastHuman ? `${human(lastHuman.event_type)} by ${lastHuman.actor}` : "No human has acted yet"}
+        sub={lastHuman?.note?.replace(/^[A-Z_]+ -> [A-Z_]+:\s*/, "")} />
     </div>
   );
 }
 
 function Tile({ q, a, sub }: { q: string; a: string; sub?: string }) {
   return (
-    <div className="min-w-0 rounded-lg border bg-white p-2.5">
-      <div className="text-muted-foreground text-xs">{q}</div>
-      <div className="truncate text-sm font-semibold" title={a}>{a}</div>
-      {sub && <div className="text-muted-foreground line-clamp-2 text-xs" title={sub}>{sub}</div>}
+    <div className="min-w-0 px-5 py-3.5">
+      <div className="text-muted-foreground text-xs font-medium">{q}</div>
+      <div className="mt-0.5 truncate text-[15px] font-semibold first-letter:uppercase" title={a}>{a}</div>
+      {sub && <div className="text-muted-foreground mt-0.5 line-clamp-2 text-xs" title={sub}>{humanize(sub)}</div>}
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 "use client";
-// One header for every page: product name, what this page is for, the three-page nav, and page-specific controls.
+// One top bar for every page: product, the page nav, page-specific controls and the live status.
+// It breaks out of the page container so it always spans the full window and stays on top while scrolling.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,27 +16,44 @@ const NAV = [
 export function AppHeader({ subtitle, children, status }: { subtitle: string; children?: React.ReactNode; status?: React.ReactNode }) {
   const path = usePathname();
   return (
-    <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b pb-3">
-      <div className="mr-auto min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="grid size-7 place-items-center rounded-md bg-emerald-700 text-xs font-bold text-white" aria-hidden>CB</span>
-          <h1 className="text-lg font-semibold tracking-tight">CHA-BAGAN OPS AI</h1>
+    <header className="relative z-30 lg:sticky lg:top-0 -mt-4 mb-5 w-screen border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85"
+      style={{ marginLeft: "calc(50% - 50vw)" }}>
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Cha-Bagan Ops AI, incidents">
+          <Leaf />
+          <span className="leading-tight">
+            <span className="block text-[15px] font-semibold tracking-tight">Cha-Bagan Ops AI</span>
+            <span className="text-muted-foreground block text-xs">{subtitle}</span>
+          </span>
+        </Link>
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-0.5 text-[13px]">
+          {NAV.map(({ href, label, icon: Icon }) => {
+            const active = path === href;
+            return (
+              <Link key={href} href={href} aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                <Icon className="size-4" />{label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          {children}
+          {status && <div className="text-muted-foreground flex items-center text-xs" aria-live="polite">{status}</div>}
         </div>
-        <div className="text-muted-foreground text-xs">{subtitle}</div>
       </div>
-      <nav aria-label="Main" className="flex flex-wrap items-center gap-1 text-sm">
-        {NAV.map(({ href, label, icon: Icon }) => {
-          const active = path === href;
-          return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 ${active ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
-              <Icon className="size-4" />{label}
-            </Link>
-          );
-        })}
-      </nav>
-      {children}
-      {status && <div className="text-xs tabular-nums" aria-live="polite">{status}</div>}
     </header>
+  );
+}
+
+/** The product mark: a tea leaf (cha-bagan = tea garden), drawn once here. */
+function Leaf() {
+  return (
+    <span className="bg-primary grid size-8 place-items-center rounded-lg" aria-hidden>
+      <svg viewBox="0 0 24 24" className="size-[18px] fill-none stroke-white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z" />
+        <path d="M5 19 13 11" />
+      </svg>
+    </span>
   );
 }
