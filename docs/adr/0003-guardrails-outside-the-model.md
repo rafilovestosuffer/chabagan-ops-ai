@@ -47,6 +47,23 @@ intent hold carries a question); `backend/tests/test_guards.py::test_ai_intent_c
 `backend/tests/test_scenarios.py::test_r_faulty_model_outputs_rejected_by_named_guardrail` (layers output, output, tool,
 policy, then budget); `docs/EVAL.md` (scenario R: rejection layers match, incident ESCALATED).
 
+## Hardening (4 Dec 2026, 23:00–23:50; DECISION_LOG entry of 23:50)
+
+- Input rail moved into `ai/guardrails.py`: text is normalised (NFKC, Cyrillic/Greek look-alikes, zero-width and bidi
+  characters removed) before the detector runs; fake prompt structure (fence markers, chat-template role tokens,
+  `system:` lines) is flagged too; secrets and e-mails are redacted from the copy sent to the provider (the evidence
+  store keeps the original); the data blocks carry a random per-call boundary and fence look-alikes inside data are
+  neutralised; the rules go in the system message and the data in the user message. The input decision is trajectory
+  step 0 (`reasoning.build_input_step`).
+- Output rail additions: `check_log_quote` (the log words the model quotes must be in the log line it cites; before
+  this, only intent quotes were checked), `check_owner` (service in the context, team owns it, author wrote a change),
+  `check_free_text` (no approval/autonomy claim and no secret in narrative, question, rationale, unknowns). The
+  reasoning summary is redacted before it is stored.
+- Budget additions: `max_tokens` on every model call (`reasoning.MAX_OUTPUT_TOKENS`), a prompt-size cap that drops the
+  oldest observations first, span attributes truncated like other text.
+- Every guardrail is a row in `ai/registry.py` (served by `GET /api/guardrails`, shown on `/guardrails`); the red-team
+  suite `ai/eval/redteam.py` measures them (`docs/evidence/redteam.json`). Full write-up: `docs/GUARDRAILS.md`.
+
 ## Consequences
 
 - The platform works with no model at all: the `rules` adapter runs the same agent loop with a fixed tool plan
