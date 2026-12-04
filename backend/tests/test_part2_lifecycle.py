@@ -97,3 +97,26 @@ def test_dashboard_still_answers_after_a_part2_incident(c):
     run(c, "I")
     assert c.get("/api/observability").status_code == 200
     assert c.get("/api/incidents").status_code == 200
+
+
+def _approve_and_execute(c, inc, key):
+    action = inc["plan"]["actions"][0]
+    c.post(f"/api/incidents/{inc['id']}/approvals", json={**SRE, "action_id": action["id"], "decision": "approve", "rationale": "ok"})
+    c.post(f"/api/incidents/{inc['id']}/actions", json={**SRE, "action_id": action["id"], "idempotency_key": key})
+    return c.get(f"/api/incidents/{inc['id']}").json()
+
+
+def test_revert_conflict_is_a_field_level_patch_that_passes_ci(c):
+    """R11: a plain revert would also undo the later EMERGENCY- commit; the PR restores only maxConnections."""
+    inc = run(c, "gitops-revert-conflict")
+    assert inc["gitops"]["revert"]["mode"] == "field_patch"
+    after = _approve_and_execute(c, inc, "rc-1")
+    assert after["saga"]["status"] == "completed" and after["status"] == "VERIFYING"
+
+
+def test_sync_window_pauses_the_saga_and_hands_it_to_a_human(c):
+    inc = run(c, "gitops-sync-window")
+    after = _approve_and_execute(c, inc, "sw-1")
+    assert after["saga"]["status"] == "paused" and after["status"] == "ESCALATED"
+    assert "04:00" in after["saga"]["steps"][-1]["reason"]
+    assert not [j for j in [store.claim_job("probe", 30)] if j and j["kind"] == "apply_action"]  # no retry loop

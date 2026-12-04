@@ -48,6 +48,8 @@ def _find_revert(att: dict) -> dict | None:
         return None
     for cause_field in finding["fields"]:
         for c in att.get("candidates", []):
+            if c.get("undone_by"):
+                continue  # a fix the controller undid again (Flux) did not remove the cause
             for f in c["fields"]:
                 same_place = c["object"] == finding["object"] and f["field"] == cause_field["field"]
                 if same_place and f["current_value"] == cause_field["previous_value"] and c["at"] > finding["at"]:

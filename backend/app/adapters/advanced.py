@@ -10,7 +10,10 @@ from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 from app.adapters import fixtures
-from app.domain import changes, counters
+from app.domain import counters
+from app.domain.changes import common as changes_common
+from app.domain.changes import events as change_events
+from app.domain.changes import evidence as changes_evidence
 
 # --------------------------------------------------------------------
 # CONSTANTS
@@ -61,15 +64,6 @@ def format_nanos(nanos: str | int | None, zone: timezone) -> str | None:
         return None
     seconds = int(nanos) / 1_000_000_000
     return datetime.fromtimestamp(seconds, tz=zone).isoformat()
-
-
-def format_selector(name: str, labels: dict) -> str:
-    """Return a PromQL selector name{k="v",...} with sorted, escaped label values."""
-    parts: list[str] = []
-    for key in sorted(labels):
-        value = str(labels[key]).replace("\\", "\\\\").replace('"', '\\"')
-        parts.append(f'{key}="{value}"')
-    return name + "{" + ",".join(parts) + "}"
 
 
 def read_attribute_value(value: dict) -> object:
@@ -178,9 +172,9 @@ def summarise_series(series: dict, window: dict) -> dict:
     totals, gaps = counters.running_total(series["values"])
     first = counters.first_increase(totals)
     is_gauge = series["type"] == "gauge"
-    selector = format_selector(series["name"], series["labels"])
+    selector = changes_evidence.format_selector(series["name"], series["labels"])
     hours = int(window["points"] * window["step_seconds"] / 3600)
-    value = changes.read_last_gauge(series["values"]) if is_gauge else totals[-1]
+    value = changes_common.read_last_gauge(series["values"]) if is_gauge else totals[-1]
     query = f"max_over_time({selector}[{hours}h])" if is_gauge else f"increase({selector}[{hours}h])"
     return {
         "id": series["id"],
@@ -191,8 +185,8 @@ def summarise_series(series: dict, window: dict) -> dict:
         "window_start": window["start"],
         "window_end": window["end"],
         "first_increase_minute": first,
-        "first_increase_at": changes.format_minute(window, first) if first is not None else None,
-        "resets": changes.count_resets(series["values"]),
+        "first_increase_at": changes_common.format_minute(window, first) if first is not None else None,
+        "resets": changes_common.count_resets(series["values"]),
         "gap_minutes": sorted(gaps),
         "backend": "metrics",
         "query": query,
@@ -365,13 +359,14 @@ def count_change_events(events: list[dict]) -> dict[str, int]:
 
 
 def find_sync_times(events: list[dict]) -> dict[str, str]:
-    """Return revision -> time of the first GitOps event that applied it (skipped or failed syncs do not count)."""
+    """Return revision -> time of the first GitOps event that applied it. Skipped or failed syncs do not count, nor
+    does a drift correction: it re-applies a revision that was already live, so it does not date the first sync."""
     synced: dict[str, str] = {}
     for raw in events:
         if raw.get("source") != "gitops" or not raw.get("revision"):
             continue
         result = str(raw.get("result") or "").lower()
-        if "skip" in result or "fail" in result:
+        if "skip" in result or "fail" in result or "drift" in result:
             continue
         if raw["revision"] not in synced:
             synced[raw["revision"]] = raw["at"]
@@ -399,8 +394,8 @@ def normalise_change(raw: dict, record_count: int, synced: dict[str, str]) -> di
         "repository": raw.get("repo"), "path": raw.get("path") or raw.get("resource"), "object": build_object(raw),
         "field": field, "previous": raw.get("previous"), "current": current,
         "author": author, "merged_by": merged_by,
-        "principal_type": changes.classify_principal(author),
-        "merger_type": changes.classify_principal(merged_by) if merged_by else None,
+        "principal_type": change_events.classify_principal(author),
+        "merger_type": change_events.classify_principal(merged_by) if merged_by else None,
         "committed_at": raw.get("at") if is_git else None, "merged_at": raw.get("merged_at"),
         "synced_at": synced.get(change_event) if is_git else None,
         "message": raw.get("message"), "change_record": raw.get("change_record"),

@@ -36,8 +36,6 @@ CREATE INDEX IF NOT EXISTS outbox_status ON outbox(status, not_before);
 CREATE TABLE IF NOT EXISTS workers (name TEXT PRIMARY KEY, pid INTEGER, heartbeat_at TEXT NOT NULL, jobs_done INTEGER NOT NULL DEFAULT 0);
 """
 
-TABLES = ("incidents", "events", "idempotency_keys", "settings", "outbox", "workers")
-
 
 def now_utc() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -191,8 +189,10 @@ def reset() -> None:
     already holds a connection keeps working (unlinking the file under them would split the store in two)."""
     init()
     with transaction() as conn:
-        for table in TABLES:
-            conn.execute(f"DELETE FROM {table}")  # noqa: S608 - table names come from the constant above
+        # Every table in the file, including the telemetry tables other adapters create in the same store.
+        tables = [r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+        for table in tables:
+            conn.execute(f'DELETE FROM "{table}"')  # noqa: S608 - names come from sqlite_master, not from a request
 
 
 def count_recent_events(conn, event_type: str, actor: str, seconds: int) -> int:
