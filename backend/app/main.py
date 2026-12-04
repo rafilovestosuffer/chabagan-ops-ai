@@ -18,6 +18,7 @@ from app.adapters import fixtures, selfmetrics, store
 from app.ai import breaker
 from app.application import advanced, controls, observability, service
 from app.application.service import ApiError
+from app.domain.lifecycle import InvalidTransition
 from app.routers import health as health_router
 from app.routers import otlp
 from app.schemas import Observability
@@ -62,6 +63,13 @@ async def measure(request: Request, call_next):
 @app.exception_handler(ApiError)
 async def api_error(_: Request, exc: ApiError) -> JSONResponse:
     return JSONResponse(status_code=exc.status, content={"error": exc.code, "message": exc.message, "detail": exc.detail})
+
+
+@app.exception_handler(InvalidTransition)
+async def invalid_transition(_: Request, exc: InvalidTransition) -> JSONResponse:
+    """The routes check the status first; if two requests race past that check, the loser gets a clear 409, not a 500."""
+    return JSONResponse(status_code=409, content={"error": "INVALID_TRANSITION", "message": str(exc),
+                                                  "detail": "reload the incident and retry from its current state"})
 
 
 class Actor(BaseModel):

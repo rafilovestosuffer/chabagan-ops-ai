@@ -90,3 +90,15 @@ def test_model_adapter_dying_mid_run_leaves_the_incident_with_a_human(c, monkeyp
     assert inc["attribution"]["status"] == "attributed"  # the rules result is kept; nothing is lost
     listed = [i["id"] for i in c.get("/api/incidents").json()["incidents"]]
     assert listed.count(inc["id"]) == 1
+
+
+def test_an_invalid_transition_is_a_409_not_a_500(c, monkeypatch):
+    from app.domain import lifecycle
+
+    def refuse(*args, **kwargs):
+        raise lifecycle.InvalidTransition("RESOLVED", "EXECUTING")
+
+    monkeypatch.setattr(service, "close", refuse)
+    inc = c.post("/api/scenarios/A/run", json={"reading": "corrected"}).json()
+    r = c.post(f"/api/incidents/{inc['id']}/closure", json={**SRE, "note": "done"})
+    assert r.status_code == 409 and r.json()["error"] == "INVALID_TRANSITION"
