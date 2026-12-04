@@ -71,8 +71,8 @@ export default function LoginPage() {
             <span className="grid size-9 place-items-center rounded-md border border-brand/40 bg-brand/10 font-mono text-[13px] font-bold text-brand-soft shadow-[0_0_16px_rgb(16_185_129/0.25)]" aria-hidden>CB</span>
             <span className="text-lg font-semibold tracking-tight">CHA-BAGAN OPS AI</span>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight">Sign in to the console</h1>
-          <p className="text-muted-foreground mt-2 text-sm">Demo sign-in. Your account sets the role every approval is recorded under.</p>
+          <h1 className="text-3xl font-semibold tracking-tight">Take the watch</h1>
+          <p className="text-muted-foreground mt-2 text-sm">Tell the console who is on shift. Every approval you give is signed with this name and role.</p>
 
           <form onSubmit={submit} noValidate className="mt-8 space-y-5">
             <div className="space-y-1.5">
