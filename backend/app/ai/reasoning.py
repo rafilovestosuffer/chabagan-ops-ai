@@ -66,13 +66,14 @@ def rules_narrative(inc: dict) -> str:
 
 # ---------- LLM adapter (OpenAI-compatible endpoint; Gemini by default) ----------
 
-DEFAULT_MODELS = "gemini-3.5-flash,gemini-2.5-flash,gemini-flash-lite-latest"
+# Checked 4 Dec 16:05: gemini-2.5-flash(-lite) return 404 for new keys; each model has its own free-tier daily quota (429).
+DEFAULT_MODELS = "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-flash-lite-latest"
 PER_MODEL_TIMEOUT_S = 15  # one slow model must not block the console
 TOTAL_BUDGET_S = 25  # stays under the frontend proxy's wait; after it, the rules reading is used
 
 
 def _llm_call(prompt: str, cfg: dict) -> tuple[dict | None, dict]:
-    """Try each model in LLM_MODELS in order; move on after a timeout, 429 or 5xx (an outage, not a bad answer).
+    """Try each model in LLM_MODELS in order; move on after a timeout, 404 (model retired), 429 (quota) or 5xx (an outage, not a bad answer).
     Every attempt is recorded so the trajectory shows which model answered and why the others did not."""
     key = os.environ.get("LLM_API_KEY") or os.environ.get("GEMINI_API_KEY")
     base = os.environ.get("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
@@ -91,7 +92,7 @@ def _llm_call(prompt: str, cfg: dict) -> tuple[dict | None, dict]:
                            json={"model": model, "temperature": 0, "response_format": {"type": "json_object"},
                                  "messages": [{"role": "user", "content": prompt}]})
             ms = round((time.monotonic() - t0) * 1000)
-            if r.status_code == 429 or r.status_code >= 500:
+            if r.status_code in (404, 429) or r.status_code >= 500:
                 meta["attempts"].append({"model": model, "ms": ms, "error": f"HTTP {r.status_code}"})
                 continue
             if r.status_code >= 400:
@@ -199,7 +200,7 @@ def read(inc: dict, cfg: dict) -> dict:
         result.update(fr, model="fault adapter (fixtures/agentic/llm-faults.json)", status="rejected" if fr["guardrail_rejections"] else "ok")
         return result
     raw, meta = _llm_call(_prompt(inc), cfg)
-    result["model"] = meta.get("model")
+    result["model"] = meta.get("model") if raw is not None else "no model answered"
     step = {"step": 1, "tool": "read_intent", "input_digest": f'{len(untrusted_texts(inc["bundle"]))} untrusted texts', "ms": meta.get("ms"), "tokens": meta.get("tokens"), "attempts": meta.get("attempts")}
     if raw is None:
         result.update(status="unavailable", error=meta.get("error"))

@@ -38,6 +38,7 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Next deadl
 - Ask organizers: may the reasoning adapter be switched in the UI during judging (it is a runtime setting, not a code change)?
 
 ## Dead ends (don't retry)
+- gemini-2.5-flash and gemini-2.5-flash-lite: 404 "no longer available to new users" (checked 4 Dec 16:05). Each Gemini model has its own free-tier daily quota (429 when used up; resets 14:00 Dhaka). Fallback order now 3.5-flash → 3.5-flash-lite → 3-flash-preview → 3.1-flash-lite → flash-lite-latest; A–H all answered at 16:10 (4–12 s). Avoid bulk test runs with reasoning=llm.
 - Rerunning the 12:50 workflows: both finished later (results in `docs/research/`).
 
 ## Log
