@@ -18,7 +18,7 @@ import { AiDownNote } from "@/components/incident/ai-down";
 export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
   const styles = {
     rule: "border-slate-200 bg-slate-50 text-slate-700",
-    model: "border-violet-200 bg-violet-50 text-violet-800",
+    model: "border-brand/40 bg-brand/10 text-brand-soft",
     human: "border-emerald-200 bg-emerald-50 text-emerald-800",
     refused: "border-red-200 bg-red-50 text-red-800",
     simulated: "border-amber-200 bg-amber-50 text-amber-800",
@@ -304,6 +304,7 @@ function Reading({ value }: { value: string }) {
 }
 
 const GUARD_COLOR = { ALLOW: "bg-emerald-50 text-emerald-800 border-emerald-200", REQUIRE_APPROVAL: "bg-amber-50 text-amber-900 border-amber-200", REFUSE: "bg-red-50 text-red-800 border-red-200" };
+const SEGMENT = { ALLOW: "bg-emerald-500 shadow-[0_0_6px_rgb(16_185_129/0.6)]", REQUIRE_APPROVAL: "bg-amber-500", REFUSE: "bg-red-500" };
 
 function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean }) {
   if (!chain) return null;
@@ -317,16 +318,29 @@ function GuardChecks({ chain, approved }: { chain?: Chain; approved?: boolean })
           <b className="font-semibold">{d.decision === "REFUSE" ? "Refused" : cleared ? "Held, then cleared by a human approval" : "Needs approval"}: {d.guard.replace(/_/g, " ")}.</b> {humanize(d.reason)}
         </div>
       ))}
-      <details className="group">
-        <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs font-medium">
-          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />{passed} of {chain.decisions.length} safety checks passed <Hint term="safety checks" />
-        </summary>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+      {/* One segment per safety check: green passed, amber held for a human, red refused. */}
+      <div className="space-y-1.5 pt-1">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground flex items-center gap-1">
+            <b className="text-foreground font-mono text-sm">{passed}/{chain.decisions.length}</b> safety checks passed <Hint term="safety checks" />
+          </span>
+          {stops.length > 0 && <span className="text-amber-700 truncate">held by {stops.map((d) => d.guard.replace(/_/g, " ")).join(", ")}</span>}
+        </div>
+        <div className="flex gap-1" role="img" aria-label={`${passed} of ${chain.decisions.length} safety checks passed`}>
           {chain.decisions.map((d) => (
-            <span key={d.guard} title={humanize(d.reason)} className={`rounded-md border px-1.5 py-0.5 text-[12px] font-medium ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
+            <span key={d.guard} title={`${d.guard.replace(/_/g, " ")}: ${humanize(d.reason)}`}
+              className={`h-1.5 flex-1 rounded-full ${SEGMENT[d.decision]}`} />
           ))}
         </div>
-      </details>
+        <details className="group">
+          <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer select-none text-xs">Every check by name</summary>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {chain.decisions.map((d) => (
+              <span key={d.guard} title={humanize(d.reason)} className={`rounded border px-1.5 py-0.5 text-[12px] ${GUARD_COLOR[d.decision]}`}>{d.guard.replace(/_/g, " ")}</span>
+            ))}
+          </div>
+        </details>
+      </div>
     </div>
   );
 }

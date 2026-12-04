@@ -3,8 +3,10 @@
 // It breaks out of the page container so it always spans the full window and stays on top while scrolling.
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Activity, FileCheck2, ShieldCheck, Siren } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Activity, FileCheck2, LogOut, ShieldCheck, Siren } from "lucide-react";
+import { clearSession, useSession } from "@/lib/session";
+import { ROLE_LABEL } from "@/lib/ui";
 
 const NAV = [
   { href: "/", label: "Incidents", icon: Siren },
@@ -15,6 +17,9 @@ const NAV = [
 
 export function AppHeader({ subtitle, children, status }: { subtitle: string; children?: React.ReactNode; status?: React.ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
+  const session = useSession();
+  const signOut = () => { clearSession(); router.replace("/login"); };
   return (
     <header className="relative z-30 lg:sticky lg:top-0 -mt-4 mb-5 w-screen border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75"
       style={{ marginLeft: "calc(50% - 50vw)" }}>
@@ -40,6 +45,21 @@ export function AppHeader({ subtitle, children, status }: { subtitle: string; ch
         <div className="ml-auto flex flex-wrap items-center gap-3">
           {children}
           {status && <div className="text-muted-foreground flex items-center text-xs" aria-live="polite">{status}</div>}
+          {session && (
+            <div className="flex items-center gap-2 rounded-lg border bg-card py-1 pr-1 pl-2">
+              <span className="grid size-7 place-items-center rounded-full bg-brand/15 font-mono text-[12px] font-bold uppercase text-brand-soft" aria-hidden>
+                {session.username.slice(0, 2)}
+              </span>
+              <span className="flex flex-col leading-tight">
+                <span className="font-mono text-xs">{session.username}</span>
+                <span className="text-muted-foreground text-[12px]">{ROLE_LABEL[session.role] ?? session.role}</span>
+              </span>
+              <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out"
+                className="text-muted-foreground hover:text-foreground hover:bg-accent grid size-8 place-items-center rounded-md transition-colors">
+                <LogOut className="size-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

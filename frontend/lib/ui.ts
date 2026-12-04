@@ -59,6 +59,9 @@ export function explainError(e: unknown): { text: string; code?: string } {
   }
 }
 
+/** "1 check", "3 checks": a count with the right singular or plural word. */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 /** Short time for lists (02:05 BST); the full date goes in a title attribute. */
 export function shortTime(iso: string | null | undefined): string {
   if (!iso) return "";
