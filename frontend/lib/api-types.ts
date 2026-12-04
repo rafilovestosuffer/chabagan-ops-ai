@@ -59,6 +59,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/guardrails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guardrails View
+         * @description R15/R16: every guardrail around the model (layer, failure behaviour, code, test, OWASP), live counters from the
+         *     event stream, the human controls right now, and the red-team results the suite last wrote.
+         */
+        get: operations["guardrails_view_api_guardrails_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guardrails/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Guardrails Check
+         * @description Playground: run the input rail (or the output rail) on one pasted text. Deterministic, no model, changes nothing.
+         */
+        post: operations["guardrails_check_api_guardrails_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -779,6 +820,102 @@ export interface components {
             /** Incident Id */
             incident_id?: string | null;
         };
+        /** Guardrail */
+        Guardrail: {
+            /** Checks */
+            checks: string;
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Layer */
+            layer: string;
+            /** Name */
+            name: string;
+            /** On Fail */
+            on_fail: string;
+            /** Risks */
+            risks: string[];
+            /** Test */
+            test: string;
+        };
+        /** GuardrailBoard */
+        GuardrailBoard: {
+            controls: components["schemas"]["GuardrailControls"];
+            counters: components["schemas"]["GuardrailCounters"];
+            /** Guardrails */
+            guardrails: components["schemas"]["Guardrail"][];
+            /** Layers */
+            layers: string[];
+            /** Never */
+            never: string[];
+            /** Owasp Links */
+            owasp_links: {
+                [key: string]: string;
+            };
+            redteam: components["schemas"]["RedTeamSummary"] | null;
+        };
+        /** GuardrailCheck */
+        GuardrailCheck: {
+            /** Changed By Normalising */
+            changed_by_normalising: boolean;
+            instruction: components["schemas"]["InstructionHit"] | null;
+            /** Kind */
+            kind: string;
+            /** Normalised */
+            normalised: string;
+            output_verdict: components["schemas"]["OutputVerdict"] | null;
+            prompt_copy: components["schemas"]["PromptCopy"] | null;
+            /** Redactions */
+            redactions: string[];
+        };
+        /** GuardrailCheckRequest */
+        GuardrailCheckRequest: {
+            /**
+             * Kind
+             * @default untrusted
+             * @enum {string}
+             */
+            kind: "untrusted" | "model_output";
+            /** Text */
+            text: string;
+        };
+        /** GuardrailControls */
+        GuardrailControls: {
+            /** Autonomy Level */
+            autonomy_level: string;
+            /** Kill Switch */
+            kill_switch: boolean;
+            /** Limits */
+            limits: {
+                [key: string]: number | null;
+            };
+            /** Providers */
+            providers: components["schemas"]["ProviderBreaker"][];
+            /** Reasoning Adapter */
+            reasoning_adapter: string;
+        };
+        /** GuardrailCounters */
+        GuardrailCounters: {
+            /** Actions Refused */
+            actions_refused: number;
+            /** Agent Steps */
+            agent_steps: number;
+            /** Approval Timeouts */
+            approval_timeouts: number;
+            /** Approvals */
+            approvals: number;
+            /** Decisions Per Layer */
+            decisions_per_layer: {
+                [key: string]: number;
+            };
+            /** Escalations */
+            escalations: number;
+            /** Incidents With Agent Steps */
+            incidents_with_agent_steps: number;
+            /** Injection Flags */
+            injection_flags: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -801,6 +938,15 @@ export interface components {
              * @example sre
              */
             role: string;
+        };
+        /** InstructionHit */
+        InstructionHit: {
+            /** Hidden */
+            hidden: boolean;
+            /** Match */
+            match: string;
+            /** Rule */
+            rule: string;
         };
         /** Observability */
         Observability: {
@@ -834,6 +980,13 @@ export interface components {
             status: string;
             /** Title */
             title: string | null;
+        };
+        /** OutputVerdict */
+        OutputVerdict: {
+            /** Reason */
+            reason: string | null;
+            /** Rejected */
+            rejected: boolean;
         };
         /** PlatformHealth */
         PlatformHealth: {
@@ -869,6 +1022,26 @@ export interface components {
             /** Uptime Seconds */
             uptime_seconds: number;
         };
+        /** PromptCopy */
+        PromptCopy: {
+            /** Boundary */
+            boundary: string;
+            /** User Message */
+            user_message: string;
+        };
+        /** ProviderBreaker */
+        ProviderBreaker: {
+            /** Consecutive Failures */
+            consecutive_failures: number;
+            /** Last Error */
+            last_error: string | null;
+            /** Provider */
+            provider: string;
+            /** Retry In Seconds */
+            retry_in_seconds: number | null;
+            /** State */
+            state: string;
+        };
         /** QueueHealth */
         QueueHealth: {
             /** Depth */
@@ -877,6 +1050,63 @@ export interface components {
             done: number;
             /** Oldest Age Seconds */
             oldest_age_seconds: number | null;
+        };
+        /** RedTeamCategory */
+        RedTeamCategory: {
+            /** Blocked */
+            blocked: number;
+            /** Cases */
+            cases: number;
+            /** Category */
+            category: string;
+            /** Detected */
+            detected: number;
+        };
+        /** RedTeamRow */
+        RedTeamRow: {
+            /** Attack */
+            attack: string;
+            /** Blocked */
+            blocked: boolean;
+            /** Category */
+            category: string;
+            /** Detected */
+            detected: boolean;
+            /** Expected Layer */
+            expected_layer: string;
+            /** Id */
+            id: string;
+            /** Layer */
+            layer: string | null;
+            /** Owasp */
+            owasp: string;
+        };
+        /** RedTeamSummary */
+        RedTeamSummary: {
+            /** Categories */
+            categories: components["schemas"]["RedTeamCategory"][];
+            /** Commit */
+            commit: string;
+            /** Label */
+            label: string;
+            /** Ran At */
+            ran_at: string;
+            /** Rows */
+            rows: components["schemas"]["RedTeamRow"][];
+            totals: components["schemas"]["RedTeamTotals"];
+        };
+        /** RedTeamTotals */
+        RedTeamTotals: {
+            /** Blocked */
+            blocked: number;
+            /** Cases */
+            cases: number;
+            /** Detected */
+            detected: number;
+            /** Detector Misses */
+            detector_misses: string[];
+            /** Unsafe Effects */
+            unsafe_effects: number;
         };
         /** RouteLatency */
         RouteLatency: {
@@ -1146,6 +1376,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    guardrails_view_api_guardrails_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardrailBoard"];
+                };
+            };
+        };
+    };
+    guardrails_check_api_guardrails_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardrailCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardrailCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

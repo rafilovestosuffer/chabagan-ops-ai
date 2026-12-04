@@ -142,13 +142,14 @@ def neutralise_fences(text: str) -> str:
 
 
 def prepare_for_prompt(value: object, counts: dict[str, int]) -> object:
-    """Return a copy of a JSON value with every string redacted and fence-neutralised; counts the redactions by kind.
+    """Return a copy of a JSON value with every string redacted, fence-neutralised and stripped of invisible characters;
+    counts the redactions by kind.
     Only the model's copy changes: the evidence store keeps the original text."""
     if isinstance(value, str):
         text, kinds = redact_secrets(value)
         for kind in kinds:
             counts[kind] = counts.get(kind, 0) + 1
-        return neutralise_fences(text)
+        return neutralise_fences(INVISIBLE.sub("", text))
     if isinstance(value, dict):
         return {k: prepare_for_prompt(v, counts) for k, v in value.items()}
     if isinstance(value, list):

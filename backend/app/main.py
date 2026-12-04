@@ -16,12 +16,12 @@ from pydantic import BaseModel, Field
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
 from app.ai import breaker
-from app.application import advanced, controls, observability, service
+from app.application import advanced, controls, guardrail_board, observability, service
 from app.application.service import ApiError
 from app.domain.lifecycle import InvalidTransition
 from app.routers import health as health_router
 from app.routers import otlp
-from app.schemas import Observability
+from app.schemas import GuardrailBoard, GuardrailCheck, GuardrailCheckRequest, Observability
 
 def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env")) -> None:
     """Read backend/.env (git-ignored) into the environment without overriding variables already set.
@@ -278,6 +278,19 @@ def proof() -> dict:
 def ai_providers() -> dict:
     """R16 / Circuit Breaker: each model provider's breaker (closed, open, half-open) and the active reasoning adapter."""
     return {"adapter": config_mod.effective()["agent"]["reasoning_adapter"], "providers": breaker.list_breakers()}
+
+
+@app.get("/api/guardrails", response_model=GuardrailBoard)
+def guardrails_view() -> dict:
+    """R15/R16: every guardrail around the model (layer, failure behaviour, code, test, OWASP), live counters from the
+    event stream, the human controls right now, and the red-team results the suite last wrote."""
+    return guardrail_board.build_board()
+
+
+@app.post("/api/guardrails/check", response_model=GuardrailCheck)
+def guardrails_check(body: GuardrailCheckRequest) -> dict:
+    """Playground: run the input rail (or the output rail) on one pasted text. Deterministic, no model, changes nothing."""
+    return guardrail_board.check_text(body.text, body.kind)
 
 
 @app.get("/api/observability", response_model=Observability)

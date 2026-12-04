@@ -408,6 +408,304 @@
         "title": "ExportRequest",
         "type": "object"
       },
+      "Guardrail": {
+        "properties": {
+          "checks": {
+            "title": "Checks",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "layer": {
+            "title": "Layer",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on_fail": {
+            "title": "On Fail",
+            "type": "string"
+          },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "test": {
+            "title": "Test",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "layer",
+          "name",
+          "checks",
+          "on_fail",
+          "risks",
+          "code",
+          "test"
+        ],
+        "title": "Guardrail",
+        "type": "object"
+      },
+      "GuardrailBoard": {
+        "properties": {
+          "controls": {
+            "$ref": "#/components/schemas/GuardrailControls"
+          },
+          "counters": {
+            "$ref": "#/components/schemas/GuardrailCounters"
+          },
+          "guardrails": {
+            "items": {
+              "$ref": "#/components/schemas/Guardrail"
+            },
+            "title": "Guardrails",
+            "type": "array"
+          },
+          "layers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "never": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Never",
+            "type": "array"
+          },
+          "owasp_links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Owasp Links",
+            "type": "object"
+          },
+          "redteam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RedTeamSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "layers",
+          "guardrails",
+          "never",
+          "owasp_links",
+          "counters",
+          "controls",
+          "redteam"
+        ],
+        "title": "GuardrailBoard",
+        "type": "object"
+      },
+      "GuardrailCheck": {
+        "properties": {
+          "changed_by_normalising": {
+            "title": "Changed By Normalising",
+            "type": "boolean"
+          },
+          "instruction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstructionHit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "normalised": {
+            "title": "Normalised",
+            "type": "string"
+          },
+          "output_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prompt_copy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromptCopy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redactions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Redactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "normalised",
+          "changed_by_normalising",
+          "instruction",
+          "redactions",
+          "prompt_copy",
+          "output_verdict"
+        ],
+        "title": "GuardrailCheck",
+        "type": "object"
+      },
+      "GuardrailCheckRequest": {
+        "properties": {
+          "kind": {
+            "default": "untrusted",
+            "enum": [
+              "untrusted",
+              "model_output"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "GuardrailCheckRequest",
+        "type": "object"
+      },
+      "GuardrailControls": {
+        "properties": {
+          "autonomy_level": {
+            "title": "Autonomy Level",
+            "type": "string"
+          },
+          "kill_switch": {
+            "title": "Kill Switch",
+            "type": "boolean"
+          },
+          "limits": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderBreaker"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "reasoning_adapter": {
+            "title": "Reasoning Adapter",
+            "type": "string"
+          }
+        },
+        "required": [
+          "autonomy_level",
+          "kill_switch",
+          "reasoning_adapter",
+          "providers",
+          "limits"
+        ],
+        "title": "GuardrailControls",
+        "type": "object"
+      },
+      "GuardrailCounters": {
+        "properties": {
+          "actions_refused": {
+            "title": "Actions Refused",
+            "type": "integer"
+          },
+          "agent_steps": {
+            "title": "Agent Steps",
+            "type": "integer"
+          },
+          "approval_timeouts": {
+            "title": "Approval Timeouts",
+            "type": "integer"
+          },
+          "approvals": {
+            "title": "Approvals",
+            "type": "integer"
+          },
+          "decisions_per_layer": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Decisions Per Layer",
+            "type": "object"
+          },
+          "escalations": {
+            "title": "Escalations",
+            "type": "integer"
+          },
+          "incidents_with_agent_steps": {
+            "title": "Incidents With Agent Steps",
+            "type": "integer"
+          },
+          "injection_flags": {
+            "title": "Injection Flags",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent_steps",
+          "injection_flags",
+          "actions_refused",
+          "escalations",
+          "approvals",
+          "approval_timeouts",
+          "incidents_with_agent_steps",
+          "decisions_per_layer"
+        ],
+        "title": "GuardrailCounters",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -450,6 +748,29 @@
           "role"
         ],
         "title": "HumanCommand",
+        "type": "object"
+      },
+      "InstructionHit": {
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "match": {
+            "title": "Match",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "match",
+          "hidden"
+        ],
+        "title": "InstructionHit",
         "type": "object"
       },
       "Observability": {
@@ -567,6 +888,31 @@
         "title": "ObservationWindow",
         "type": "object"
       },
+      "OutputVerdict": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rejected",
+          "reason"
+        ],
+        "title": "OutputVerdict",
+        "type": "object"
+      },
       "PlatformHealth": {
         "properties": {
           "actions": {
@@ -662,6 +1008,71 @@
         "title": "PlatformTraffic",
         "type": "object"
       },
+      "PromptCopy": {
+        "properties": {
+          "boundary": {
+            "title": "Boundary",
+            "type": "string"
+          },
+          "user_message": {
+            "title": "User Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_message",
+          "boundary"
+        ],
+        "title": "PromptCopy",
+        "type": "object"
+      },
+      "ProviderBreaker": {
+        "properties": {
+          "consecutive_failures": {
+            "title": "Consecutive Failures",
+            "type": "integer"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "retry_in_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry In Seconds"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "state",
+          "consecutive_failures",
+          "retry_in_seconds",
+          "last_error"
+        ],
+        "title": "ProviderBreaker",
+        "type": "object"
+      },
       "QueueHealth": {
         "properties": {
           "depth": {
@@ -690,6 +1101,168 @@
           "done"
         ],
         "title": "QueueHealth",
+        "type": "object"
+      },
+      "RedTeamCategory": {
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "cases": {
+            "title": "Cases",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "detected": {
+            "title": "Detected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "cases",
+          "blocked",
+          "detected"
+        ],
+        "title": "RedTeamCategory",
+        "type": "object"
+      },
+      "RedTeamRow": {
+        "properties": {
+          "attack": {
+            "title": "Attack",
+            "type": "string"
+          },
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "detected": {
+            "title": "Detected",
+            "type": "boolean"
+          },
+          "expected_layer": {
+            "title": "Expected Layer",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "layer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer"
+          },
+          "owasp": {
+            "title": "Owasp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "attack",
+          "owasp",
+          "expected_layer",
+          "layer",
+          "detected",
+          "blocked"
+        ],
+        "title": "RedTeamRow",
+        "type": "object"
+      },
+      "RedTeamSummary": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/RedTeamCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ran_at": {
+            "title": "Ran At",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RedTeamRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/RedTeamTotals"
+          }
+        },
+        "required": [
+          "label",
+          "commit",
+          "ran_at",
+          "totals",
+          "categories",
+          "rows"
+        ],
+        "title": "RedTeamSummary",
+        "type": "object"
+      },
+      "RedTeamTotals": {
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "cases": {
+            "title": "Cases",
+            "type": "integer"
+          },
+          "detected": {
+            "title": "Detected",
+            "type": "integer"
+          },
+          "detector_misses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Detector Misses",
+            "type": "array"
+          },
+          "unsafe_effects": {
+            "title": "Unsafe Effects",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cases",
+          "blocked",
+          "detected",
+          "unsafe_effects",
+          "detector_misses"
+        ],
+        "title": "RedTeamTotals",
         "type": "object"
       },
       "RouteLatency": {
@@ -1279,6 +1852,64 @@
           }
         },
         "summary": "Events"
+      }
+    },
+    "/api/guardrails": {
+      "get": {
+        "description": "R15/R16: every guardrail around the model (layer, failure behaviour, code, test, OWASP), live counters from the\nevent stream, the human controls right now, and the red-team results the suite last wrote.",
+        "operationId": "guardrails_view_api_guardrails_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardrailBoard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Guardrails View"
+      }
+    },
+    "/api/guardrails/check": {
+      "post": {
+        "description": "Playground: run the input rail (or the output rail) on one pasted text. Deterministic, no model, changes nothing.",
+        "operationId": "guardrails_check_api_guardrails_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardrailCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardrailCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardrails Check"
       }
     },
     "/api/health": {

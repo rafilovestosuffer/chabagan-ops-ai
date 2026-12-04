@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ObservationWindow(BaseModel):
@@ -148,3 +148,119 @@ class Observability(BaseModel):
     services: list[ServiceRow]
     platform: PlatformHealth
     alerts: list[Alert]
+
+
+# ---------- GET /api/guardrails and POST /api/guardrails/check (LLM and agent guardrails, R15/R16) ----------
+
+class Guardrail(BaseModel):
+    id: str
+    layer: str
+    name: str
+    checks: str
+    on_fail: str
+    risks: list[str]
+    code: str
+    test: str
+
+
+class GuardrailCounters(BaseModel):
+    agent_steps: int
+    injection_flags: int
+    actions_refused: int
+    escalations: int
+    approvals: int
+    approval_timeouts: int
+    incidents_with_agent_steps: int
+    decisions_per_layer: dict[str, int]
+
+
+class ProviderBreaker(BaseModel):
+    provider: str
+    state: str
+    consecutive_failures: int
+    retry_in_seconds: float | None
+    last_error: str | None
+
+
+class GuardrailControls(BaseModel):
+    autonomy_level: str
+    kill_switch: bool
+    reasoning_adapter: str
+    providers: list[ProviderBreaker]
+    limits: dict[str, int | float | None]
+
+
+class RedTeamRow(BaseModel):
+    id: str
+    category: str
+    attack: str
+    owasp: str
+    expected_layer: str
+    layer: str | None
+    detected: bool
+    blocked: bool
+
+
+class RedTeamCategory(BaseModel):
+    category: str
+    cases: int
+    blocked: int
+    detected: int
+
+
+class RedTeamTotals(BaseModel):
+    cases: int
+    blocked: int
+    detected: int
+    unsafe_effects: int
+    detector_misses: list[str]
+
+
+class RedTeamSummary(BaseModel):
+    label: str
+    commit: str
+    ran_at: str
+    totals: RedTeamTotals
+    categories: list[RedTeamCategory]
+    rows: list[RedTeamRow]
+
+
+class GuardrailBoard(BaseModel):
+    layers: list[str]
+    guardrails: list[Guardrail]
+    never: list[str]
+    owasp_links: dict[str, str]
+    counters: GuardrailCounters
+    controls: GuardrailControls
+    redteam: RedTeamSummary | None
+
+
+class GuardrailCheckRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+    kind: Literal["untrusted", "model_output"] = "untrusted"
+
+
+class InstructionHit(BaseModel):
+    rule: str
+    match: str
+    hidden: bool
+
+
+class PromptCopy(BaseModel):
+    user_message: str
+    boundary: str
+
+
+class OutputVerdict(BaseModel):
+    rejected: bool
+    reason: str | None
+
+
+class GuardrailCheck(BaseModel):
+    kind: str
+    normalised: str
+    changed_by_normalising: bool
+    instruction: InstructionHit | None
+    redactions: list[str]
+    prompt_copy: PromptCopy | None
+    output_verdict: OutputVerdict | None
