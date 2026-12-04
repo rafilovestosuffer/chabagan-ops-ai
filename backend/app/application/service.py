@@ -420,10 +420,13 @@ def decide_attribution(incident_id: str, decision: str, actor: str, role: str, r
             inc["attribution_decision"] = {"state": "human_confirmed", "by": actor, "role": role, "rationale": rationale}
             store.add_event(conn, inc["id"], "attribution_confirmed", actor, role, f"cause confirmed: {rationale}", {}, inc["scenario_now"])
             finding = inc["attribution"].get("finding") or {}
-            if inc["status"] == "NEEDS_REVIEW" and (finding.get("change_event") or finding.get("kind") in ("workload_health", "routing_subset")):
-                # A human supplied the missing judgement: the correlated change is accepted as the cause.
+            if inc["status"] == "NEEDS_REVIEW":
+                # A human supplied the missing judgement. With a change, that change is accepted as the cause; without one
+                # (upstream dependency, latency, insufficient evidence) the reading is accepted and the plan has no rollback
+                # to offer, so it hands the incident to the owner instead of leaving it in review with nothing to do.
+                accepted = "the correlated change" if finding.get("change_event") else f'the reading "{finding.get("kind") or "no cause"}"'
                 _transition(conn, inc, "ATTRIBUTING", actor, role, f"reviewer input: {rationale}")
-                _transition(conn, inc, "ATTRIBUTED", actor, role, "cause accepted by a human reviewer (machine verdict was correlated)")
+                _transition(conn, inc, "ATTRIBUTED", actor, role, f"{accepted} accepted by a human reviewer (machine verdict was {inc['attribution']['status']})")
                 _plan(conn, inc, cfg)
             elif inc["status"] == "ATTRIBUTED" and not inc.get("plan"):
                 # The agent was stopped before planning (kill switch); a human confirming the cause starts the plan.
@@ -501,6 +504,14 @@ def approve(incident_id: str, action_id: str, decision: str, actor: str, role: s
             inc["corrections"].append({"by": actor, "rationale": rationale, "plan_edit": {"action_id": action_id, "before": before, "after": edited_args}})
             store.add_event(conn, inc["id"], "plan_edited", actor, role, f"{action_id} arguments edited: {before} -> {edited_args}", {"before": before, "after": edited_args}, inc["scenario_now"])
         record = {"action_id": action_id, "action_hash": action["hash"], "decision": decision, "actor": actor, "role": role, "rationale": rationale}
+        if decision == "approve":
+            # An approval cannot lift a hard refusal (prior value broken, controller contention, kill switch): refuse it
+            # here, before the status changes, instead of parking the incident in AWAITING_APPROVAL with an action that
+            # can never run. An edit that removes the reason for the refusal is re-checked by this same call.
+            trial = safety.run_chain(action, inc["attribution"].get("finding") or {}, _env(inc, cfg), inc["approvals"] + [record])
+            if trial["verdict"] == "refused":
+                raise ApiError(409, "GUARD_REFUSED", f'guard {trial["refused_by"]} refuses {action_id}; an approval cannot override it',
+                               trial["reason"])
         inc["approvals"].append(record)
         if decision == "approve":
             if inc["status"] == "ESCALATED":

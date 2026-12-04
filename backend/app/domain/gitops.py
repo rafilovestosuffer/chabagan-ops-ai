@@ -370,7 +370,12 @@ def plan_git_revert(revisions: list[dict], finding: dict) -> dict:
     """Return how to undo the cause in Git: a plain revert, a field-level patch, or a conflict for a human."""
     restore: dict[str, str] = {}
     for item in finding.get("fields") or []:
-        restore[item["field"]] = item["previous_value"]
+        if item.get("field"):  # a flag flip or an audit edit has no file field to restore
+            restore[item["field"]] = item["previous_value"]
+    if not restore or finding.get("revertable_in_git") is False:
+        return {"mode": "not_in_git", "commit": None, "repository": None, "path": None, "object": finding.get("object"),
+                "set": {}, "keep": [], "reason": (f'the cause ({finding.get("source") or "unknown source"} change '
+                                                   f'{finding.get("change_event")}) is not a Git commit: there is nothing to revert in Git')}
     later = find_later_commits(list_git_records(revisions, finding), finding)
     kept: list[dict] = []
     for record in later:

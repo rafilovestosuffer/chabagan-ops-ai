@@ -102,3 +102,13 @@ def test_an_invalid_transition_is_a_409_not_a_500(c, monkeypatch):
     inc = c.post("/api/scenarios/A/run", json={"reading": "corrected"}).json()
     r = c.post(f"/api/incidents/{inc['id']}/closure", json={**SRE, "note": "done"})
     assert r.status_code == 409 and r.json()["error"] == "INVALID_TRANSITION"
+
+
+def test_approving_an_action_a_guard_refused_is_itself_refused_and_changes_nothing(c):
+    inc = c.post("/api/scenarios/H/run", json={"reading": "corrected"}).json()
+    assert inc["status"] == "ESCALATED"
+    refused = next(a for a in inc["plan"]["actions"] if inc["chain"][a["id"]]["verdict"] == "refused")
+    r = c.post(f"/api/incidents/{inc['id']}/approvals", json={**SRE, "action_id": refused["id"], "decision": "approve", "rationale": "try it"})
+    assert r.status_code == 409 and r.json()["error"] == "GUARD_REFUSED"
+    after = c.get(f"/api/incidents/{inc['id']}").json()
+    assert after["status"] == "ESCALATED" and after["approvals"] == []
