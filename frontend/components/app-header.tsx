@@ -28,7 +28,7 @@ export function AppHeader({ subtitle, children, status }: { subtitle: string; ch
           const active = path === href;
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 ${active ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition-colors duration-200 [&_svg]:transition-transform hover:[&_svg]:-rotate-6 ${active ? "bg-secondary font-medium shadow-[inset_0_-2px_0_rgb(16_185_129)]" : "text-muted-foreground hover:text-foreground hover:bg-accent"}`}>
               <Icon className="size-4" />{label}
             </Link>
           );

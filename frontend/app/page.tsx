@@ -138,15 +138,15 @@ export default function Home() {
         status={<><span className={`mr-1 inline-block h-2 w-2 rounded-full ${offline ? "bg-red-500" : "bg-emerald-500"}`} />{offline ? "Backend unreachable: showing last data" : "Live"}</>}>
         <div className="flex flex-wrap items-end gap-3 rounded-lg border px-3 py-1.5" role="group" aria-label="Operating mode">
           <Control label="Acting as">
-            <select className="bg-transparent text-sm" value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+            <select className="mt-0.5 cursor-pointer rounded-md border border-input bg-secondary px-1.5 py-1 text-sm transition-colors hover:border-brand/50 hover:bg-accent focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50" value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           </Control>
           <Control label={<>AI may <Hint term="autonomy" /></>}>
-            <select className="bg-transparent text-sm" disabled={killOn} value={killOn ? "L0" : status?.autonomy_level ?? "L1"} onChange={(e) => setConfig("autonomy_level", e.target.value, `AI may now: ${AUTONOMY_LABEL[e.target.value]}`)}>
+            <select className="mt-0.5 cursor-pointer rounded-md border border-input bg-secondary px-1.5 py-1 text-sm transition-colors hover:border-brand/50 hover:bg-accent focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50" disabled={killOn} value={killOn ? "L0" : status?.autonomy_level ?? "L1"} onChange={(e) => setConfig("autonomy_level", e.target.value, `AI may now: ${AUTONOMY_LABEL[e.target.value]}`)}>
               {Object.entries(AUTONOMY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Control>
           <Control label="AI reasoning">
-            <select className="bg-transparent text-sm" value={status?.reasoning_adapter ?? "rules"} onChange={(e) => setConfig("reasoning_adapter", e.target.value, `AI reasoning: ${REASONING_LABEL[e.target.value]}`)}>
+            <select className="mt-0.5 cursor-pointer rounded-md border border-input bg-secondary px-1.5 py-1 text-sm transition-colors hover:border-brand/50 hover:bg-accent focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50" value={status?.reasoning_adapter ?? "rules"} onChange={(e) => setConfig("reasoning_adapter", e.target.value, `AI reasoning: ${REASONING_LABEL[e.target.value]}`)}>
               {Object.entries(REASONING_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Control>
@@ -189,7 +189,7 @@ export default function Home() {
                 return (
                   <li key={r.id}>
                     <button onClick={() => select(r.id)} aria-current={selected === r.id ? "true" : undefined}
-                      className={`w-full rounded-lg border px-2.5 py-2 text-left hover:bg-slate-50 ${selected === r.id ? "border-brand/60 bg-slate-50 shadow-[0_0_0_1px_rgb(16_185_129/0.25)]" : ""}`}>
+                      className={`w-full rounded-lg border px-2.5 py-2 text-left transition-all duration-200 hover:translate-x-0.5 hover:border-brand/40 hover:bg-slate-50 hover:shadow-[-3px_0_0_rgb(16_185_129/0.7)] ${selected === r.id ? "border-brand/60 bg-slate-50 shadow-[0_0_0_1px_rgb(16_185_129/0.25)]" : ""}`}>
                       <div className="flex items-start gap-2">
                         <span className="min-w-0 flex-1 text-sm font-medium leading-snug">{r.title}</span>
                         <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-semibold ${severityChip(r.severity)}`}>{r.severity}</span>
