@@ -88,6 +88,21 @@ emergency_pattern = "^EMERGENCY-"
 # A principal is a bot or service account when its name matches one of these; otherwise it is a human.
 non_human_patterns = ["^ci-bot@", "bot@", "^svc-", "^system:serviceaccount:", "^argocd", "^flux"]
 guards = ["prior_value_valid", "human_recency", "emergency", "ai_intent", "self_heal", "sync_window", "idempotency", "blast_radius", "autonomy", "approval"]
+# What the sync_window guard returns while a deny window blocks the owning controller: REQUIRE_APPROVAL or REFUSE.
+sync_window_decision = "REQUIRE_APPROVAL"
+
+[gitops]
+# R11. Argo CD self-heal undoes an out-of-band change within this many seconds when the controller entry does not
+# say (statement section 2: "within 30 s"; erratum 11: this holds for Argo CD, not Flux, which uses its interval).
+argocd_self_heal_seconds = 30
+# Out-of-band fixes undone by the controller before the change history is called a flap.
+flap_min_regressions = 2
+# Verification must hold longer than the controller takes to undo a fix: interval + this margin.
+verify_hold_margin_seconds = 60
+
+[recovery]
+# R12. Minutes of post-revert data the evaluator needs before "symptom resolved" can be decided.
+hold_minutes = 10
 
 [autonomy]
 default = "L1"
@@ -100,6 +115,7 @@ circuit_break = "L3"
 fall_back = "L2"
 roll_back = "L2"
 quarantine = "L2"
+shed_load = "L2"           # R12: load shedding after "cause removed, symptom persists" always waits for a human
 escalate = "L0"
 
 [remediation]

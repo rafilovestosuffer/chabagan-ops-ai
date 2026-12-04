@@ -20,6 +20,8 @@ __pycache__/
 *.sqlite
 *.db
 data/raw/
+# simulated GitOps configuration repositories (adapters/git_pr.py); nested .git folders must never be committed
+backend/data/gitops-repo/
 *.log
 .DS_Store
 Thumbs.db

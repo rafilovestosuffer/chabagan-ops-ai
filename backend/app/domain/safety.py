@@ -9,6 +9,8 @@ import json
 import re
 from datetime import datetime
 
+from app.domain import gitops
+
 LADDER = ["retry_with_backoff", "refresh", "circuit_break", "fall_back", "roll_back", "quarantine", "escalate"]
 LEVELS = ["L0", "L1", "L2", "L3"]
 
@@ -48,7 +50,8 @@ def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
         actions.append(_action(n, level, f["object"], args, "idempotent", "reversible: re-apply the current values", "1 object, the edge path through it", default_channel,
                                f'restore every field {f.get("change_event")} changed on {f["object"]}'))
         n += 1
-        if any(c.get("self_heal") for c in context.get("controllers", [])) and default_channel != "git_pr":
+        # Argo CD self-heal and Flux reconcile both undo a direct change, so the same revert is offered through Git.
+        if gitops.find_owner(context, f)["reverts_out_of_band"] and default_channel != "git_pr":
             actions.append(_action(n, level, f["object"], args, "idempotent", "reversible: revert the revert", "1 object", "git_pr",
                                    "the same revert committed to the repository the GitOps controller watches"))
             n += 1
@@ -121,7 +124,8 @@ def guard_emergency(action, finding, env):
         return "ALLOW", "does not revert a change"
     pattern = env["safety"]["emergency_pattern"]
     if re.search(pattern, finding.get("message") or "") or finding.get("is_emergency"):
-        return "REQUIRE_APPROVAL", f'commit message "{finding.get("message")}" matches the declared emergency pattern {pattern}'
+        record = f' (change record {finding["change_record"]})' if finding.get("change_record") else ""
+        return "REQUIRE_APPROVAL", f'commit message "{finding.get("message")}"{record} matches the declared emergency pattern {pattern}'
     return "ALLOW", f"commit message does not match {pattern}"
 
 
@@ -138,19 +142,35 @@ def guard_ai_intent(action, finding, env):
 
 
 def guard_self_heal(action, finding, env):
-    for c in env["context"].get("controllers", []):
-        owns = c.get("self_heal") and (finding.get("repository") or "infra/mesh") == c.get("path")
-        if owns and action["channel"] == "direct_apply":
-            return "REFUSE", (f'{c["name"]} (app {c.get("app")}) has self-heal on {c.get("path")} and reverts out-of-band changes within '
-                              f'{c.get("revert_within_seconds")} s; Git still holds the bad value, so this fix would flap. Use the git_pr channel')
-    return "ALLOW", "no self-healing controller owns this object through this channel"
+    """Refuse a direct change the owning GitOps controller (Argo CD self-heal or Flux reconcile) would undo, unless a
+    sync window blocks that controller now: then nothing fights the fix yet and the sync_window guard decides."""
+    owner = gitops.find_owner(env["context"], finding, env.get("gitops"))
+    if not owner["reverts_out_of_band"] or action["channel"] != "direct_apply":
+        return "ALLOW", f'no controller undoes this change through the {action["channel"]} channel ({owner["reason"]})'
+    window = gitops.find_sync_window(env["context"], owner, env.get("now"))
+    if window["blocks_sync"]:
+        return "ALLOW", (f'{owner["label"]} cannot self-heal now: {window["reason"]}; '
+                         "a direct fix is not fought until the window ends (the sync_window guard decides)")
+    prediction = gitops.predict_out_of_band(owner, window, env.get("now"))
+    target = finding.get("object") or action["target"]
+    return "REFUSE", f'{prediction["reason"]}. Two controllers would contend for {target}: use the git_pr channel'
 
 
 def guard_sync_window(action, finding, env):
-    for w in env["context"].get("sync_windows", []) or []:
-        if w.get("kind") == "deny":
-            return "ALLOW", f'a deny sync window is active ({w}); self-heal will not fight a direct fix'
-    return "ALLOW", "no sync window active"
+    """Hold a change to an object whose controller a sync window blocks: Git and the cluster disagree until the window
+    ends. The decision (REQUIRE_APPROVAL by default) is safety.sync_window_decision in platform.toml."""
+    owner = gitops.find_owner(env["context"], finding, env.get("gitops"))
+    window = gitops.find_sync_window(env["context"], owner, env.get("now"))
+    if not window["blocks_sync"]:
+        return "ALLOW", window["reason"]
+    decision = env["safety"].get("sync_window_decision", "REQUIRE_APPROVAL")
+    ends = window["ends_clock"] or "unknown"
+    if action["channel"] == "git_pr":
+        manual = ("a named human may trigger a manual sync" if window["manual_sync"]
+                  else "manual sync is disabled, so a named human decides whether to wait")
+        return decision, f"deny window ends {ends}; a Git revert would not sync before then ({manual})"
+    return decision, (f"deny window ends {ends}; the direct fix holds until then, but at {ends} "
+                      f'{owner["label"]} restores the Git value unless the Git revert has merged first')
 
 
 def guard_idempotency(action, finding, env):
