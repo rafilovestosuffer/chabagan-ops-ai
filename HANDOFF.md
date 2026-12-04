@@ -56,6 +56,7 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in ex
 - Rerunning the 12:50 workflows: both finished later (results in `docs/research/`).
 
 ## Log
+- 2026-12-04 22:25–23:05: cross-check of every scenario and variant (A–H both readings, I–Q, 10 variants, fault adapter): 90 incidents driven through the API to their end state and opened in the console. Fixed: console crash on a missing failure mode or plan field (plus a per-card error boundary); 500 when confirming K (non-Git cause in the revert plan); L/N/P stuck in review after confirm; approval of a guard-refused action parked H in AWAITING_APPROVAL; Close button shown where the API refuses. Hero flow A clicked end to end. CI green on dfdcfca, 171 tests.
 - 2026-12-04 21:00–22:00: R17 platform, outbox worker, Git saga, R7/R13, bounded agent, human controls, rename-proofing, Proof Board, chaos tests; 169 tests.
 - 2026-12-04 17:00–21:05: final plan approved and Phase 1 built (agentic checks, R8 evaluator, R10 ranking, I–Q in the console); tag `cp2`.
 - 2026-12-04 ~14:20: live LLM wired and verified on A; ai_intent guard; 15 tests.
