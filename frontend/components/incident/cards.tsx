@@ -16,6 +16,7 @@ import { plural, shortTime } from "@/lib/ui";
 import type { Action, Chain, Incident } from "@/lib/incident";
 import { AiDownNote } from "@/components/incident/ai-down";
 import { Gauge, Meter } from "@/components/incident/visuals";
+import { BlastMap } from "@/components/incident/blast-map";
 import { CountUp } from "@/components/incident/extras";
 
 export function Tag({ kind }: { kind: "rule" | "model" | "human" | "refused" | "simulated" }) {
@@ -430,18 +431,17 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
   onApprove: ApproveFn;
   onExecute: (a: Action, key: string, twice: boolean) => void;
 }) {
-  const b = inc.impact.blast_radius;
   const r = inc.impact.retries;
   return (
     <Stage title="Decide" question="How bad is it, and what is safe to do?" right={<Tag kind="rule" />}>
       <div className="flex flex-wrap items-start gap-6">
         <div><div className="text-muted-foreground text-xs">severity</div><div className="text-xl font-semibold">{inc.severity}</div></div>
         <div className="min-w-0 flex-1">
-          <div className="text-muted-foreground text-xs">affected path</div>
-          <div className="text-sm">{b.call_path.join(" → ")}{b.pod && ` · pod ${b.pod}`}</div>
-          <div className="text-muted-foreground text-xs">{inc.severity_reason}</div>
+          <div className="text-muted-foreground text-xs">why this severity</div>
+          <div className="text-sm text-zinc-300">{inc.severity_reason}</div>
         </div>
       </div>
+      <div className="rounded-2xl border border-white/[0.07] bg-[#17181b] p-4"><BlastMap inc={inc} /></div>
 
       {inc.plan && (
         <div className="space-y-2">

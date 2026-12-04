@@ -335,6 +335,16 @@ export const BN: Record<string, string> = {
   "Open a row for what it checks, the code that enforces it and the test that proves it.": "সারি খুললে দেখবেন এটা কী দেখে, কোন code মানায়, আর কোন test প্রমাণ দেয়।",
   "Runs the same code the agent uses, on your text only. No model is called and nothing is stored.": "Agent যে code চালায়, সেটাই শুধু আপনার লেখার উপর চলে। কোনো model ডাকা হয় না, কিছু জমাও থাকে না।",
 
+  // Blast-radius map
+  "why this severity": "কেন এই severity",
+  "cause lives here": "Cause এখানে",
+  "users feel it here": "User-রা এখানে টের পাচ্ছে",
+  "passes the errors on": "Error শুধু পার করছে",
+  "one pod fails here, not the service": "এখানে একটা pod fail করছে, পুরো service না",
+  "Changed object:": "Change হওয়া object:",
+  "users hit:": "User-দের উপর প্রভাব:",
+  "Changed but not on the hurting path:": "Change হয়েছে, কিন্তু সমস্যার path-এ নেই:",
+  ". No user impact from it yet.": "। এখনও user-দের উপর প্রভাব নেই।",
   // Toasts and common
   "Cause confirmed": "Cause confirm হয়েছে",
   "Cause declined": "Cause decline হয়েছে",
@@ -356,6 +366,8 @@ export const BN_PATTERNS: [RegExp, string][] = [
   [/^Live, updated (\d+) s ago$/, "Live, $1 সেকেন্ড আগে update"],
   [/^this window used (.+)$/, "এই window-এ খরচ $1"],
   [/^(\d+) of (\d+) alerts evaluated$/, "$2টা alert-এর $1টা check করা হয়েছে"],
+  [/^Blast radius · scope$/, "Blast radius · scope"],
+  [/^(.+) of (.+) requests failed$/, "$2টা request-এর $1টা fail করেছে"],
   [/^Audit history \((\d+) events\)$/, "Audit history ($1টা event)"],
   [/^(SEV-\d) · page in about (\d+) min$/, "$1 · $2 মিনিটে page হবে"],
   [/^(SEV-\d) · paging on-call$/, "$1 · on-call-কে page করা হচ্ছে"],
