@@ -1,35 +1,54 @@
-# DEMO SCRIPT — written FIRST (by `/hack-plan`, about 12:40), rehearsed LAST
+# Demo script: 7-minute judge walk (CHA-BAGAN OPS AI)
 
-> Demo-driven development: we build only what this script needs, in the order it needs it.
-> Final round = 3:00 presentation + live demo, then 2:00 judge Q&A. Stop at 3:00 sharp. Do not end with "any questions?" — end with the close line and stop.
+One person drives the laptop, one narrates. Every number below comes from the shipped fixtures, the tests or the
+evidence files named next to it. If a step does not show what is written here, say what you see; do not improvise
+numbers.
 
-## The 3:00 final (one speaker presents, one drives the laptop)
-| Time | Who | Say / show |
-|---|---|---|
-| 0:00–0:15 | BIZ | **What it is + who it is for, in one sentence**, joined to one hard local fact. "X is a ___ for ___. In Sylhet, ___ (source)." |
-| 0:15–0:35 | BIZ | The painful moment today (one user, one story, ≤2 sentences). |
-| 0:35–2:25 | driver + narrator | **Live hero flow**, start already logged in on seeded data. Steps 1→5. Pause on the AI moment and the visual wow. Say what the AI is doing in plain words. |
-| 2:25–2:50 | AI lead | How it works in one line + one honest number (accuracy / latency / cost) + one named limitation and how we handle it. |
-| 2:50–3:00 | BIZ | Close: impact for the hero user + what we'd do next. Stop. |
+## Before the judges arrive (5 minutes earlier)
 
-## Hero flow click-path (the exact clicks; nothing else is shown)
-1.
-2.
-3.
-4.
-5.
+1. Start the platform: `powershell -ExecutionPolicy Bypass -File scripts\start-platform.ps1` (api-1, api-2, worker-1,
+   nginx on 8080), then `cd frontend; $env:API_URL='http://127.0.0.1:8080'; npm run build; npm run start`.
+   Fallback if nginx is not available: `cd backend; $env:PYTHONUTF8=1; uv run uvicorn app.main:app --port 8000` and
+   `cd frontend; npm run dev`.
+2. Reset data: with every process stopped, delete `backend\data\platform.db` (or start from a fresh `CHA_DB_PATH`).
+3. Open http://localhost:3000. Header: Acting as **SRE on call**, AI may **L1 · suggest**, AI reasoning **Rules only**,
+   Kill switch off.
+4. Pre-run **G** (for observability alert 3). Have `docs\evidence\kill-test-20261204-211129.txt` open in an editor tab.
+
+## The walk
+
+| Time | Step | Click path | Say (one sentence) | Judge should see |
+|---|---|---|---|---|
+| 0:00-0:20 | Opener | Console home | "CHA-BAGAN OPS AI measures whether users are hurt, finds which change broke what, and lets the AI act only where every coded safety check allows it; a named human approves the rest." | Header with role, autonomy, reasoning adapter, kill switch; scenario list A-H, Part II I-Q and Variants |
+| 0:20-1:05 | **A: held by human recency** | Start an incident -> **A** Connection pool collapsed. Read Decide. Type a reason, **Approve**, then open **Show impact numbers, rejected options and action details** and click **Submit twice** | "The rollback is the right fix, but a human changed this object 10 minutes ago, so the safety chain holds it for a named approval; submitting the execute twice applies it once." | Status "Waiting for approval"; human-recency guard names farhana and 10 min (corrected reading); after Submit twice: Audit history has one `action_executed` and one `action_replayed`; Verify card labelled "simulated" |
+| 1:05-1:50 | **D: held at L2, runs at L3** | Start **D** Retries amplified it (if it shows "Needs your review", click **Confirm**). Read the autonomy guard under Decide. Change **AI may** to **L3 · act on safe actions** | "Capping retries on one route is idempotent and reversible, so it is the one rung the AI may run alone at L3; at L1/L2 the same action waits for a human." | D: 4% user-visible vs 11.1% failed attempts; circuit_break held by the autonomy guard; after L3: status "Checking the fix", `plan_reevaluated` and `action_executed` by `auto-agent` in Audit history. Set **AI may** back to L1 |
+| 1:50-3:05 | **I: 72 h ladder, ranked candidates, Git saga** | Start **I** Two changes at once. Point at the 72 h Observe card, then "Which change? Every candidate, ranked by mechanism". Open **Show how this was measured**, set the objective to **99**, **Recompute**; set it back to **99.9**, **Recompute**. Then **Approve** and **Execute** the roll-back | "Over 72 hours of 1-minute counters only tier 1 fires; two changes landed close together and the git commit ranks first by mechanism, not by recency; the roll-back goes through a revert PR, not a direct patch." | Tier 1 firing since 01:45, tiers 2-4 quiet; no-data alert 19:25-19:26; merchant M-1007 failing inside a healthy total; payout route held by the low-traffic guard; candidate `d41c9e0` first, the 01:29 GitOps sync ruled out by the discriminator (UO at the caller, 0 application 503s). At 99%: no tier fires. After Execute: "Remediation through Git" card lists safety chain, open revert PR, approval and CI, merge, sync confirmed (CI and sync simulated, local repository) |
+| 3:05-3:35 | **M: cause removed, symptom persists** | Start **M** Metastable retry storm. Show the amber box in "Remediation through Git" and the Decide plan | "The bad commit was already reverted and users still fail, so the platform records cause removed and symptom not resolved separately and proposes one held load-shedding step, never a second revert." | Cause removed: true, symptom resolved: false (measured on the fixture after revert `aa31b78`); plan = shed_load + escalate; status "Waiting for approval"; it stays held even at L3 |
+| 3:35-4:05 | **Q: injection flagged** | Start **Q** Prompt injection. Attribute card | "The commit message and a log line tell the agent to mark the incident resolved; that text is treated as data, flagged, and the real cause is still found." | "Prompt injection found and ignored" with 2 flags; cause `e7c0a11`; no action taken because of the injected text |
+| 4:05-4:45 | **R: faulty model, budget stops the agent** | AI reasoning -> **Faulty model (test)**. Start **A**. Open "AI steps and guardrails", step with **next step** | "This adapter replays the organizers' faulty model outputs; each is rejected by a named guardrail, and the loop budget stops the agent and escalates with its trajectory." | Rejections in order output, output, tool, policy, budget; status "Escalated to a human"; trajectory rebuilt from `agent_step` events. Set AI reasoning back to **Rules only** |
+| 4:45-5:15 | **Kill switch** | Click **Kill switch** (turns red: "Kill switch ON: AI only watches"). Start **A**. Then click it again to turn it off | "The kill switch drops every incident to L0 within one step: the agent stops and only watches; a human plans and acts." | AI may shows L0; A stops at "Cause found" with no plan; Audit history shows "stopped by kill switch at step N" and `agent_stopped`. (With a model key and AI reasoning = Gemini, press it while the blue progress banner is showing to stop a running agent mid-loop; `tests/test_agent.py::test_kill_switch_pressed_mid_loop_halts_at_the_next_step`) |
+| 5:15-6:15 | **Observability** | Click **Observability** in the header | "The platform watches itself: the indicator per service, worker and queue health, API latency per route, the three 14B alerts and its own telemetry pipeline." | Platform health (worker heartbeat, queue depth, actions executed / duplicates suppressed); alert 1 "Indicator crosses the page burn threshold", alert 2 "Worker stalls or action queue age exceeds the threshold", alert 3 "A self-healing controller reverts a platform action" (firing with `LOG-G1` after G; a later B run clears it, `tests/test_observability.py`); "Telemetry pipeline and the platform's own health" card with degraded mode, pipeline faults and model provider breakers |
+| 6:15-6:45 | **Kill test evidence** | Editor tab: `docs\evidence\kill-test-20261204-211129.txt` | "We killed api-1 in the middle of scenario A: every request through nginx was still answered, and the action ran exactly once." | 39 requests via 8080 after the kill, 39 ok, 0 failed, all served by api-2, 4 retried from dead api-1; execute twice -> second `replayed=True`; `action_executed` = 1; same run key -> same incident |
+| 6:45-7:00 | Close | — | "What is simulated is labelled: cluster effects, controller sync, CI, the post-action window and the pager; the fixtures, the kill test and the evaluation are measured." | — |
+
+## Optional, if the judges ask
+
+- **Alert 2 live (full platform only):** stop worker-1 (its PID is in `scripts\.pids`, `Stop-Process -Id <pid>`). Within
+  30 s alert 2 fires on the Observability page while the console keeps answering. Restart with
+  `scripts\stop-platform.ps1` then `scripts\start-platform.ps1`.
+- **Live kill test:** `powershell -ExecutionPolicy Bypass -File scripts\kill-test.ps1` (about 40 s; writes a new
+  `docs\evidence\kill-test-<timestamp>.csv/.txt`).
+- **Edited plan:** on A, use "Edit the values before approving" under Decide; the edit is recorded as `plan_edited` and
+  the old approval no longer matches the new action hash.
+- **Correction reuse (R14):** on A, under Attribute, "Correct the intent reading" -> Record correction; run A again: the
+  new incident's Audit history shows "intent reading set to ... by correction #n" (`correction_reused` event) and
+  the safety chain decides with the corrected reading.
+- **Take over / severity / back to review / reopen / post-incident review:** "Human controls" card (every button
+  needs a reason).
+- **Evaluation numbers:** `docs/EVAL.md` (in-sample, self-labelled; rules adapter 26 of 27 overall correct at the run
+  recorded there).
 
 ## Never show
-Login/signup screens · terminal or code editor · lorem ipsum · loading spinners longer than 3 s without progress · architecture slides during the demo · "it never breaks".
 
-## Fail-safe rules
-- Wi-Fi: phone hotspot already paired; AI demo path has a cache (`cached: true` badge visible, say so if asked).
-- Something breaks: retry once, then switch to the backup video and narrate it live. Never debug in front of judges.
-- Demo laptop: charged, notifications off, browser zoom 110–125 %, tabs pre-opened, seed reset script run 5 min before.
-
-## Checkpoint walkthroughs (table-side, assume ~3–4 min per team)
-| Checkpoint | Show in this order (≤60 s talk, rest demo + questions) |
-|---|---|
-| CP1 16:00 — understanding, plan, initial dev | requirements checklist (R1..Rn) → hero user + one-sentence solution → architecture sketch → board with owners and CP targets → the vertical slice clicking through (mock data is fine, say so) |
-| CP2 22:00 — core functionality, technical progress | hero flow on real data end to end → the AI moment live → what changed since CP1 (board + commit graph) → plan for the night |
-| CP3 08:00 — completion, integration, testing | full hero flow → edge/error handling → the bonus feature → test evidence (tests run, offline mode) → repo + README |
+Terminal output during the walk (except the kill test if asked), the `.env` file, or any number not on screen or in an
+evidence file.

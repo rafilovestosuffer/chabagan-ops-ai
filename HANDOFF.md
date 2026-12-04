@@ -1,15 +1,15 @@
 # HANDOFF — live team state (AI Builders Hackathon 2026 finale)
 
-Updated: 2026-12-04 21:05 (Asia/Dhaka). Facts only; each "done" item names its evidence.
+Updated: 2026-12-04 22:00 (Asia/Dhaka). Facts only; each "done" item names its evidence.
 
 ## Current focus
-CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in execution: `docs/FINAL_PLAN.md`. Next deadline: **CP2 at 22:00** (card `docs/checkpoints/CP2.md`), then freeze 08:00; no new feature after 02:00. Build mode (Rafi, 14:00): Claude on the leader's laptop builds; teammates check, test, explain and commit docs/tests from their own accounts.
+CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in execution: `docs/FINAL_PLAN.md`. CP2 visit 22:00 (card `docs/checkpoints/CP2.md`); next: freeze 08:00; no new feature after 02:00. Build mode (Rafi, 14:00): Claude on the leader's laptop builds; teammates check, test, explain and commit docs/tests from their own accounts.
 
 ## Checkpoints
 | Checkpoint | Time | Status | Tag |
 |---|---|---|---|
 | CP1 understanding, planning, initial development | 4 Dec 16:00 | tagged (c871db7, A–H verified) | `cp1` |
-| CP2 core functionality | 4 Dec 22:00 | tagged 21:05 (Part I + Part II I–Q, 79 tests) | `cp2` |
+| CP2 core functionality | 4 Dec 22:00 | tagged on 91b0d8a (commit 20:38; Part I + Part II I–Q, 79 tests) | `cp2` |
 | CP3 completion (code freeze) | 5 Dec 08:00 | – | `freeze` |
 
 ## Verified (with evidence)
@@ -24,18 +24,28 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in ex
 - Phase 1 of `docs/FINAL_PLAN.md` done (4 Dec 17:00–21:05): model call outside the write lock (`b1f0910`); agentic checks L2→L3, edited plan, kill switch mid-run, intent correction, trajectory from `agent_step` events (`eb311d9`, `74bbf64`, `tests/test_agentic.py`); counters + R8 72 h evaluator (`16a878e`, `c00fc12`, `tests/test_slo72.py`); four-source change ranking + Part II adapter (`85f6a8a`, `tests/test_advanced_attribution.py`); I–Q and variants in the one lifecycle (`e2d50e9`, `tests/test_part2_lifecycle.py`); candidates card (`cd6bf3f`). `uv run pytest -q` → 79 passed. Browser-checked I and K at desktop and 375 px.
 - Part II outcomes (rules adapter): I SEV-1 tier 1 since 01:45, roll_back d41c9e0 held for approval → RESOLVED end to end; J SEV-3 latent limit, NEEDS_REVIEW; K flag flip first, configmap second, NEEDS_REVIEW; L upstream dependency, mesh exonerated; M already reverted → "cause removed, symptom persists", no plan; N latency, SEV-3; O 15 alerts → 1 incident, c9e10a2; P insufficient evidence; Q e7c0a11 with 2 injection flags.
 
+- Phase 2–3 built 21:00–22:00 (Rafi: no commit or push 21:00–22:00; local commits a4fdb27..d7fe575 carry 21:03–21:22 times, the rest committed after 22:00):
+  - R17: nginx 1.30.8 on 8080 → api-1 8001 / api-2 8002, worker-1 (`scripts/start-platform.ps1`); kill test with the worker: 39/39 ok through 8080, 1 `action_executed`, 1 `action_replayed` (`docs/evidence/kill-test-*`); alert 2 fired 40 s after the worker was killed, API stayed up.
+  - Outbox + worker (`app/application/runner.py`, `app/worker.py`, `CHA_PROCESSING=inline|worker`), approval timeout, notify on ESCALATED.
+  - R11/R12: Git saga (`domain/saga.py`, `adapters/git_pr.py`, local repo in `backend/data/gitops-repo*`); I approve → PR revert opened, CI, merged, sync confirmed, handed to Verify (browser-checked); revert-conflict = field patch; sync-window pauses and escalates ("window ends 04:00"); M = cause removed, symptom persists, one held shed_load step.
+  - R7/R13 (`routers/otlp.py`, `adapters/telemetry_store.py`, `domain/pipeline_faults.py`, `docs/R7_R13.md`), R15/R16 bounded agent (`ai/agent.py`, `ai/tools.py`, `ai/breaker.py`), R14 eval (`docs/EVAL.md`, rules adapter, in-sample, self-labelled), human controls + post-incident review + correction reuse.
+  - Rename-proofing: `tests/test_no_fixture_literals.py`, ports + `tests/test_architecture.py`; model disagreement → NEEDS_REVIEW with one question.
+  - Proof Board: `cd backend; uv run python -m app.proof` → `docs/EVIDENCE.md`, `docs/evidence/proof.json`, `GET /api/proof`, page `/proof` (browser-checked 1440 and 375 px).
+  - Chaos/concurrency (`tests/test_concurrency.py`): two identical executes at once → 1 effect, 1 replay; worker crash mid-job rolls back, next worker applies once; a crashing model adapter used to return 500 and lose the run — fixed (`reasoning.call_model_safely`), the incident goes to a human with the error shown.
+  - `uv run pytest -q` → 169 passed (22:00).
+
 ## Not yet verified / not built
-- Not built: R7 Collector, R11 Git PR saga + real sync-window guard (I's roll-back still runs as direct apply), R13 spans/own SLO/alert 2, R14 calibration and correction reuse, R17 two instances + nginx, outbox/worker, bounded agent loop. Weak variants: gitops-revert-conflict, ambient-waypoint, gitops-flux-slow, outlier-partial (details in `docs/checkpoints/CP2.md`). Fixture notes: `docs/research/fixtures-advanced-IM.md`, `-NQ.md`, `fixtures-variants.md`, `fixtures-72h-counters.md`, `fixtures-generator.md` (J has zero 503s for any seed: attribute it as a latent limit).
-- Proof Board / EVIDENCE.md, ADRs, C4 diagram, README sections still to fill.
+- Not checked yet: `npm run build` on the current frontend; full browser walk A–R after the 22:00 commits; live LLM run (Groq/extra Gemini keys not in `backend/.env` yet); clean clone on a second laptop. Fixture notes: `docs/research/fixtures-advanced-IM.md`, `-NQ.md`, `fixtures-variants.md`, `fixtures-72h-counters.md`, `fixtures-generator.md` (J has zero 503s for any seed: attribute it as a latent limit).
+- README, ADRs 0001–0005, C4, ARCHITECTURE, API_CONTRACT, DEMO_SCRIPT: being written by a docs agent (22:00), to be reviewed.
 
 ## How to run
 - Backend: `cd backend; uv sync; $env:PYTHONUTF8=1; uv run uvicorn app.main:app --port 8000` (DB: `backend/data/platform.db`, delete it to reset).
 - Frontend: `cd frontend; npm install; npm run dev` → http://localhost:3000.
 
 ## Next steps (order)
-1. 22:00 CP2 visit from `docs/checkpoints/CP2.md` ("Live now" click path).
-2. Phase 2 of `docs/FINAL_PLAN.md` (22:15–02:00): R17 nginx + 2 instances + kill test; outbox + worker + alert 2; bounded agent loop (Groq/Gemini); human controls; GitOps saga (fixes M and the gitops variants); R10 variants; rename-proofing.
-3. Phases 3–5: proof board, EVIDENCE.md, eval, ADRs, C4, README; tag `freeze` 07:55; Team Submission Form before 10:00 Sat (Rafi).
+1. Commit and push tonight's work after 22:00; CI green.
+2. Review the docs agent's output; frontend `npm run build`; browser walk A–R at 1440 and 390 px; readability pass (no new features after 02:00).
+3. Phases 4–5: proof board, EVIDENCE.md, eval, ADRs, C4, README; tag `freeze` 07:55; Team Submission Form before 10:00 Sat (Rafi).
 
 ## Open questions / blockers (Rafi)
 - Teammates' GitHub usernames (invites). Revoke the Gemini key pasted in chat after the event.
@@ -46,6 +56,7 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Plan in ex
 - Rerunning the 12:50 workflows: both finished later (results in `docs/research/`).
 
 ## Log
+- 2026-12-04 21:00–22:00: R17 platform, outbox worker, Git saga, R7/R13, bounded agent, human controls, rename-proofing, Proof Board, chaos tests; 169 tests.
 - 2026-12-04 17:00–21:05: final plan approved and Phase 1 built (agentic checks, R8 evaluator, R10 ranking, I–Q in the console); tag `cp2`.
 - 2026-12-04 ~14:20: live LLM wired and verified on A; ai_intent guard; 15 tests.
 - 2026-12-04 12:25–14:15: statement read in full; fixtures obtained; repo created; plan cross-checked (`docs/research/plan-crosscheck.md`); backend core + console built and pushed.
