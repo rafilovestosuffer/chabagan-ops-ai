@@ -391,6 +391,23 @@
         "title": "ExclusionCount",
         "type": "object"
       },
+      "ExportRequest": {
+        "properties": {
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          }
+        },
+        "title": "ExportRequest",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -402,6 +419,37 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HumanCommand": {
+        "properties": {
+          "actor": {
+            "examples": [
+              "sre-demo"
+            ],
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "role": {
+            "examples": [
+              "sre"
+            ],
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "role"
+        ],
+        "title": "HumanCommand",
         "type": "object"
       },
       "Observability": {
@@ -909,6 +957,42 @@
         "title": "ServiceRow",
         "type": "object"
       },
+      "SeverityOverride": {
+        "properties": {
+          "actor": {
+            "examples": [
+              "sre-demo"
+            ],
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "role": {
+            "examples": [
+              "sre"
+            ],
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "role",
+          "severity"
+        ],
+        "title": "SeverityOverride",
+        "type": "object"
+      },
       "SloSettings": {
         "properties": {
           "measured_at": {
@@ -1098,6 +1182,27 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/ai/providers": {
+      "get": {
+        "description": "R16 / Circuit Breaker: each model provider's breaker (closed, open, half-open) and the active reasoning adapter.",
+        "operationId": "ai_providers_api_ai_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ai Providers Api Ai Providers Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ai Providers"
+      }
+    },
     "/api/config": {
       "get": {
         "operationId": "get_config_api_config_get",
@@ -1519,6 +1624,301 @@
         "summary": "Closure"
       }
     },
+    "/api/incidents/{incident_id}/evidence/{evidence_id}": {
+      "get": {
+        "operationId": "evidence_api_incidents__incident_id__evidence__evidence_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evidence_id",
+            "required": true,
+            "schema": {
+              "title": "Evidence Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Evidence Api Incidents  Incident Id  Evidence  Evidence Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evidence"
+      }
+    },
+    "/api/incidents/{incident_id}/postmortem": {
+      "get": {
+        "operationId": "postmortem_api_incidents__incident_id__postmortem_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Postmortem Api Incidents  Incident Id  Postmortem Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Postmortem"
+      }
+    },
+    "/api/incidents/{incident_id}/reopen": {
+      "post": {
+        "operationId": "reopen_api_incidents__incident_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumanCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reopen Api Incidents  Incident Id  Reopen Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen"
+      }
+    },
+    "/api/incidents/{incident_id}/review": {
+      "post": {
+        "operationId": "back_to_review_api_incidents__incident_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumanCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Back To Review Api Incidents  Incident Id  Review Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Back To Review"
+      }
+    },
+    "/api/incidents/{incident_id}/severity": {
+      "post": {
+        "operationId": "severity_api_incidents__incident_id__severity_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeverityOverride"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Severity Api Incidents  Incident Id  Severity Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Severity"
+      }
+    },
+    "/api/incidents/{incident_id}/takeover": {
+      "post": {
+        "operationId": "takeover_api_incidents__incident_id__takeover_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumanCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Takeover Api Incidents  Incident Id  Takeover Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Takeover"
+      }
+    },
     "/api/incidents/{incident_id}/verification": {
       "post": {
         "operationId": "verification_api_incidents__incident_id__verification_post",
@@ -1570,6 +1970,23 @@
         "summary": "Verification"
       }
     },
+    "/api/metrics": {
+      "get": {
+        "description": "Serve the platform's own metrics for the Collector's prometheus receiver (the dead-man's heartbeat).",
+        "operationId": "metrics_api_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Metrics"
+      }
+    },
     "/api/observability": {
       "get": {
         "description": "14B live dashboard: per-service indicator of the latest observation window, platform health and the three alerts.",
@@ -1587,6 +2004,65 @@
           }
         },
         "summary": "Observability View"
+      }
+    },
+    "/api/otlp/v1/{signal}": {
+      "post": {
+        "description": "Store one OTLP/JSON export request; counts go in a header so the body stays a valid OTLP response.",
+        "operationId": "receive_otlp_api_otlp_v1__signal__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "signal",
+            "required": true,
+            "schema": {
+              "title": "Signal",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Receive Otlp"
+      }
+    },
+    "/api/proof": {
+      "get": {
+        "description": "The Proof Board written by `uv run python -m app.proof` (requirement -> tests, labels, commit, environment).",
+        "operationId": "proof_api_proof_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Proof Api Proof Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Proof"
       }
     },
     "/api/readyz": {
@@ -1735,6 +2211,205 @@
           }
         },
         "summary": "Status"
+      }
+    },
+    "/api/telemetry/export": {
+      "post": {
+        "description": "Export the platform's own spans and logs (one incident or all) through the Collector.",
+        "operationId": "export_api_telemetry_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Api Telemetry Export Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export"
+      }
+    },
+    "/api/telemetry/pipeline": {
+      "get": {
+        "description": "Return the R7 pipeline fault findings and the degraded-mode verdict.",
+        "operationId": "pipeline_api_telemetry_pipeline_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pipeline Api Telemetry Pipeline Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pipeline"
+      }
+    },
+    "/api/telemetry/query": {
+      "get": {
+        "description": "Run one evidence query on a signal backend and return its evidence record and rows.",
+        "operationId": "query_api_telemetry_query_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "signal",
+            "required": true,
+            "schema": {
+              "title": "Signal",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trace_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Trace Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "service_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Service Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contains",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contains"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Query Api Telemetry Query Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Query"
+      }
+    },
+    "/api/telemetry/self": {
+      "get": {
+        "description": "Return own SLO, dead-man's switch and degraded mode.",
+        "operationId": "self_telemetry_api_telemetry_self_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Self Telemetry Api Telemetry Self Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Self Telemetry"
       }
     }
   }
