@@ -3,6 +3,7 @@ Boots without any API key; the database is created on start-up. Errors use one b
 
 from __future__ import annotations
 
+import hashlib
 import os
 import time
 from typing import Any
@@ -15,6 +16,7 @@ from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
 from app.application import advanced, observability, service
 from app.application.service import ApiError
+from app.routers import health as health_router
 from app.schemas import Observability
 
 def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env")) -> None:
@@ -103,16 +105,7 @@ def health() -> dict:
     return {"ok": True, "instance": INSTANCE}
 
 
-@app.get("/api/healthz")
-def healthz() -> dict:
-    return {"ok": True, "instance": INSTANCE}
-
-
-@app.get("/api/readyz")
-def readyz() -> JSONResponse:
-    """Ready = this instance reaches its state store. Not the LLM, not the worker: those must not take the API out of rotation."""
-    ok = store.reachable()
-    return JSONResponse(status_code=200 if ok else 503, content={"ready": ok, "instance": INSTANCE, "checks": {"state_store": ok}})
+app.include_router(health_router.router)  # R17: /api/healthz (liveness) and /api/readyz (store read+write probe)
 
 
 @app.get("/api/status")
@@ -158,9 +151,32 @@ def scenarios() -> dict:
 
 
 @app.post("/api/scenarios/{scenario_id}/run")
-def run(scenario_id: str, body: RunRequest) -> dict:
+def run(scenario_id: str, body: RunRequest, request: Request) -> dict:
     edits = {"commit_message": body.commit_message, "log_message": body.log_message, "strip_span_flags": body.strip_span_flags}
-    return service.run_scenario(scenario_id, body.reading, edits, body.actor)
+    key = request.headers.get("Idempotency-Key")
+    if not key:
+        return service.run_scenario(scenario_id, body.reading, edits, body.actor)
+    return run_once(scenario_id, body, edits, key)
+
+
+def run_once(scenario_id: str, body: RunRequest, edits: dict, key: str) -> Any:
+    """R17: a retried submit with the same Idempotency-Key (to either instance) returns the first run's incident.
+    The key is reserved in the shared store before the run starts, so a concurrent twin gets 409, never a second incident."""
+    request_hash = hashlib.sha256(f"{scenario_id}|{body.model_dump_json()}".encode()).hexdigest()[:16]
+    prior = store.claim_run_key(key, request_hash, f"run:{scenario_id}")
+    if prior and prior["request_hash"] != request_hash:
+        raise ApiError(422, "KEY_REUSED", "this idempotency key was used for a different request", f'key bound to {prior["action_id"]}')
+    if prior and not prior["incident_id"]:
+        raise ApiError(409, "RUN_IN_PROGRESS", "a run with this idempotency key is still in progress", "retry with the same key in a few seconds")
+    if prior:
+        return JSONResponse(content=service.view(prior["incident_id"]), headers={"Idempotent-Replayed": "true"})
+    try:
+        result = service.run_scenario(scenario_id, body.reading, edits, body.actor)
+    except Exception:
+        store.release_run_key(key)
+        raise
+    store.finish_run_key(key, result["id"])
+    return result
 
 
 @app.get("/api/incidents")

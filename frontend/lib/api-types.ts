@@ -63,7 +63,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Healthz */
+        /**
+         * Healthz
+         * @description Return 200 while this process can serve HTTP (liveness only, no dependency checks).
+         */
         get: operations["healthz_api_healthz_get"];
         put?: never;
         post?: never;
@@ -238,7 +241,7 @@ export interface paths {
         };
         /**
          * Readyz
-         * @description Ready = this instance reaches its state store. Not the LLM, not the worker: those must not take the API out of rotation.
+         * @description Return 200 only when the shared state store can be read and written; else 503 naming the failing dependency.
          */
         get: operations["readyz_api_readyz_get"];
         put?: never;

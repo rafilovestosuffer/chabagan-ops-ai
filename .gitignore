@@ -24,6 +24,9 @@ data/raw/
 .DS_Store
 Thumbs.db
 CLAUDE.local.md
+# R17 platform scripts: process IDs and instance logs
+scripts/.pids
+scripts/.logs/
 
 # generated-type check temp files
 shared/.openapi.check.json

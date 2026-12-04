@@ -270,3 +270,66 @@ def heartbeat(name: str, pid: int, jobs_done: int) -> None:
 def workers() -> list[dict]:
     with closing(connect()) as c:
         return [dict(r) for r in c.execute("SELECT * FROM workers ORDER BY heartbeat_at DESC").fetchall()]
+
+
+# --------------------------------------------------------------------
+# R17 READINESS PROBE & SCENARIO-RUN IDEMPOTENCY
+# --------------------------------------------------------------------
+
+PROBE_KEY = "__readyz_probe__"
+
+
+def probe_store(timeout_s: float = 2.0) -> dict:
+    """R17: prove this instance can read the audit trail and take the write lock, then roll the write back.
+
+    Returns {"ok": bool, "error": str | None}. A short timeout keeps a locked or missing store from hanging the probe;
+    mode=rw refuses to create a new empty file, so a deleted or unmounted store fails instead of looking healthy."""
+    try:
+        conn = sqlite3.connect(f"{DB_PATH.resolve().as_uri()}?mode=rw", uri=True, timeout=timeout_s, isolation_level=None)
+    except sqlite3.Error as exc:
+        return {"ok": False, "error": f"open failed: {exc}"}
+    try:
+        conn.execute("SELECT id FROM events ORDER BY id DESC LIMIT 1").fetchone()
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            "INSERT OR REPLACE INTO settings(key, value, updated_at) VALUES (?,?,?)",
+            (PROBE_KEY, json.dumps(now_utc()), now_utc()),
+        )
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (PROBE_KEY,)).fetchone()
+        conn.execute("ROLLBACK")
+        if row is None:
+            return {"ok": False, "error": "probe row written but not read back"}
+        return {"ok": True, "error": None}
+    except sqlite3.Error as exc:
+        return {"ok": False, "error": str(exc)}
+    finally:
+        conn.close()
+
+
+def claim_run_key(key: str, request_hash: str, label: str) -> dict | None:
+    """R17: reserve an Idempotency-Key for a scenario run; return the earlier row instead if the key exists.
+
+    The reservation is written before the run starts, so a retried submit through the balancer (to either instance)
+    finds it and does not create a second incident. incident_id stays "" until the run finishes."""
+    with transaction() as conn:
+        prior = get_key(conn, key)
+        if prior:
+            return prior
+        put_key(conn, key, request_hash, "", label, {"state": "in_progress"})
+    return None
+
+
+def finish_run_key(key: str, incident_id: str) -> None:
+    """R17: bind a reserved scenario-run key to the incident the run created."""
+    outcome = {"state": "done", "incident_id": incident_id}
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE idempotency_keys SET incident_id=?, outcome=? WHERE key=?",
+            (incident_id, json.dumps(outcome), key),
+        )
+
+
+def release_run_key(key: str) -> None:
+    """R17: drop a reservation whose run failed before creating an incident, so the client may retry the same key."""
+    with transaction() as conn:
+        conn.execute("DELETE FROM idempotency_keys WHERE key=? AND incident_id=''", (key,))

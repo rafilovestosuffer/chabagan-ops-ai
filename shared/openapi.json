@@ -1198,6 +1198,7 @@
     },
     "/api/healthz": {
       "get": {
+        "description": "Return 200 while this process can serve HTTP (liveness only, no dependency checks).",
         "operationId": "healthz_api_healthz_get",
         "responses": {
           "200": {
@@ -1590,7 +1591,7 @@
     },
     "/api/readyz": {
       "get": {
-        "description": "Ready = this instance reaches its state store. Not the LLM, not the worker: those must not take the API out of rotation.",
+        "description": "Return 200 only when the shared state store can be read and written; else 503 naming the failing dependency.",
         "operationId": "readyz_api_readyz_get",
         "responses": {
           "200": {
