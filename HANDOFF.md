@@ -8,7 +8,7 @@ CHA-BAGAN OPS AI (statement: `docs/PROBLEM.md` / `docs/PROBLEM.pdf`). Next deadl
 ## Checkpoints
 | Checkpoint | Time | Status | Tag |
 |---|---|---|---|
-| CP1 understanding, planning, initial development | 4 Dec 16:00 | tagged (4e05ca5, before the B/D/E fix) | `cp1` |
+| CP1 understanding, planning, initial development | 4 Dec 16:00 | tagged (c871db7, A–H verified) | `cp1` |
 | CP2 core functionality | 4 Dec 22:00 | – | `cp2` |
 | CP3 completion (code freeze) | 5 Dec 08:00 | – | `freeze` |
 
