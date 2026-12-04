@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
-from app.application import observability, service
+from app.application import advanced, observability, service
 from app.application.service import ApiError
 from app.schemas import Observability
 
@@ -152,7 +152,9 @@ def slo_config() -> dict:
 @app.get("/api/scenarios")
 def scenarios() -> dict:
     cfg = config_mod.effective()
-    return {"scenarios": fixtures.list_scenarios(cfg["reading"]["corrected"]["fixtures"]), "readings": ["corrected", "part1"]}
+    part2 = [{"id": e["id"], "title": e["title"], "variant": e["kind"] == "variant"} for e in advanced.scenario_names()]
+    return {"scenarios": fixtures.list_scenarios(cfg["reading"]["corrected"]["fixtures"]), "part2": part2,
+            "readings": ["corrected", "part1"]}
 
 
 @app.post("/api/scenarios/{scenario_id}/run")

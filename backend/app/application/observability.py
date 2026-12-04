@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
+from app.application import advanced
 from app.domain import slo
 
 NOT_BUILT_WORKER = "Analysis runs inside the API request; there is no separate worker process yet (14A), so there is no heartbeat to show."
@@ -18,7 +19,8 @@ def build(instance: str) -> dict:
     cfg = config_mod.effective()
     incidents = store.list_incidents()  # newest first
     detected = {e["entity_id"]: e["ts"] for e in store.events_of(("incident_detected",))}
-    latest = incidents[0] if incidents else None
+    # The per-service rows need request rows, which only Part I windows have; Part II incidents still feed alert 1.
+    latest = next((i for i in incidents if not advanced.is_advanced(i)), None)
     reading = latest["reading"] if latest else cfg["reading"]["default"]
     return {
         "generated_at": store.now_utc(),
@@ -45,6 +47,9 @@ def _catalogue(fixture_dir: str) -> tuple[dict, ...]:
 
 
 def _ladder(groups: list[dict], inc: dict, cfg: dict) -> tuple[dict, dict]:
+    if advanced.is_advanced(inc):
+        obs = advanced.observe(inc, cfg)
+        return obs["indicator"], obs["ladder"]
     ind = slo.indicator(groups, config_mod.exclusions(cfg))
     prior = cfg["reading"][inc["reading"]]["prior_period"]
     lad = slo.ladder(ind["errors"], ind["total"], inc["observed_minutes"], cfg["slo"]["objective"], config_mod.tiers(cfg, inc["reading"]), prior)

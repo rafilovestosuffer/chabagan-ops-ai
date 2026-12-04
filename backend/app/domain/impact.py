@@ -70,6 +70,9 @@ def severity(ladder: dict, short_burn: float, tier1_factor: float, attribution: 
     if finding.get("kind") in ("workload_health", "routing_subset") or attribution.get("failure_mode") == "RL":
         what = {"workload_health": f'pod {finding.get("pod")}', "routing_subset": "the canary subset"}.get(finding.get("kind") or "","rate-limited (shed) traffic")
         return "SEV-2", f"degradation confined to {what}; user-visible burn {short_burn:.1f}x is below the page threshold"
+    if finding.get("kind") == "latent_limit":
+        # Scenario J: the limit is too low but nothing hit it yet. Worth a ticket before the next peak, not a page.
+        return "SEV-3", f"latent limit, no user impact yet (burn {short_burn:.1f}x); fix before the next traffic peak"
     if attribution.get("status") == "declined":
         return "UNATTRIBUTED", "an anomaly was detected but the evidence does not support a specific cause"
     return "SEV-3", f"anomaly with user-visible burn {short_burn:.1f}x, below every tier"

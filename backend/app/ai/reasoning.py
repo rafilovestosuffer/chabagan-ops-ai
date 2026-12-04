@@ -57,8 +57,10 @@ def rules_narrative(inc: dict) -> str:
     f = att.get("finding") or {}
     mode = att.get("mode_info", {})
     if f.get("kind") == "config_change":
+        # Part II fixtures carry no edge path; the classifier names the caller instead.
+        caller = (inc["bundle"]["context"].get("edge_path") or [None, att.get("caller")])[1]
         fields = ", ".join(f'{x["field"].split(".")[-1]} {x["previous_value"]}->{x["current_value"]}' for x in f["fields"])
-        return (f'{inc["bundle"]["context"]["edge_path"][1]} is returning 503s because its sidecar refuses calls to {att["upstream"]} '
+        return (f'{caller} is returning 503s because its sidecar refuses calls to {att["upstream"]} '
                 f'({mode.get("mode")}). Change {f["change_event"]} on {f["object"]} set {fields}. {att["upstream"]} itself is serving. '
                 f'Unknown: whether the change was intended as a mitigation.')
     return f.get("statement") or f.get("reason") or "no narrative"

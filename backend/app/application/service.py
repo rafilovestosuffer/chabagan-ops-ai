@@ -11,6 +11,7 @@ import re
 from app import config as config_mod
 from app.adapters import fixtures, store
 from app.ai import reasoning
+from app.application import advanced
 from app.domain import attribution as attribution_mod
 from app.domain import impact, lifecycle, safety, simulator, slo
 
@@ -80,6 +81,8 @@ def _apply_edits(bundle: dict, edits: dict) -> list[str]:
 # ---------- observe (computed on read, so a changed objective recomputes from stored counts) ----------
 
 def observe(inc: dict, cfg: dict) -> dict:
+    if advanced.is_advanced(inc):
+        return advanced.observe(inc, cfg)
     excl = config_mod.exclusions(cfg)
     ind = slo.indicator(inc["groups"], excl)
     objective = cfg["slo"]["objective"]
@@ -147,6 +150,21 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
     reading = reading or cfg["reading"]["default"]
     if reading not in ("part1", "corrected"):
         raise ApiError(422, "INVALID_READING", "reading must be part1 or corrected", "field: reading")
+    if scenario_id in advanced.scenario_ids():
+        inc = advanced.new_incident(scenario_id, reading, cfg, edits or {}, _apply_edits)
+    else:
+        inc = _new_request_incident(scenario_id, reading, cfg, edits or {})
+    obs = observe(inc, cfg)
+    _record_detection(inc, obs, inc["edits"])
+    # The model call can take 25 s. It runs with no database lock held, so the kill switch, approvals and the
+    # other API instance keep working while it thinks.
+    inc["ai"] = reasoning.read(inc, cfg)
+    _decide_after_reasoning(inc)
+    return view(inc["id"])
+
+
+def _new_request_incident(scenario_id: str, reading: str, cfg: dict, edits: dict) -> dict:
+    """Part I fixtures: five minutes of request rows, aggregated into groups, attributed by the Part I rules."""
     try:
         data = fixtures.load(cfg["reading"][reading]["fixtures"], scenario_id)
     except KeyError:
@@ -154,23 +172,15 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
     rows = data.pop("request_rows")
     bundle = {k: data.get(k) for k in ("window", "context", "metric_series", "log_lines", "trace_spans", "config_revisions")}
     bundle = copy.deepcopy(bundle)
-    applied = _apply_edits(bundle, edits or {})
+    applied = _apply_edits(bundle, edits)
     window = bundle["window"]
-    inc = {
+    return {
         "scenario": scenario_id, "title": data.get("title"), "reading": reading, "status": "DETECTED",
         "scenario_now": bundle["context"].get("decision_time") or window["end"], "observed_minutes": 5,
         "groups": slo.aggregate(rows), "bundle": bundle, "edits": applied, "approvals": [], "executions": [],
         "verification": None, "verification_failures": 0, "closure": None, "corrections": [],
+        "attribution": attribution_mod.attribute(bundle, cfg["safety"]),
     }
-    obs = observe(inc, cfg)
-    att = attribution_mod.attribute(bundle, cfg["safety"])
-    inc["attribution"] = att
-    _record_detection(inc, obs, applied)
-    # The model call can take 25 s. It runs with no database lock held, so the kill switch, approvals and the
-    # other API instance keep working while it thinks.
-    inc["ai"] = reasoning.read(inc, cfg)
-    _decide_after_reasoning(inc)
-    return view(inc["id"])
 
 
 def _record_detection(inc: dict, obs: dict, applied: list[str]) -> None:
@@ -625,10 +635,13 @@ def view(incident_id: str) -> dict:
         raise ApiError(404, "UNKNOWN_INCIDENT", f"incident {incident_id} not found", "no identifier was substituted")
     cfg = config_mod.effective()
     inc["observe"] = observe(inc, cfg)
-    inc["impact"] = {
-        "blast_radius": impact.blast_radius(inc["attribution"], inc["observe"]["routes"], inc["bundle"]["context"].get("edge_path", [])),
-        "retries": impact.retry_numbers(inc["groups"], inc["bundle"].get("metric_series", [])),
-    }
+    if advanced.is_advanced(inc):
+        inc["impact"] = advanced.impact(inc)
+    else:
+        inc["impact"] = {
+            "blast_radius": impact.blast_radius(inc["attribution"], inc["observe"]["routes"], inc["bundle"]["context"].get("edge_path", [])),
+            "retries": impact.retry_numbers(inc["groups"], inc["bundle"].get("metric_series", [])),
+        }
     inc["autonomy_level"] = config_mod.autonomy_level(cfg)
     inc["history"] = store.history(incident_id)
     steps = [e["data"] for e in inc["history"] if e["event_type"] == "agent_step"]
