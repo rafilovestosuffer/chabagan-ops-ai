@@ -603,7 +603,10 @@ def _reevaluate_waiting(actor: str, role: str) -> None:
             inc["chain"][primary["id"]] = verdict
             store.add_event(conn, inc["id"], "plan_reevaluated", actor, role,
                             f'{primary["id"]} re-checked at autonomy {env["autonomy_level"]}: {verdict["verdict"]}', {}, inc["scenario_now"])
-            if verdict["verdict"] == "allowed" and _within_action_budget(conn, cfg):
+            # Only actions the guards allow with no human approval run on their own. An action a human approved but
+            # did not execute stays with that human: raising autonomy must not press Execute for them.
+            on_its_own = verdict["verdict"] == "allowed" and "approved_by" not in verdict
+            if on_its_own and _within_action_budget(conn, cfg):
                 _transition(conn, inc, "EXECUTING", "auto-agent", None,
                             f'{primary["id"]} allowed by every guard at autonomy {env["autonomy_level"]}')
                 _execute_effect(conn, inc, primary, "auto-agent", None)

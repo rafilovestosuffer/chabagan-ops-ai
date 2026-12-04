@@ -124,3 +124,13 @@ def test_operator_correction_changes_the_safety_decision(c):
     intent = next(d for d in after["chain"][action_id]["decisions"] if d["guard"] == "ai_intent")
     assert intent["decision"] == "REQUIRE_APPROVAL" and "operator correction" in intent["reason"]
     assert "attribution_corrected" in events(after)
+
+
+def test_raising_autonomy_does_not_execute_an_action_a_human_approved(c):
+    inc = run(c, "A")
+    action = inc["plan"]["actions"][0]
+    c.post(f"/api/incidents/{inc['id']}/approvals", json={**SRE, "action_id": action["id"], "decision": "approve", "rationale": "ok"})
+    c.post("/api/config", json={**SRE, "key": "autonomy_level", "value": "L3"})
+    after = c.get(f"/api/incidents/{inc['id']}").json()
+    assert after["status"] == "AWAITING_APPROVAL"
+    assert "action_executed" not in events(after)
