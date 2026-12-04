@@ -134,9 +134,16 @@ processing = "inline"
 
 [agent]
 reasoning_adapter = "rules"     # rules | llm | fault
-max_agent_steps = 12
-max_tool_calls = 30
-max_identical_plans = 2
+# R16 budget layer, per incident. A breach stops the agent and the incident escalates with its trajectory.
+max_agent_steps = 12            # trajectory steps (tool calls, proposals, rejected outputs)
+max_tool_calls = 3              # read tools the agent may call before it must propose an attribution
+max_identical_plans = 2         # fault adapter: the third identical plan is a loop
+max_tokens_per_incident = 24000
+max_wall_clock_seconds = 28     # stays under the frontend proxy's wait
+min_step_interval_ms = 250      # pause between two model calls of one incident (provider rate limits)
+# Circuit breaker per model provider (Gemini, Groq): consecutive failures -> open, then half-open after the cool-down.
+breaker_failure_threshold = 2
+breaker_open_seconds = 60
 max_actions_per_hour = 3
 approval_timeout_minutes = 10
 

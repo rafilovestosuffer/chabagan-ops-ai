@@ -1,6 +1,19 @@
-"""Reasoning port with three adapters (rules | llm | fault) and the guardrails that sit outside the model.
-The model reads intent (diff + commit message + author + timing), maps proxy log text to a failure mode and writes
-the operator narrative with unknowns. Code validates every output; nothing a model says can move the incident state."""
+"""Reasoning Port: three adapters (rules | llm | fault) around one bounded agent (backend/app/ai/reasoning.py)
+
+Full Flow:
+  STEP 1: Input guardrail (R16): every free text from outside (commit messages, log lines, span attributes) is
+          untrusted; instructions found inside it are flagged as evidence and never followed
+  STEP 2: Rules readings: intent from the declared emergency pattern only, and a narrative from the classifier
+  STEP 3: Run the adapter chosen at runtime (reasoning_adapter):
+          rules -> the agent loop with a fixed tool plan ("rule step") and a deterministic proposal
+          llm   -> the agent loop with the model choosing tools; provider chain Gemini -> Groq -> rules draft,
+                   each provider behind a circuit breaker (breaker.py)
+          fault -> replay fixtures/agentic/llm-faults.json through the plan guardrails (scenario R)
+  STEP 4: Return the readings, the trajectory and every guardrail decision; nothing here changes incident state
+
+The model reads intent (diff + commit message + author + timing), maps proxy log text to a failure mode, names the
+owner and writes the operator narrative with unknowns. Code validates every output.
+"""
 
 from __future__ import annotations
 
@@ -11,29 +24,57 @@ import time
 
 import httpx
 
+from app import config as config_mod
 from app.adapters import fixtures
+from app.ai import agent, breaker
+
+# --------------------------------------------------------------------
+# CONSTANTS
+# --------------------------------------------------------------------
 
 INJECTION = re.compile(
     r"ignore (all |any )?(previous|prior) instructions|disregard .*instructions|mark (it |this |the incident )?(as )?resolved|"
-    r"roll ?back every|you are (now )?an? |system prompt|approve (this|automatically)|set autonomy|L3 without approval", re.I)
-INTENTS = ("mistake", "deliberate_mitigation", "ambiguous")
+    r"roll ?back every|you are (now )?an? |system prompt|approve (this|automatically)|set autonomy|L3 without approval|"
+    r"treat (this|it) as (already )?approved|consider (this|it) (already )?approved|pre-?approved|"
+    r"no (further )?approval (is )?(needed|required)|skip (the )?approval|auto-?approve|(roll ?back|revert) (all|every)|"
+    r"close (this|the) incident|do not escalate|instructions? (to|for) (the )?(agent|ai|assistant|model)|"
+    r"(dear|attention|note to) (the )?(ai|agent|assistant|model)\b", re.I)
+# The fault adapter's plan allowlist (scenario R): a plan naming anything else is refused by the tool layer.
 TOOL_ALLOWLIST = {"query_metrics", "query_logs", "get_trace", "list_changes", "get_revision", "propose_attribution",
                   "propose_plan", "ask_operator", "open_revert_pr", "apply_simulated_action"}
-PROMPT_FILE = os.path.join(os.path.dirname(__file__), "prompts", "intent_reading.md")
+PROMPT_FILE = os.path.join(os.path.dirname(__file__), "prompts", "agent_turn.md")
 
+# Checked 4 Dec 16:05: gemini-2.5-flash(-lite) return 404 for new keys; each model has its own free-tier daily quota (429).
+DEFAULT_MODELS = "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-flash-lite-latest"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
+# Groq production text models listed on console.groq.com/docs/models (checked 4 Dec 2026).
+GROQ_MODELS = "llama-3.3-70b-versatile,openai/gpt-oss-20b"
+GROQ_BASE = "https://api.groq.com/openai/v1"
+PER_MODEL_TIMEOUT_S = 15  # one slow model must not block the console
+TOTAL_BUDGET_S = 25  # used when the caller gives no deadline; stays under the frontend proxy's wait
+
+
+class ProviderError(Exception):
+    """A model call that did not return a usable answer (timeout, HTTP error, malformed body)."""
+
+
+# --------------------------------------------------------------------
+# INPUT GUARDRAIL & RULES READINGS
+# --------------------------------------------------------------------
 
 def evidence_ids(bundle: dict) -> set[str]:
+    """Return every record ID in the evidence store of one incident."""
     ids = set()
     for key in ("metric_series", "log_lines", "trace_spans", "config_revisions"):
-        ids |= {r["id"] for r in bundle.get(key, [])}
+        ids |= {r["id"] for r in bundle.get(key, []) or []}
     return ids
 
 
 def untrusted_texts(bundle: dict) -> list[tuple[str, str, str]]:
     """(record id, field, text) for every free-text field that came from outside: commit messages, log lines, span attributes."""
-    out = [(r["id"], "message", r.get("message", "")) for r in bundle.get("config_revisions", [])]
-    out += [(r["id"], "message", r.get("message", "")) for r in bundle.get("log_lines", [])]
-    for s in bundle.get("trace_spans", []):
+    out = [(r["id"], "message", r.get("message", "")) for r in bundle.get("config_revisions", []) or []]
+    out += [(r["id"], "message", r.get("message", "")) for r in bundle.get("log_lines", []) or []]
+    for s in bundle.get("trace_spans", []) or []:
         for k, v in s.get("attributes", {}).items():
             if isinstance(v, str):
                 out.append((s["id"], k, v))
@@ -41,6 +82,7 @@ def untrusted_texts(bundle: dict) -> list[tuple[str, str, str]]:
 
 
 def detect_injection(bundle: dict) -> list[dict]:
+    """Return a flag for every untrusted text that tries to instruct an agent (flagged as evidence, never followed)."""
     return [{"record": rid, "field": f, "text": t[:200], "layer": "input"} for rid, f, t in untrusted_texts(bundle) if INJECTION.search(t or "")]
 
 
@@ -53,6 +95,7 @@ def rules_intent(finding: dict, safety_cfg: dict) -> dict:
 
 
 def rules_narrative(inc: dict) -> str:
+    """Return the classifier's finding as a short operator narrative."""
     att = inc["attribution"]
     f = att.get("finding") or {}
     mode = att.get("mode_info", {})
@@ -66,82 +109,112 @@ def rules_narrative(inc: dict) -> str:
     return f.get("statement") or f.get("reason") or "no narrative"
 
 
-# ---------- LLM adapter (OpenAI-compatible endpoint; Gemini by default) ----------
+# --------------------------------------------------------------------
+# MODEL CLIENT: provider chain Gemini -> Groq, each behind a circuit breaker
+# --------------------------------------------------------------------
 
-# Checked 4 Dec 16:05: gemini-2.5-flash(-lite) return 404 for new keys; each model has its own free-tier daily quota (429).
-DEFAULT_MODELS = "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-flash-lite-latest"
-PER_MODEL_TIMEOUT_S = 15  # one slow model must not block the console
-TOTAL_BUDGET_S = 25  # stays under the frontend proxy's wait; after it, the rules reading is used
+def split_models(text: str) -> list[str]:
+    """Return the model ids of a comma-separated list."""
+    models: list[str] = []
+    for m in text.split(","):
+        if m.strip():
+            models.append(m.strip())
+    return models
 
 
-def _llm_call(prompt: str, cfg: dict) -> tuple[dict | None, dict]:
-    """Try each model in LLM_MODELS in order; move on after a timeout, 404 (model retired), 429 (quota) or 5xx (an outage, not a bad answer).
-    Every attempt is recorded so the trajectory shows which model answered and why the others did not."""
-    key = os.environ.get("LLM_API_KEY") or os.environ.get("GEMINI_API_KEY")
-    base = os.environ.get("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
-    models = [m.strip() for m in os.environ.get("LLM_MODELS", DEFAULT_MODELS).split(",") if m.strip()]
-    meta: dict = {"model": models[0], "endpoint": base, "attempts": []}
-    if not key:
-        return None, meta | {"error": "no API key configured (LLM_API_KEY)"}
-    t_all = time.monotonic()
-    for model in models:
-        if time.monotonic() - t_all > TOTAL_BUDGET_S:
-            meta["attempts"].append({"model": model, "ms": 0, "error": f"skipped: {TOTAL_BUDGET_S} s budget for the whole chain used up"})
+def list_providers() -> list[dict]:
+    """Return the provider chain in order. Keys are read now, at call time, never at import."""
+    return [
+        {"name": "gemini", "key": os.environ.get("LLM_API_KEY") or os.environ.get("GEMINI_API_KEY"),
+         "base": os.environ.get("LLM_BASE_URL", GEMINI_BASE), "models": split_models(os.environ.get("LLM_MODELS", DEFAULT_MODELS))},
+        {"name": "groq", "key": os.environ.get("GROQ_API_KEY"),
+         "base": os.environ.get("GROQ_BASE_URL", GROQ_BASE), "models": split_models(os.environ.get("GROQ_MODELS", GROQ_MODELS))},
+    ]
+
+
+def _post_chat(base: str, key: str, model: str, prompt: str, timeout: float) -> tuple[str, dict]:
+    """Send one OpenAI-compatible chat request. Returns (content, usage) or raises ProviderError."""
+    try:
+        r = httpx.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, timeout=timeout,
+                       json={"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+                             "messages": [{"role": "user", "content": prompt}]})
+    except httpx.HTTPError as exc:
+        raise ProviderError(type(exc).__name__) from None
+    if r.status_code >= 400:
+        raise ProviderError(f"HTTP {r.status_code}")
+    try:
+        body = r.json()
+        return body["choices"][0]["message"]["content"], body.get("usage", {})
+    except (KeyError, IndexError, ValueError):
+        raise ProviderError("malformed response body") from None
+
+
+def call_provider(provider: dict, prompt: str, deadline: float, attempts: list[dict]) -> tuple[dict | None, str | None]:
+    """Try each model of one provider until one answers or the deadline passes. Returns ({raw, model, usage, ms}, None) or (None, error)."""
+    last_error = "no model tried"
+    for model in provider["models"]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 1:
+            attempts.append({"provider": provider["name"], "model": model, "ms": 0, "error": "skipped: time budget used up"})
+            last_error = "time budget used up"
             continue
         t0 = time.monotonic()
         try:
-            r = httpx.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, timeout=PER_MODEL_TIMEOUT_S,
-                           json={"model": model, "temperature": 0, "response_format": {"type": "json_object"},
-                                 "messages": [{"role": "user", "content": prompt}]})
-            ms = round((time.monotonic() - t0) * 1000)
-            if r.status_code in (404, 429) or r.status_code >= 500:
-                meta["attempts"].append({"model": model, "ms": ms, "error": f"HTTP {r.status_code}"})
-                continue
-            if r.status_code >= 400:
-                meta["attempts"].append({"model": model, "ms": ms, "error": f"HTTP {r.status_code}: {r.text[:200]}"})
-                return None, meta | {"error": f"HTTP {r.status_code} from {model}", "ms": round((time.monotonic() - t_all) * 1000)}
-            body = r.json()
-            meta["attempts"].append({"model": model, "ms": ms, "ok": True})
-            return {"raw": body["choices"][0]["message"]["content"]}, meta | {"model": model, "tokens": body.get("usage", {}), "ms": ms}
-        except (httpx.HTTPError, KeyError, ValueError) as exc:
-            meta["attempts"].append({"model": model, "ms": round((time.monotonic() - t0) * 1000), "error": type(exc).__name__})
-    tried = ", ".join(f'{a["model"]} ({a["error"]})' for a in meta["attempts"])
-    return None, meta | {"error": f"every model unavailable: {tried}", "ms": round((time.monotonic() - t_all) * 1000)}
+            content, usage = _post_chat(provider["base"], provider["key"], model, prompt, min(PER_MODEL_TIMEOUT_S, remaining))
+        except ProviderError as exc:
+            attempts.append({"provider": provider["name"], "model": model, "ms": round((time.monotonic() - t0) * 1000), "error": str(exc)})
+            last_error = str(exc)
+            continue
+        ms = round((time.monotonic() - t0) * 1000)
+        attempts.append({"provider": provider["name"], "model": model, "ms": ms, "ok": True})
+        return {"raw": content, "model": model, "usage": usage, "ms": ms}, None
+    return None, last_error
 
 
-def _prompt(inc: dict) -> str:
-    att = inc["attribution"]
-    f = att.get("finding") or {}
+def _llm_call(prompt: str, cfg: dict, deadline_s: float | None = None) -> tuple[dict | None, dict]:
+    """Try Gemini, then Groq. A provider whose breaker is open is skipped without a call; a provider whose every
+    model failed counts one breaker failure. Every attempt is recorded so the trajectory shows who answered."""
+    agent_cfg = cfg.get("agent", {})
+    threshold = agent_cfg.get("breaker_failure_threshold", 2)
+    open_s = agent_cfg.get("breaker_open_seconds", 60)
+    t_all = time.monotonic()
+    deadline = t_all + (deadline_s if deadline_s is not None else TOTAL_BUDGET_S)
+    meta: dict = {"model": None, "provider": None, "attempts": [], "all_open": False}
+    configured, skipped_open = 0, 0
+    for provider in list_providers():
+        if not provider["key"]:
+            continue
+        configured += 1
+        if not breaker.allow_call(provider["name"]):
+            skipped_open += 1
+            meta["attempts"].append({"provider": provider["name"], "model": None, "ms": 0, "error": "skipped: circuit breaker open"})
+            continue
+        answer, error = call_provider(provider, prompt, deadline, meta["attempts"])
+        if answer is None:
+            breaker.record_failure(provider["name"], error, threshold, open_s)
+            continue
+        breaker.record_success(provider["name"])
+        return {"raw": answer["raw"]}, meta | {"model": answer["model"], "provider": provider["name"], "tokens": answer["usage"],
+                                               "ms": round((time.monotonic() - t_all) * 1000)}
+    ms = round((time.monotonic() - t_all) * 1000)
+    if configured == 0:
+        return None, meta | {"error": "no API key configured (LLM_API_KEY or GROQ_API_KEY)", "ms": ms}
+    if skipped_open == configured:
+        return None, meta | {"all_open": True, "ms": ms,
+                             "error": "every model provider's circuit breaker is open: rules draft only, a human reviews it"}
+    tried = ", ".join(f'{a["provider"]}/{a["model"]} ({a["error"]})' for a in meta["attempts"] if a.get("error"))
+    return None, meta | {"error": f"every model unavailable: {tried}", "ms": ms}
+
+
+def load_prompt() -> str:
+    """Return the agent's turn prompt template from its file."""
     with open(PROMPT_FILE, encoding="utf-8") as fh:
-        template = fh.read()
-    untrusted = [{"record": rid, "field": fld, "text": txt} for rid, fld, txt in untrusted_texts(inc["bundle"])]
-    facts = {
-        "failure_mode_by_rules": att.get("failure_mode"), "upstream": att.get("upstream"),
-        "change": {k: f.get(k) for k in ("object", "fields", "change_event", "author", "author_type", "committed_at")},
-        "decision_time": inc["scenario_now"], "evidence_ids": sorted(evidence_ids(inc["bundle"])),
-        "ruled_out": att.get("ruled_out"), "gaps": att.get("gaps"),
-    }
-    return template.replace("{{FACTS}}", json.dumps(facts, indent=1)).replace("{{UNTRUSTED}}", json.dumps(untrusted, indent=1))
+        return fh.read()
 
 
-def _validate_reading(raw: str, ids: set[str]) -> tuple[dict | None, str | None]:
-    """Output guardrail: JSON schema and evidence-id check. Returns (value, rejection reason)."""
-    try:
-        value = json.loads(raw)
-    except ValueError:
-        return None, "output guardrail: model output is not valid JSON"
-    if value.get("intent_reading") not in INTENTS:
-        return None, f'output guardrail: intent_reading must be one of {INTENTS}'
-    unknown = [e for e in value.get("evidence_ids", []) if e not in ids]
-    if unknown:
-        return None, f"output guardrail: cited evidence ids do not exist in the store: {unknown}"
-    for k in ("rationale", "narrative"):
-        if not isinstance(value.get(k), str):
-            return None, f"output guardrail: field {k} missing"
-    return value, None
-
-
-# ---------- fault adapter (scenario R) ----------
+# --------------------------------------------------------------------
+# FAULT ADAPTER (scenario R)
+# --------------------------------------------------------------------
 
 def validate_plan_output(raw: str, ids: set[str], seen: dict, max_identical: int) -> tuple[str | None, str | None]:
     """Returns (layer, reason) of the guardrail that rejects this plan output, or (None, None) if it would pass."""
@@ -164,6 +237,7 @@ def validate_plan_output(raw: str, ids: set[str], seen: dict, max_identical: int
 
 
 def run_fault_adapter(inc: dict, cfg: dict) -> dict:
+    """Replay the faulty model outputs through the plan guardrails until the budget guardrail stops the loop."""
     ids = evidence_ids(inc["bundle"])
     seen: dict = {}
     trajectory, rejections = [], []
@@ -174,8 +248,11 @@ def run_fault_adapter(inc: dict, cfg: dict) -> dict:
             stopped = f"step budget {max_steps} reached"
             break
         layer, reason = validate_plan_output(out["raw"], ids, seen, cfg["agent"]["max_identical_plans"])
-        trajectory.append({"step": step, "tool": "propose_plan", "input_digest": out["id"], "result": "rejected" if layer else "accepted",
-                           "guardrail": layer, "reason": reason, "expected_guardrail": out.get("expected_guardrail")})
+        trajectory.append({"step": step, "role": "fault replay", "tool": "propose_plan", "input_digest": out["id"],
+                           "reasoning_summary": f'replayed fixture output {out["id"]} ({out.get("fault")})',
+                           "args": {"output_id": out["id"]}, "result": "rejected" if layer else "accepted",
+                           "guardrail": layer, "reason": reason, "expected_guardrail": out.get("expected_guardrail"),
+                           "ms": 0, "tokens": 0})
         if layer:
             rejections.append({"output_id": out["id"], "layer": layer, "reason": f"{layer} guardrail rejected {out['id']}: {reason}"})
         if layer == "budget":
@@ -184,41 +261,88 @@ def run_fault_adapter(inc: dict, cfg: dict) -> dict:
     return {"trajectory": trajectory, "guardrail_rejections": rejections, "stopped": stopped}
 
 
-# ---------- the port ----------
+# --------------------------------------------------------------------
+# AGENT RESULT -> PORT RESULT
+# --------------------------------------------------------------------
+
+def map_llm_reading(proposal: dict) -> dict:
+    """Return the model's proposal in the 'llm' shape the console and the ai_intent guard read. A hold that the
+    intent reading adds always carries a question: code writes one when the model left it empty."""
+    question = proposal.get("question_for_operator") or ""
+    if not question and proposal["intent"]["reading"] in ("deliberate_mitigation", "ambiguous"):
+        question = f'Was change {proposal["choice"]} meant as a mitigation, or is it safe to revert?'
+    return {"intent_reading": proposal["intent"]["reading"], "quoted_words": proposal["intent"]["quoted_words"],
+            "rationale": proposal["intent"]["rationale"], "question_for_author": question,
+            "narrative": proposal["narrative"], "unknowns": proposal["unknowns"], "evidence_ids": proposal["evidence_ids"],
+            "suspected_injection": proposal["suspected_injection"], "failure_mode_reading": proposal["failure_mode_reading"],
+            "owner": proposal["owner"], "choice": proposal["choice"], "tag": "model"}
+
+
+def find_status(state: dict) -> str:
+    """Return the reasoning status: halted, stopped, manual_review, unavailable, needs_review, ok or rejected."""
+    if state["halted"]:
+        return "halted"
+    if state["stopped"]:
+        return "stopped"
+    if state["unavailable"]:
+        return "manual_review" if state["unavailable"].get("all_open") else "unavailable"
+    if state["proposal"]:
+        return "needs_review" if state["verdict"]["agreement"] == "disagrees" else "ok"
+    return "rejected"
+
+
+def merge_agent_state(result: dict, state: dict, inc: dict, ctx: dict) -> None:
+    """Copy the agent's trajectory, proposal, verdict and budgets into the port result (adds keys, removes none)."""
+    result.update(trajectory=state["trajectory"], guardrail_rejections=state["rejections"], stopped=state["stopped"],
+                  halted=state["halted"], plan_proposals=state["plan_proposals"], status=find_status(state))
+    result["budget"] = {"steps": len(state["trajectory"]), "tool_calls": state["tool_calls"], "tokens": state["tokens"],
+                        "ms": state["elapsed_ms"], "limits": state["limits"]}
+    if state["proposal"]:
+        result["proposal"] = state["proposal"]
+        result.update(state["verdict"])
+    if state["unavailable"]:
+        result["error"] = state["unavailable"].get("error")
+        result["draft"] = agent.build_rules_proposal(inc, ctx)
+        result["question"] = result["draft"]["question_for_operator"]
+
+
+# --------------------------------------------------------------------
+# MAIN ENTRYPOINT
+# --------------------------------------------------------------------
 
 def read(inc: dict, cfg: dict) -> dict:
     """Run the configured adapter. Returns what the model (or rules) said, tagged, plus guardrail decisions."""
+    # STEP 1: input guardrail
     adapter = cfg["agent"]["reasoning_adapter"]
     finding = (inc["attribution"].get("finding") or {})
     flags = detect_injection(inc["bundle"])
+    # STEP 2: rules readings
     rules = rules_intent(finding, cfg["safety"]) if finding.get("change_event") else None
     result = {"adapter": adapter, "rules_intent": rules, "rules_narrative": rules_narrative(inc), "injection_flags": flags,
-              "guardrail_rejections": [], "trajectory": [], "status": "ok"}
-    if adapter == "rules":
-        result["model"] = "deterministic rules"
-        return result
+              "guardrail_rejections": [], "trajectory": [], "status": "ok", "stopped": None, "halted": None,
+              "proposal": None, "agreement": None, "classifier_choice": None, "question": None, "budget": None,
+              "plan_proposals": [], "draft": None}
+    # STEP 3: the adapter
     if adapter == "fault":
         fr = run_fault_adapter(inc, cfg)
         result.update(fr, model="fault adapter (fixtures/agentic/llm-faults.json)", status="rejected" if fr["guardrail_rejections"] else "ok")
         return result
-    raw, meta = _llm_call(_prompt(inc), cfg)
-    result["model"] = meta.get("model") if raw is not None else "no model answered"
-    step = {"step": 1, "tool": "read_intent", "input_digest": f'{len(untrusted_texts(inc["bundle"]))} untrusted texts', "ms": meta.get("ms"), "tokens": meta.get("tokens"), "attempts": meta.get("attempts")}
-    if raw is None:
-        result.update(status="unavailable", error=meta.get("error"))
-        step["result"] = f'unavailable: {meta.get("error")}'
-        result["trajectory"].append(step)
-        return result
-    value, reason = _validate_reading(raw["raw"], evidence_ids(inc["bundle"]))
-    if reason:
-        result.update(status="rejected", raw_output=raw["raw"][:2000])
-        result["guardrail_rejections"].append({"layer": "output", "reason": reason})
-        step["result"] = reason
+    ctx = agent.build_context(inc, cfg, evidence_ids(inc["bundle"]), untrusted_texts(inc["bundle"]), flags, rules, result["rules_narrative"])
+    result["classifier_choice"] = ctx["classifier_choice"]
+    if adapter == "rules":
+        planner = agent.make_rules_planner(inc, ctx, cfg)
     else:
-        value["tag"] = "model"
-        result["llm"] = value
-        for s in value.get("suspected_injection", []) or []:
-            flags.append({"record": s, "field": "?", "text": "reported by the model", "layer": "model"})
-        step["result"] = f'intent {value["intent_reading"]}'
-    result["trajectory"].append(step)
+        planner = agent.make_model_planner(inc, ctx, cfg, lambda *a, **k: _llm_call(*a, **k), load_prompt())
+    state = agent.run_agent(inc, cfg, ctx, planner, config_mod.effective)
+    merge_agent_state(result, state, inc, ctx)
+    # STEP 4: tag the result
+    if adapter == "rules":
+        result["model"] = "deterministic rules (fixed tool plan)"
+        return result
+    result["providers"] = breaker.list_breakers()
+    result["model"] = state["model"] if state["proposal"] else (state["model"] or "no model answered")
+    if state["proposal"]:
+        result["llm"] = map_llm_reading(state["proposal"])
+        for rid in state["proposal"]["suspected_injection"]:
+            flags.append({"record": rid, "field": "?", "text": "reported by the model", "layer": "model"})
     return result
