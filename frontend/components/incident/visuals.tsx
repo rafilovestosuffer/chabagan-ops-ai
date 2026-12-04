@@ -23,6 +23,7 @@ export function BurnLadder({ tiers }: { tiers: LadderTier[] }) {
       aria-label={tiers.map((t) => `tier ${t.tier}: long ${fmt(t.long)}, short ${fmt(t.short)} against ${t.factor}x${t.firing ? ", firing" : ""}`).join("; ")}>
       {tiers.map((t) => {
         // Frosted glass bars; a firing tier gets a warm watercolour fill that glows.
+        const [longWin, shortWin] = t.windows.split(" & ");
         const bar = t.firing
           ? "bg-linear-to-b from-[#fdba74]/90 via-[#f97316]/70 to-[#c2410c]/60 shadow-[0_0_18px_rgb(249_115_22/0.45)]"
           : "border border-white/15 bg-linear-to-b from-white/25 to-white/[0.06] backdrop-blur-sm";
@@ -30,15 +31,25 @@ export function BurnLadder({ tiers }: { tiers: LadderTier[] }) {
           <div key={t.tier} className={`flex min-w-0 flex-col rounded-2xl border p-2.5 backdrop-blur-sm ${t.firing ? "border-orange-300/25 bg-orange-500/[0.08]" : "border-white/[0.08] bg-white/[0.04]"}`}>
             <div className="text-[12px] text-white/70">Tier {t.tier} · {t.action}</div>
             <div className="font-mono text-lg leading-tight font-semibold">{t.factor}x</div>
-            <div className="relative mt-2 flex h-28 items-end justify-center gap-1.5">
+            {/* Fired or quiet, right above the bars. */}
+            <div className="mt-2 flex justify-center">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${t.firing ? "bg-[#f97316]/25 text-[#fed7aa] ring-1 ring-[#fdba74]/50" : "bg-white/[0.06] text-white/60 ring-1 ring-white/10"}`}>{t.firing ? "fired" : "quiet"}</span>
+            </div>
+            <div className="relative mt-1.5 flex h-28 items-end justify-center gap-1.5">
               <span className="absolute inset-x-0 border-t border-dashed border-white/45" style={{ bottom: "70%" }} aria-hidden />
               <span className={`w-1/3 rounded-t-md transition-[height] duration-700 ${bar}`} style={{ height: `${height(t.long, t.factor)}%` }} />
               <span className={`w-1/3 rounded-t-md transition-[height] duration-700 ${bar}`} style={{ height: `${height(t.short, t.factor)}%` }} />
             </div>
-            <div className="mt-1.5 flex justify-between font-mono text-[11px] text-white/80">
-              <span title="long window">{fmt(t.long)}</span><span title="short window">{fmt(t.short)}</span>
+            {/* Under each bar: which window it is, its length, and its burn. */}
+            <div className="mt-1.5 flex justify-center gap-1.5 text-center">
+              {[["long", longWin, t.long], ["short", shortWin, t.short]].map(([label, win, burn]) => (
+                <span key={label as string} className="w-1/3 min-w-0 leading-tight">
+                  <span className="block font-mono text-[11px] text-white/85">{fmt(burn as number | null)}</span>
+                  <span className="block text-[10px] text-white/60">{label as string}</span>
+                  <span className="block text-[10px] text-white/45">{win as string}</span>
+                </span>
+              ))}
             </div>
-            <div className="truncate text-[11px] text-white/55">{t.windows}</div>
           </div>
         );
       })}

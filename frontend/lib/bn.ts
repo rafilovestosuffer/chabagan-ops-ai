@@ -351,6 +351,7 @@ export const BN: Record<string, string> = {
   "Reset to": "ফিরে যান",
   "what-if only: nothing is changed, and the low-traffic guard is not applied": "শুধু what-if: কিছুই change হয় না, আর low-traffic guard ধরা হয়নি",
   "fires": "fire করবে",
+  "fired": "fire করেছে",
   "quiet": "fire নেই",
   // Toasts and common
   "Cause confirmed": "Cause confirm হয়েছে",
@@ -375,6 +376,8 @@ export const BN_PATTERNS: [RegExp, string][] = [
   [/^(\d+) of (\d+) alerts evaluated$/, "$2টা alert-এর $1টা check করা হয়েছে"],
   [/^Blast radius · scope$/, "Blast radius · scope"],
   [/^(.+) of (.+) requests failed$/, "$2টা request-এর $1টা fail করেছে"],
+  [/^long · (.+)$/, "long · $1"],
+  [/^short · (.+)$/, "short · $1"],
   [/^Audit history \((\d+) events\)$/, "Audit history ($1টা event)"],
   [/^(SEV-\d) · page in about (\d+) min$/, "$1 · $2 মিনিটে page হবে"],
   [/^(SEV-\d) · paging on-call$/, "$1 · on-call-কে page করা হচ্ছে"],
