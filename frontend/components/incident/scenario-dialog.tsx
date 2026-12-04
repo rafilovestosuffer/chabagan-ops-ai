@@ -29,7 +29,7 @@ export function ScenarioDialog(p: Props) {
   );
   return (
     <Dialog open={p.open} onOpenChange={p.onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto bg-white sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto bg-card sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Simulate an incident</DialogTitle>
           <DialogDescription>Each button replays one recorded failure from the organizers&apos; data. The platform then measures it, finds the cause and proposes a safe fix.</DialogDescription>

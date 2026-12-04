@@ -33,8 +33,8 @@ const STATUS_TONE: Record<string, keyof typeof TONE> = {
 export const statusTone = (s: string) => TONE[STATUS_TONE[s] ?? "slate"];
 
 const SEVERITY_CHIP: Record<string, string> = {
-  "SEV-1": "border-red-300 bg-red-600 text-white",
-  "SEV-2": "border-orange-300 bg-orange-500 text-white",
+  "SEV-1": "border-red-500/40 bg-red-500/10 font-mono text-[#fecaca] shadow-[0_0_12px_rgb(239_68_68/0.2)]",
+  "SEV-2": "border-orange-500/40 bg-orange-500/10 font-mono text-[#fed7aa]",
   "SEV-3": "border-amber-300 bg-amber-100 text-amber-900",
   "SEV-4": "border-slate-200 bg-slate-100 text-slate-700",
 };

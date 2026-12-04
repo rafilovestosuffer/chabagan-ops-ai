@@ -80,7 +80,7 @@ export default function ObservabilityPage() {
       {error && !data && (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-6 text-sm">
           <div className="flex items-center gap-2 font-medium text-red-800"><XCircle className="h-4 w-4" />{error.title}</div>
-          <div className="text-red-800">{error.fix} <code className="rounded bg-white px-1">uv run uvicorn app.main:app --port 8000</code> in <code className="rounded bg-white px-1">backend/</code>, then retry.</div>
+          <div className="text-red-800">{error.fix} <code className="rounded bg-card px-1">uv run uvicorn app.main:app --port 8000</code> in <code className="rounded bg-card px-1">backend/</code>, then retry.</div>
           <Button size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-3.5 w-3.5" />Retry</Button>
         </div>
       )}

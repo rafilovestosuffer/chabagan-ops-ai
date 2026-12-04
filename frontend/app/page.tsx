@@ -189,7 +189,7 @@ export default function Home() {
                 return (
                   <li key={r.id}>
                     <button onClick={() => select(r.id)} aria-current={selected === r.id ? "true" : undefined}
-                      className={`w-full rounded-lg border px-2.5 py-2 text-left hover:bg-slate-50 ${selected === r.id ? "border-slate-900 bg-slate-50" : ""}`}>
+                      className={`w-full rounded-lg border px-2.5 py-2 text-left hover:bg-slate-50 ${selected === r.id ? "border-brand/60 bg-slate-50 shadow-[0_0_0_1px_rgb(16_185_129/0.25)]" : ""}`}>
                       <div className="flex items-start gap-2">
                         <span className="min-w-0 flex-1 text-sm font-medium leading-snug">{r.title}</span>
                         <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-semibold ${severityChip(r.severity)}`}>{r.severity}</span>
@@ -281,7 +281,7 @@ function Progress({ status, onJump }: { status: string; onJump: (id: string) => 
         return (
           <li key={s.label} className="flex flex-1">
             <button onClick={() => onJump(s.id)} className="flex w-full flex-col gap-1 rounded text-left focus-visible:outline-2" aria-current={current ? "step" : undefined}>
-              <span className={`h-1.5 w-full rounded-full ${i < at || done ? "bg-slate-900" : current ? (stuck ? "bg-red-500" : "bg-amber-500") : "bg-slate-200"}`} />
+              <span className={`h-1.5 w-full rounded-full ${i < at || done ? "bg-brand" : current ? (stuck ? "bg-red-500" : "bg-amber-500") : "bg-slate-200"}`} />
               <span className={current ? "font-semibold" : "text-muted-foreground"}>
                 {s.label}{current && <span className={stuck ? "text-red-700" : "text-amber-700"}> · {stuck ? "with a human" : NEEDS_HUMAN.has(status) ? "needs you" : "running"}</span>}
               </span>

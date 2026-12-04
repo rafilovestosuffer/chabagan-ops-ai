@@ -8,15 +8,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        // 09c theme: white primary with a thin bottom edge and a small soft drop.
+        default:
+          "border-white bg-linear-to-b from-white to-[#f1f2f4] font-semibold text-primary-foreground shadow-[inset_0_-1px_0_#d4d4d8,0_2px_6px_rgb(0_0_0/0.25)] hover:to-white",
+        // Graphite surface with a faint top sheen.
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-input bg-secondary bg-[linear-gradient(180deg,rgb(255_255_255/0.06),transparent_60%)] text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] hover:bg-accent aria-expanded:bg-accent",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "border-input bg-secondary text-secondary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] hover:bg-accent aria-expanded:bg-accent",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
+        // Hazard stripes and a faint red glow, so a dangerous action never looks routine.
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "border-red-500/50 bg-[#1a0b0b] bg-[repeating-linear-gradient(-45deg,rgb(239_68_68/0.12)_0px,rgb(239_68_68/0.12)_6px,rgb(239_68_68/0.04)_6px,rgb(239_68_68/0.04)_12px)] font-semibold text-[#fecaca] shadow-[0_0_16px_rgb(239_68_68/0.2)] hover:bg-[#2a0f0f] focus-visible:border-red-400 focus-visible:ring-red-500/30",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

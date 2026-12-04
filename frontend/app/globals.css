@@ -7,9 +7,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Commit Mono', ui-monospace, monospace;
+  --font-heading: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,73 +50,65 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
+/* Theme: "Graphite + emerald" (design canvas board 09c). The app is dark only:
+   :root and .dark carry the same values so shadcn's dark: variants also apply. */
+:root,
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #08090a;
+  --foreground: #f4f4f5;
+  --card: #0f1012;
+  --card-foreground: #f4f4f5;
+  --popover: #141518;
+  --popover-foreground: #f4f4f5;
+  --primary: #fafafa;
+  --primary-foreground: #08090a;
+  --secondary: #16171a;
+  --secondary-foreground: #f4f4f5;
+  --muted: #16171a;
+  --muted-foreground: #a1a1aa;
+  --accent: #1d1f23;
+  --accent-foreground: #f4f4f5;
+  --destructive: #f87171;
+  --border: #222428;
+  --input: #2e3035;
+  --ring: #10b981;
+  --brand: #10b981;
+  --brand-soft: #6ee7b7;
+  --chart-1: #6ee7b7;
+  --chart-2: #10b981;
+  --chart-3: #38bdf8;
+  --chart-4: #fbbf24;
+  --chart-5: #f87171;
+  --radius: 0.625rem;
+  --sidebar: #0f1012;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #10b981;
+  --sidebar-primary-foreground: #022c1e;
+  --sidebar-accent: #1d1f23;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #222428;
+  --sidebar-ring: #10b981;
+  color-scheme: dark;
+
+  /* The screens were written with light tints (bg-red-50, text-red-800, border-amber-200).
+     On the dark theme those tints become dark washes and the deep text shades become light,
+     so every status chip and callout stays readable without editing each screen.
+     Shades 400-600 are left as they are (dots, bars and solid chips). */
+  --color-red-50: oklch(0.21 0.045 25);  --color-red-100: oklch(0.25 0.06 25);  --color-red-200: oklch(0.34 0.08 25);  --color-red-300: oklch(0.42 0.1 25);
+  --color-red-700: oklch(0.8 0.11 25);   --color-red-800: oklch(0.86 0.08 25);  --color-red-900: oklch(0.91 0.05 25);
+  --color-orange-50: oklch(0.21 0.04 50); --color-orange-100: oklch(0.25 0.055 50); --color-orange-200: oklch(0.34 0.075 50); --color-orange-300: oklch(0.42 0.09 50);
+  --color-orange-700: oklch(0.8 0.11 50); --color-orange-800: oklch(0.86 0.08 50); --color-orange-900: oklch(0.91 0.05 50);
+  --color-amber-50: oklch(0.21 0.035 80); --color-amber-100: oklch(0.25 0.05 80); --color-amber-200: oklch(0.35 0.07 80); --color-amber-300: oklch(0.43 0.085 80);
+  --color-amber-700: oklch(0.83 0.12 80); --color-amber-800: oklch(0.87 0.1 80); --color-amber-900: oklch(0.91 0.07 80);
+  --color-emerald-50: oklch(0.21 0.035 165); --color-emerald-100: oklch(0.25 0.05 165); --color-emerald-200: oklch(0.34 0.07 165); --color-emerald-300: oklch(0.42 0.085 165);
+  --color-emerald-700: oklch(0.82 0.12 165); --color-emerald-800: oklch(0.87 0.1 165); --color-emerald-900: oklch(0.91 0.07 165);
+  --color-sky-50: oklch(0.21 0.035 235); --color-sky-100: oklch(0.25 0.05 235); --color-sky-200: oklch(0.34 0.07 235); --color-sky-300: oklch(0.42 0.085 235);
+  --color-sky-600: oklch(0.7 0.13 235);
+  --color-sky-700: oklch(0.8 0.1 235); --color-sky-800: oklch(0.86 0.08 235); --color-sky-900: oklch(0.91 0.05 235);
+  --color-violet-50: oklch(0.21 0.04 293); --color-violet-100: oklch(0.25 0.055 293); --color-violet-200: oklch(0.34 0.08 293); --color-violet-300: oklch(0.42 0.1 293);
+  --color-violet-700: oklch(0.8 0.1 293); --color-violet-800: oklch(0.86 0.08 293); --color-violet-900: oklch(0.91 0.05 293);
+  --color-slate-50: oklch(0.19 0.006 260); --color-slate-100: oklch(0.22 0.008 260); --color-slate-200: oklch(0.29 0.01 260); --color-slate-300: oklch(0.37 0.012 260);
+  --color-slate-600: oklch(0.72 0.015 260); --color-slate-700: oklch(0.8 0.012 260); --color-slate-800: oklch(0.87 0.01 260); --color-slate-900: oklch(0.93 0.005 260);
 }
 
 @layer base {
@@ -123,8 +117,51 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Faint 24 px engineering grid with a low emerald glow at the bottom. */
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      radial-gradient(60% 40% at 50% 110%, rgb(16 185 129 / 0.12), transparent 70%);
+    background-size: 24px 24px, 24px 24px, 100% 100%;
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;
+    font-variant-numeric: tabular-nums;
+  }
+  code, kbd, samp, pre {
+    @apply font-mono;
+  }
+  /* Cards: a thin top highlight and a soft drop, as on the board. */
+  [data-slot="card"] {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -24px rgb(0 0 0 / 0.9);
   }
 }
+
+/* General Sans — via fontshare */
+@font-face {
+  font-family: 'General Sans';
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: swap;
+  src: url('/fonts/general-sans-200-700-normal-7b5937ef.woff2') format('woff2');
+}
+
+/* Commit Mono — via fontsource */
+@font-face {
+  font-family: 'Commit Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/commit-mono-400-normal-latin-e01edfa2.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Commit Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/commit-mono-700-normal-latin-abb29cc1.woff2') format('woff2');
+}
+
+

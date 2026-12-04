@@ -74,13 +74,13 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
   const cause = f?.object ? `${f.object} (${f.fields?.map((x) => field(x.field)).join(", ")})` : f?.statement ?? f?.reason ?? "no single cause found";
   const who = <>You are acting as <b>{h.actingAs}</b>. Every decision is recorded with your name, role, time and reason.</>;
   const aiDown = (inc.ai.status === "unavailable" || inc.ai.status === "manual_review") && (
-    <div className="rounded-md border border-amber-300 bg-white p-2 text-xs"><AiDownNote error={inc.ai.error} tail="The rules reading is shown; your input is kept." /></div>
+    <div className="rounded-md border border-amber-300 bg-card p-2 text-xs"><AiDownNote error={inc.ai.error} tail="The rules reading is shown; your input is kept." /></div>
   );
 
   const reasonBox = (placeholder: string, onEnter?: () => void) => (
     <form className="flex-1" onSubmit={(e) => { e.preventDefault(); if (reason.trim() && !h.busy) onEnter?.(); }}>
       <label className="sr-only" htmlFor={`reason-${inc.id}`}>Reason</label>
-      <Input id={`reason-${inc.id}`} className="h-9 min-w-56 bg-white" placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input id={`reason-${inc.id}`} className="h-9 min-w-56 bg-card" placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
     </form>
   );
   const needReason = !reason.trim() && <span className="text-muted-foreground text-xs">Type a reason to enable the buttons.</span>;
@@ -108,7 +108,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
         <Shell tone="amber" icon={<CircleAlert className="size-5 text-amber-600" />} footer={who}
           title={noPlan ? "Cause found, but the AI did not plan a fix (it may only watch). Confirm the cause to build the plan." : inc.attribution.status === "attributed" ? "Check the cause before anything is changed" : "The evidence is not strong enough for the platform to decide alone. Is this the cause?"}>
           {aiDown}
-          <div className="rounded-md border bg-white p-3">
+          <div className="rounded-md border bg-card p-3">
             <div className="text-muted-foreground text-xs">{inc.attribution.status === "attributed" ? "Cause found" : inc.attribution.status === "correlated" ? "Likely cause (correlated, not proven)" : "Platform reading"}</div>
             <div className="font-medium">{cause}</div>
             {f?.author && <div className="text-xs">changed by <b>{f.author}</b>{f.change_event && <> · {f.change_event}</>}</div>}
@@ -130,10 +130,10 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
         return (
           <Shell tone="amber" icon={<ShieldAlert className="size-5 text-amber-600" />} footer={who} title="A safety check is holding the fix. Approve or reject it.">
             {aiDown}
-            <div className="rounded-md border bg-white p-3"><ChangeList inc={inc} action={held} /></div>
+            <div className="rounded-md border bg-card p-3"><ChangeList inc={inc} action={held} /></div>
             <div className="space-y-1">
               {holds.map((d) => (
-                <div key={d.guard} className="rounded border border-amber-200 bg-white px-2 py-1 text-xs"><b>Held by {human(d.guard)}:</b> {d.reason}</div>
+                <div key={d.guard} className="rounded border border-amber-200 bg-card px-2 py-1 text-xs"><b>Held by {human(d.guard)}:</b> {d.reason}</div>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
         return (
           <Shell tone="amber" icon={<CircleCheck className="size-5 text-emerald-600" />} footer={who}
             title={by ? `Approved by ${by.actor}. Execute the fix.` : "Every safety check passed. Execute the fix."}>
-            <div className="rounded-md border bg-white p-3"><ChangeList inc={inc} action={ready} /></div>
+            <div className="rounded-md border bg-card p-3"><ChangeList inc={inc} action={ready} /></div>
             <div className="flex flex-wrap items-center gap-3">{executeButton(ready)}{jump("decide", "See the safety checks")}</div>
           </Shell>
         );
@@ -169,7 +169,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
           title={`The platform will not act here on its own. ${owner ? `It has handed the incident to ${human(owner)}.` : "A human owns the next step."}`}>
           <div className="space-y-1">
             {refused.map((a) => (
-              <div key={a.id} className="rounded border border-red-200 bg-white px-2 py-1 text-xs">
+              <div key={a.id} className="rounded border border-red-200 bg-card px-2 py-1 text-xs">
                 <b>{cap(a.ladder_level)} refused by {human(inc.chain?.[a.id]?.refused_by ?? "a safety check")}:</b> {inc.chain?.[a.id]?.reason}
               </div>
             ))}
@@ -258,7 +258,7 @@ export function SummaryTiles({ inc }: { inc: Incident }) {
 
 function Tile({ q, a, sub }: { q: string; a: string; sub?: string }) {
   return (
-    <div className="min-w-0 rounded-lg border bg-white p-2.5">
+    <div className="min-w-0 rounded-lg border bg-card p-2.5">
       <div className="text-muted-foreground text-xs">{q}</div>
       <div className="truncate text-sm font-semibold" title={a}>{a}</div>
       {sub && <div className="text-muted-foreground line-clamp-2 text-xs" title={sub}>{sub}</div>}

@@ -24,7 +24,7 @@ export function ConfirmButton({ label, title, description, confirmLabel, onConfi
     <>
       <Button size={size} variant={variant} disabled={disabled} className={className} onClick={() => setOpen(true)}>{label}</Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-white sm:max-w-md">
+        <DialogContent className="bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription asChild><div className="space-y-2 text-sm">{description}</div></DialogDescription>

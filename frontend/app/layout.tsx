@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Fonts are self-hosted from public/fonts (General Sans for text, Commit Mono for IDs and numbers);
+// the @font-face rules are in globals.css.
 
 export const metadata: Metadata = {
   title: "CHA-BAGAN OPS AI",
@@ -22,11 +14,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="dark h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <Toaster position="top-right" richColors theme="light" closeButton />
+        <Toaster position="top-right" richColors theme="dark" closeButton />
       </body>
     </html>
   );

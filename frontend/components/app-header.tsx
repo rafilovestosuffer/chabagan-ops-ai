@@ -18,7 +18,7 @@ export function AppHeader({ subtitle, children, status }: { subtitle: string; ch
     <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b pb-3">
       <div className="mr-auto min-w-0">
         <div className="flex items-center gap-2">
-          <span className="grid size-7 place-items-center rounded-md bg-emerald-700 text-xs font-bold text-white" aria-hidden>CB</span>
+          <span className="grid size-7 place-items-center rounded-md border border-brand/40 bg-brand/10 font-mono text-[11px] font-bold text-brand-soft shadow-[0_0_16px_rgb(16_185_129/0.2)]" aria-hidden>CB</span>
           <h1 className="text-lg font-semibold tracking-tight">CHA-BAGAN OPS AI</h1>
         </div>
         <div className="text-muted-foreground text-xs">{subtitle}</div>
