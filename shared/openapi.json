@@ -404,25 +404,6 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "NotBuilt": {
-        "properties": {
-          "built": {
-            "const": false,
-            "default": false,
-            "title": "Built",
-            "type": "boolean"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "title": "NotBuilt",
-        "type": "object"
-      },
       "Observability": {
         "properties": {
           "alerts": {
@@ -552,7 +533,7 @@
             "type": "integer"
           },
           "queue": {
-            "$ref": "#/components/schemas/NotBuilt"
+            "$ref": "#/components/schemas/QueueHealth"
           },
           "state_store": {
             "title": "State Store",
@@ -562,7 +543,7 @@
             "$ref": "#/components/schemas/PlatformTraffic"
           },
           "worker": {
-            "$ref": "#/components/schemas/NotBuilt"
+            "$ref": "#/components/schemas/WorkerHealth"
           }
         },
         "required": [
@@ -631,6 +612,36 @@
           "method"
         ],
         "title": "PlatformTraffic",
+        "type": "object"
+      },
+      "QueueHealth": {
+        "properties": {
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "oldest_age_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Age Seconds"
+          }
+        },
+        "required": [
+          "depth",
+          "oldest_age_seconds",
+          "done"
+        ],
+        "title": "QueueHealth",
         "type": "object"
       },
       "RouteLatency": {
@@ -1019,6 +1030,64 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WorkerBeat": {
+        "properties": {
+          "heartbeat_age_seconds": {
+            "title": "Heartbeat Age Seconds",
+            "type": "integer"
+          },
+          "jobs_done": {
+            "title": "Jobs Done",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "heartbeat_age_seconds",
+          "jobs_done"
+        ],
+        "title": "WorkerBeat",
+        "type": "object"
+      },
+      "WorkerHealth": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "inline",
+              "worker"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "stalled": {
+            "title": "Stalled",
+            "type": "boolean"
+          },
+          "workers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerBeat"
+            },
+            "title": "Workers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "workers",
+          "stalled",
+          "note"
+        ],
+        "title": "WorkerHealth",
         "type": "object"
       }
     }

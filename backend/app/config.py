@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import os
 import tomllib
 from pathlib import Path
 
@@ -58,3 +59,9 @@ def tiers(cfg: dict, reading: str | None = None) -> list[Tier]:
 
 def autonomy_level(cfg: dict) -> str:
     return "L0" if cfg["autonomy"]["kill_switch"] else cfg["autonomy"]["default"]
+
+
+def processing_mode() -> str:
+    """inline: the API request runs its own outbox jobs (one process, tests). worker: `python -m app.worker` runs
+    them (R17). The environment wins so the start script can switch both API instances without editing the file."""
+    return os.environ.get("CHA_PROCESSING") or defaults()["runtime"]["processing"]

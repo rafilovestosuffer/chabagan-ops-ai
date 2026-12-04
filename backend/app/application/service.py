@@ -37,6 +37,12 @@ def _transition(conn, inc: dict, target: str, actor: str, role: str | None, note
     previous = inc["status"]
     inc["status"] = target
     store.add_event(conn, inc["id"], event, actor, role, f"{previous} -> {target}: {note}", (data or {}) | {"from": previous, "to": target}, inc.get("scenario_now"))
+    # Observers of the state change, written as outbox jobs in this same transaction (never lost, never doubled).
+    if target == "ESCALATED":
+        store.enqueue(conn, inc["id"], "notify", {"reason": note})
+    if target == "AWAITING_APPROVAL":
+        minutes = config_mod.effective()["agent"]["approval_timeout_minutes"]
+        store.enqueue(conn, inc["id"], "approval_timeout", {"minutes": minutes}, delay_seconds=int(minutes * 60))
 
 
 def _env(inc: dict, cfg: dict) -> dict:
@@ -160,6 +166,7 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
     # other API instance keep working while it thinks.
     inc["ai"] = reasoning.read(inc, cfg)
     _decide_after_reasoning(inc)
+    run_inline_jobs()
     return view(inc["id"])
 
 
@@ -312,7 +319,7 @@ def _evaluate(conn, inc: dict, cfg: dict) -> None:
         return
     # allowed without a human (L3, idempotent, reversible, no recent human or emergency change)
     _transition(conn, inc, "EXECUTING", "auto-agent", None, f'{primary["id"]} allowed by every guard at autonomy {env["autonomy_level"]}')
-    _execute_effect(conn, inc, primary, "auto-agent", None)
+    _dispatch(conn, inc, primary, "auto-agent", None)
 
 
 def _controller_evidence(inc: dict) -> list[str]:
@@ -368,6 +375,7 @@ def decide_attribution(incident_id: str, decision: str, actor: str, role: str, r
         else:
             raise ApiError(422, "INVALID_DECISION", "decision must be confirm, correct or decline", "field: decision")
         store.save_incident(conn, inc)
+    run_inline_jobs()
     return view(incident_id)
 
 
@@ -441,6 +449,7 @@ def approve(incident_id: str, action_id: str, decision: str, actor: str, role: s
             if inc["status"] == "AWAITING_APPROVAL":
                 _transition(conn, inc, "NEEDS_REVIEW", actor, role, f"plan rejected: {rationale}")
         store.save_incident(conn, inc)
+    run_inline_jobs()
     return view(incident_id)
 
 
@@ -480,11 +489,69 @@ def execute(incident_id: str, action_id: str, idempotency_key: str, actor: str, 
                            f'approver role: sre or platform; incident stays {inc["status"]}; reasons: ' + " | ".join(verdict.get("reasons", [])))
         if inc["status"] != "AWAITING_APPROVAL" and inc["status"] != "PLANNING":
             raise ApiError(409, "WRONG_STATUS", f"cannot execute from {inc['status']}", f"current status: {inc['status']}")
-        _transition(conn, inc, "EXECUTING", actor, role, f"{action_id} approved and starting")
-        outcome = _execute_effect(conn, inc, action, actor, role)
+        _transition(conn, inc, "EXECUTING", actor, role, f"{action_id} approved and queued")
+        outcome = _dispatch(conn, inc, action, actor, role)
         store.put_key(conn, idempotency_key, request_hash, inc["id"], action_id, outcome)
         store.save_incident(conn, inc)
+    run_inline_jobs()
     return 200, {"replayed": False, "outcome": outcome, "incident": view(incident_id)}
+
+
+def _dispatch(conn, inc: dict, action: dict, actor: str, role: str | None) -> dict:
+    """Command dispatch through the outbox: the job is stored with the EXECUTING state change in one transaction.
+    A worker (or this request, in inline mode) applies it once; the idempotency key stops a second submit."""
+    job_id = store.enqueue(conn, inc["id"], "apply_action", {"action_id": action["id"], "actor": actor, "role": role})
+    store.add_event(conn, inc["id"], "action_dispatched", actor, role,
+                    f'{action["id"]} {action["action"]} {action["target"]} queued as job {job_id}', {"job_id": job_id}, inc["scenario_now"])
+    return {"queued": True, "job_id": job_id, "action_id": action["id"]}
+
+
+def run_inline_jobs() -> None:
+    """Inline mode (tests, a single laptop process): the request that created work runs the due jobs before it
+    answers. Worker mode (R17): a separate `python -m app.worker` process runs them and this does nothing."""
+    if config_mod.processing_mode() != "inline":
+        return
+    from app.application import runner  # imported here: the runner calls back into this module's handlers
+    runner.run_due(worker="api-inline")
+
+
+# ---------- outbox job handlers (called by app/application/runner.py inside the job's transaction) ----------
+
+def apply_queued_action(conn, job: dict) -> dict:
+    """Apply a dispatched action once. If the kill switch was pressed after an automatic action was queued, it is
+    not applied: the incident escalates instead (the kill switch drops every incident to L0 within one step)."""
+    inc = _load(conn, job["incident_id"])
+    payload = job["payload"]
+    if inc["status"] != "EXECUTING":
+        return {"skipped": f'incident is {inc["status"]}, not EXECUTING'}
+    action = next(a for a in inc["plan"]["actions"] if a["id"] == payload["action_id"])
+    if payload["actor"] == "auto-agent" and config_mod.autonomy_level(config_mod.effective()) == "L0":
+        _transition(conn, inc, "ESCALATED", "kill_switch", None, f'{action["id"]} was queued by the agent but the kill switch is on; not applied')
+        store.save_incident(conn, inc)
+        return {"skipped": "kill switch"}
+    outcome = _execute_effect(conn, inc, action, payload["actor"], payload["role"])
+    store.save_incident(conn, inc)
+    return outcome
+
+
+def send_notification(conn, job: dict) -> dict:
+    """Notification adapter (simulated): pages the on-call human. Recorded so the audit shows who was told and when."""
+    note = f'on-call paged for {job["incident_id"]} (simulated notification adapter): {job["payload"]["reason"][:200]}'
+    store.add_event(conn, job["incident_id"], "notification_sent", "notifier", None, note, {"channel": "simulated"}, None)
+    return {"sent": True}
+
+
+def expire_approval(conn, job: dict) -> dict:
+    """An approval request that times out escalates; it never auto-approves (R15)."""
+    inc = _load(conn, job["incident_id"])
+    primary = ((inc.get("plan") or {}).get("actions") or [{}])[0]
+    approved = any(a.get("action_id") == primary.get("id") and a.get("decision") == "approve" for a in inc["approvals"])
+    if inc["status"] != "AWAITING_APPROVAL" or approved:
+        return {"skipped": "already decided"}
+    _transition(conn, inc, "ESCALATED", SYSTEM, None,
+                f'no human approved {primary.get("id")} within {job["payload"]["minutes"]} min; escalated, never auto-approved')
+    store.save_incident(conn, inc)
+    return {"escalated": True}
 
 
 def _execute_effect(conn, inc: dict, action: dict, actor: str, role: str | None) -> dict:
@@ -557,6 +624,7 @@ def verify(incident_id: str, actor: str, role: str) -> dict:
                         {"evidence_bundle": [e["id"] for e in inc["attribution"]["evidence"]], "executions": inc["executions"], "verification": result})
             store.add_event(conn, inc["id"], "incident_escalated", SYSTEM, None, "failed remediation escalated (no loop)", {}, inc["scenario_now"])
         store.save_incident(conn, inc)
+    run_inline_jobs()
     return view(incident_id)
 
 
@@ -576,6 +644,7 @@ def close(incident_id: str, actor: str, role: str, note: str) -> dict:
                     f'closed by {actor}: {note}; error budget consumed {consumed:.2%} ({obs["budget"]["consumed_failures"]:,} of {obs["budget"]["allowed_failures"]:,} allowed failures)',
                     inc["closure"])
         store.save_incident(conn, inc)
+    run_inline_jobs()
     return view(incident_id)
 
 
@@ -594,6 +663,7 @@ def change_config(key: str, value, actor: str, role: str) -> dict:
             store.add_event(conn, "platform", "kill_switch_set" if key == "kill_switch" else "autonomy_changed", actor, role, f"{key} = {value}", {})
     if key in ("kill_switch", "autonomy_level"):
         _reevaluate_waiting(actor, role)
+    run_inline_jobs()
     return config_mod.effective()
 
 
@@ -619,7 +689,7 @@ def _reevaluate_waiting(actor: str, role: str) -> None:
             if on_its_own and _within_action_budget(conn, cfg):
                 _transition(conn, inc, "EXECUTING", "auto-agent", None,
                             f'{primary["id"]} allowed by every guard at autonomy {env["autonomy_level"]}')
-                _execute_effect(conn, inc, primary, "auto-agent", None)
+                _dispatch(conn, inc, primary, "auto-agent", None)
             store.save_incident(conn, inc)
 
 

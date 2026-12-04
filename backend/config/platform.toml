@@ -111,6 +111,11 @@ default_channel = "direct_apply"
 baseline_error_ratio = 0.0007
 hold_seconds = 60
 
+[runtime]
+# inline = each API request runs the outbox jobs it created; worker = a separate `python -m app.worker` runs them.
+# The start script sets CHA_PROCESSING=worker for the two-instance platform (R17).
+processing = "inline"
+
 [agent]
 reasoning_adapter = "rules"     # rules | llm | fault
 max_agent_steps = 12

@@ -99,10 +99,29 @@ class PlatformTraffic(BaseModel):
     method: str
 
 
+class WorkerBeat(BaseModel):
+    name: str
+    heartbeat_age_seconds: int
+    jobs_done: int
+
+
+class WorkerHealth(BaseModel):
+    mode: Literal["inline", "worker"]
+    workers: list[WorkerBeat]
+    stalled: bool
+    note: str
+
+
+class QueueHealth(BaseModel):
+    depth: int
+    oldest_age_seconds: int | None
+    done: int
+
+
 class PlatformHealth(BaseModel):
     state_store: bool
-    worker: NotBuilt
-    queue: NotBuilt
+    worker: WorkerHealth
+    queue: QueueHealth
     actions: ActionCounts
     traffic: PlatformTraffic
     incidents_open: int

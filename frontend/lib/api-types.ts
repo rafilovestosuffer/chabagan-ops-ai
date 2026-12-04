@@ -514,17 +514,6 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** NotBuilt */
-        NotBuilt: {
-            /**
-             * Built
-             * @default false
-             * @constant
-             */
-            built: false;
-            /** Reason */
-            reason: string;
-        };
         /** Observability */
         Observability: {
             /** Alerts */
@@ -565,11 +554,11 @@ export interface components {
             incidents_open: number;
             /** Incidents Total */
             incidents_total: number;
-            queue: components["schemas"]["NotBuilt"];
+            queue: components["schemas"]["QueueHealth"];
             /** State Store */
             state_store: boolean;
             traffic: components["schemas"]["PlatformTraffic"];
-            worker: components["schemas"]["NotBuilt"];
+            worker: components["schemas"]["WorkerHealth"];
         };
         /** PlatformTraffic */
         PlatformTraffic: {
@@ -591,6 +580,15 @@ export interface components {
             server_errors_in_rate_window: number;
             /** Uptime Seconds */
             uptime_seconds: number;
+        };
+        /** QueueHealth */
+        QueueHealth: {
+            /** Depth */
+            depth: number;
+            /** Done */
+            done: number;
+            /** Oldest Age Seconds */
+            oldest_age_seconds: number | null;
         };
         /** RouteLatency */
         RouteLatency: {
@@ -710,6 +708,29 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WorkerBeat */
+        WorkerBeat: {
+            /** Heartbeat Age Seconds */
+            heartbeat_age_seconds: number;
+            /** Jobs Done */
+            jobs_done: number;
+            /** Name */
+            name: string;
+        };
+        /** WorkerHealth */
+        WorkerHealth: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "inline" | "worker";
+            /** Note */
+            note: string;
+            /** Stalled */
+            stalled: boolean;
+            /** Workers */
+            workers: components["schemas"]["WorkerBeat"][];
         };
     };
     responses: never;

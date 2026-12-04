@@ -300,8 +300,18 @@ function PlatformCard({ p }: { p: Platform }) {
       <CardContent className="space-y-4 text-sm">
         <div className="divide-y rounded-lg border">
           <HealthRow label="State store" status={p.state_store ? "ok" : "bad"} value={p.state_store ? "reachable" : "unreachable"} />
-          <HealthRow label="Analysis worker" status="not_built" value="Not built yet" note={p.worker.reason} />
-          <HealthRow label="Action queue depth and age" status="not_built" value="Not built yet" note={p.queue.reason} />
+          <HealthRow
+            label="Worker"
+            status={p.worker.stalled ? "bad" : "ok"}
+            value={p.worker.mode === "inline" ? "inline (in the API)" : p.worker.stalled ? "stalled" : `${p.worker.workers.length} running`}
+            note={p.worker.note}
+          />
+          <HealthRow
+            label="Action queue depth and age"
+            status={p.queue.depth > 0 && (p.queue.oldest_age_seconds ?? 0) > 60 ? "bad" : "ok"}
+            value={`${p.queue.depth} due, oldest ${p.queue.oldest_age_seconds ?? 0} s`}
+            note={`${p.queue.done} jobs done through the outbox`}
+          />
           <HealthRow label="Incidents" status="none" value={`${n(p.incidents_open)} open of ${n(p.incidents_total)}`} />
         </div>
 

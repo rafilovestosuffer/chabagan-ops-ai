@@ -30,7 +30,18 @@ def test_empty_state_has_no_numbers():
     o = _client().get("/api/observability").json()
     assert o["window"] is None
     assert all(s["user_visible_error_rate"] is None for s in o["services"])
-    assert [a["state"] for a in o["alerts"]] == ["clear", "not_built", "clear"]
+    assert [a["state"] for a in o["alerts"]] == ["clear", "clear", "clear"]
+
+
+def test_worker_alert_fires_without_a_heartbeat_and_clears_with_one(monkeypatch):
+    """Alert 2 (14B): in worker mode, no heartbeat for worker_stall_seconds fires it; a fresh heartbeat clears it."""
+    monkeypatch.setenv("CHA_PROCESSING", "worker")
+    c = _client()
+    worker_alert = lambda: next(a for a in c.get("/api/observability").json()["alerts"] if a["id"] == "worker-stall")  # noqa: E731
+    assert worker_alert()["state"] == "firing"
+    store.heartbeat("worker-test", 1, 0)
+    after = worker_alert()
+    assert after["state"] == "clear" and after["last_fired_at"] and after["last_cleared_at"]
 
 
 def test_service_row_matches_the_incident_view_and_follows_the_objective():

@@ -4,6 +4,7 @@ three alerts. Everything is computed on read from stored incidents and events wi
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from functools import lru_cache
 
 from app import config as config_mod
@@ -11,8 +12,6 @@ from app.adapters import fixtures, selfmetrics, store
 from app.application import advanced
 from app.domain import slo
 
-NOT_BUILT_WORKER = "Analysis runs inside the API request; there is no separate worker process yet (14A), so there is no heartbeat to show."
-NOT_BUILT_QUEUE = "Actions run inline when a human executes them; there is no action queue yet, so there is no depth or age to show."
 
 
 def build(instance: str) -> dict:
@@ -28,7 +27,7 @@ def build(instance: str) -> dict:
         "slo": {"objective": cfg["slo"]["objective"], "window_days": cfg["slo"]["window_days"], "measured_at": cfg["slo"]["measured_at"],
                 "prior_period": cfg["reading"][reading]["prior_period"] if latest else None},
         "services": _services(latest, cfg),
-        "platform": _platform(incidents, instance),
+        "platform": _platform(incidents, instance, cfg),
         "alerts": _alerts(incidents, detected, cfg),
     }
 
@@ -95,14 +94,38 @@ def _services(inc: dict | None, cfg: dict) -> list[dict]:
     return rows
 
 
-def _platform(incidents: list[dict], instance: str) -> dict:
+def _age_seconds(ts: str | None) -> int | None:
+    if not ts:
+        return None
+    return max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(ts)).total_seconds()))
+
+
+def _worker_health(cfg: dict) -> dict:
+    """Worker heartbeats (14A/R17). In inline mode each API request runs its own jobs, so no heartbeat is expected."""
+    mode = config_mod.processing_mode()
+    beats = [{"name": w["name"], "heartbeat_age_seconds": _age_seconds(w["heartbeat_at"]), "jobs_done": w["jobs_done"]}
+             for w in store.workers()]
+    limit = cfg["observability"]["worker_stall_seconds"]
+    alive = [b for b in beats if b["heartbeat_age_seconds"] <= limit]
+    stalled = mode == "worker" and not alive
+    note = ("inline mode: each API request runs the jobs it created" if mode == "inline"
+            else f"{len(alive)} worker(s) with a heartbeat in the last {limit} s")
+    return {"mode": mode, "workers": beats, "stalled": stalled, "note": note}
+
+
+def _queue_health() -> dict:
+    q = store.queue_state()
+    return {"depth": q["depth"], "oldest_age_seconds": _age_seconds(q["oldest_due_at"]), "done": q["done"]}
+
+
+def _platform(incidents: list[dict], instance: str, cfg: dict) -> dict:
     counts: dict[str, int] = {}
     for e in store.events_of(("action_executed", "recovery_verified", "action_refused", "verification_failed", "action_replayed")):
         counts[e["event_type"]] = counts.get(e["event_type"], 0) + 1
     return {
         "state_store": store.reachable(),
-        "worker": {"built": False, "reason": NOT_BUILT_WORKER},
-        "queue": {"built": False, "reason": NOT_BUILT_QUEUE},
+        "worker": _worker_health(cfg),
+        "queue": _queue_health(),
         "actions": {"executed": counts.get("action_executed", 0), "verified": counts.get("recovery_verified", 0),
                     "refused": counts.get("action_refused", 0), "verification_failed": counts.get("verification_failed", 0),
                     "duplicates_suppressed": counts.get("action_replayed", 0)},
@@ -110,6 +133,32 @@ def _platform(incidents: list[dict], instance: str) -> dict:
         "incidents_open": sum(1 for i in incidents if i["status"] != "RESOLVED"),
         "incidents_total": len(incidents),
     }
+
+
+def _worker_alert(cfg: dict) -> dict:
+    """Alert 2, from the live heartbeat rows and the outbox. Its fire and clear times are the alert's own events."""
+    worker, queue = _worker_health(cfg), _queue_health()
+    too_old = (queue["oldest_age_seconds"] or 0) > cfg["observability"]["queue_age_threshold_seconds"]
+    firing = worker["stalled"] or too_old
+    evidence = [f'{w["name"]}: last heartbeat {w["heartbeat_age_seconds"]} s ago, {w["jobs_done"]} jobs done' for w in worker["workers"]]
+    evidence.append(f'queue: {queue["depth"]} due job(s), oldest {queue["oldest_age_seconds"] or 0} s, {queue["done"]} done')
+    _record_alert_change("worker-stall", firing)
+    fired = store.events_of(("alert_fired",))
+    cleared = store.events_of(("alert_cleared",))
+    last = lambda rows: next((e["ts"] for e in reversed(rows) if e["entity_id"] == "alert:worker-stall"), None)  # noqa: E731
+    return {"state": "firing" if firing else "clear", "reason": worker["note"],
+            "last_fired_at": last(fired), "last_cleared_at": last(cleared), "evidence": evidence}
+
+
+def _record_alert_change(alert_id: str, firing: bool) -> None:
+    """Write alert_fired / alert_cleared only when the state flips, so the history shows each transition once."""
+    rows = [e for e in store.events_of(("alert_fired", "alert_cleared")) if e["entity_id"] == f"alert:{alert_id}"]
+    was_firing = bool(rows) and rows[-1]["event_type"] == "alert_fired"
+    if firing == was_firing:
+        return
+    with store.transaction() as conn:
+        store.add_event(conn, f"alert:{alert_id}", "alert_fired" if firing else "alert_cleared", "observability", None,
+                        f"{alert_id} {'fired' if firing else 'cleared'}", {})
 
 
 def _walk(points: list[tuple[str, bool]]) -> tuple[bool, str | None, str | None]:
@@ -196,8 +245,7 @@ def _alerts(incidents: list[dict], detected: dict, cfg: dict) -> list[dict]:
          "condition": f"No worker heartbeat for {obs_cfg['worker_stall_seconds']} s, or the oldest queued action is older than {obs_cfg['queue_age_threshold_seconds']} s.",
          "window": f"Rolling {obs_cfg['worker_stall_seconds']} s",
          "recovery": f"A heartbeat within {obs_cfg['worker_stall_seconds']} s and the oldest queued action younger than {obs_cfg['queue_age_threshold_seconds']} s.",
-         "state": "not_built", "reason": "Not built yet: there is no separate worker or action queue to watch (analysis and actions run inside the API).",
-         "last_fired_at": None, "last_cleared_at": None, "evidence": []},
+         **_worker_alert(cfg)},
         {"id": "self-heal-revert", "name": "A self-healing controller reverts a platform action",
          "condition": f"A controller self-heal sync on a resource that {obs_cfg['platform_service']} changed out of band (both log lines name the same resource).",
          "window": "One observation window (the replayed 5 minutes)",

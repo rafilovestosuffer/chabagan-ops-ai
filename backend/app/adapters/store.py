@@ -27,7 +27,16 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
   outcome TEXT NOT NULL, created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', not_before TEXT NOT NULL, created_at TEXT NOT NULL,
+  lease_owner TEXT, lease_until TEXT, attempts INTEGER NOT NULL DEFAULT 0, done_at TEXT, result TEXT
+);
+CREATE INDEX IF NOT EXISTS outbox_status ON outbox(status, not_before);
+CREATE TABLE IF NOT EXISTS workers (name TEXT PRIMARY KEY, pid INTEGER, heartbeat_at TEXT NOT NULL, jobs_done INTEGER NOT NULL DEFAULT 0);
 """
+
+TABLES = ("incidents", "events", "idempotency_keys", "settings", "outbox", "workers")
 
 
 def now_utc() -> str:
@@ -178,14 +187,12 @@ def put_setting(conn, key: str, value) -> None:
 
 
 def reset() -> None:
-    """Demo reset: drop all records (used by `make reset`-style seeding only, never by the API)."""
-    if DB_PATH.exists():
-        DB_PATH.unlink()
-    for suffix in ("-wal", "-shm"):
-        p = Path(str(DB_PATH) + suffix)
-        if p.exists():
-            p.unlink()
+    """Demo reset and test isolation: delete every row. The file stays, so a second API instance or the worker that
+    already holds a connection keeps working (unlinking the file under them would split the store in two)."""
     init()
+    with transaction() as conn:
+        for table in TABLES:
+            conn.execute(f"DELETE FROM {table}")  # noqa: S608 - table names come from the constant above
 
 
 def count_recent_events(conn, event_type: str, actor: str, seconds: int) -> int:
@@ -201,3 +208,65 @@ def events_of(types: tuple[str, ...]) -> list[dict]:
     with closing(connect()) as c:
         rows = c.execute(f"SELECT id, entity_id, event_type, ts FROM events WHERE event_type IN ({marks}) ORDER BY id", types).fetchall()
     return [dict(r) for r in rows]
+
+
+# ---------- transactional outbox (Transactional Outbox pattern, R17: the worker runs separately) ----------
+
+def enqueue(conn, incident_id: str, kind: str, payload: dict, delay_seconds: int = 0) -> int:
+    """Written inside the caller's transaction, so the job exists if and only if the state change committed."""
+    not_before = (datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)).isoformat(timespec="seconds")
+    cur = conn.execute("INSERT INTO outbox(incident_id, kind, payload, not_before, created_at) VALUES (?,?,?,?,?)",
+                       (incident_id, kind, json.dumps(payload), not_before, now_utc()))
+    return cur.lastrowid
+
+
+def claim_job(worker: str, lease_seconds: int, job_id: int | None = None) -> dict | None:
+    """Take the oldest due job, or a job whose lease expired (its worker died). BEGIN IMMEDIATE makes the claim
+    exclusive across processes: two workers can never hold the same job at the same time."""
+    now = now_utc()
+    until = (datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)).isoformat(timespec="seconds")
+    claimable = "(status='pending' AND not_before<=?) OR (status='claimed' AND lease_until<?)"
+    params: list = [now, now]
+    if job_id is not None:
+        claimable = f"id=? AND ({claimable})"
+        params = [job_id, *params]
+    with transaction() as conn:
+        row = conn.execute(f"SELECT id FROM outbox WHERE {claimable} ORDER BY id LIMIT 1", params).fetchone()  # noqa: S608
+        if row is None:
+            return None
+        conn.execute("UPDATE outbox SET status='claimed', lease_owner=?, lease_until=?, attempts=attempts+1 WHERE id=?",
+                     (worker, until, row["id"]))
+        job = conn.execute("SELECT * FROM outbox WHERE id=?", (row["id"],)).fetchone()
+    return dict(job) | {"payload": json.loads(job["payload"])}
+
+
+def still_holds(conn, job_id: int, worker: str) -> bool:
+    """Fencing check inside the effect's transaction: a worker whose lease was taken over must not apply anything."""
+    row = conn.execute("SELECT status, lease_owner FROM outbox WHERE id=?", (job_id,)).fetchone()
+    return row is not None and row["status"] == "claimed" and row["lease_owner"] == worker
+
+
+def finish_job(conn, job_id: int, worker: str, result: dict) -> None:
+    conn.execute("UPDATE outbox SET status='done', done_at=?, result=? WHERE id=? AND lease_owner=?",
+                 (now_utc(), json.dumps(result), job_id, worker))
+
+
+def queue_state() -> dict:
+    """Depth and age of the oldest due job, for the 14B platform-health panel and alert 2."""
+    with closing(connect()) as c:
+        row = c.execute("SELECT COUNT(*) AS n, MIN(not_before) AS oldest FROM outbox WHERE status!='done' AND not_before<=?",
+                        (now_utc(),)).fetchone()
+        done = c.execute("SELECT COUNT(*) AS n FROM outbox WHERE status='done'").fetchone()["n"]
+    return {"depth": row["n"], "oldest_due_at": row["oldest"], "done": done}
+
+
+def heartbeat(name: str, pid: int, jobs_done: int) -> None:
+    with transaction() as conn:
+        conn.execute("INSERT INTO workers(name, pid, heartbeat_at, jobs_done) VALUES (?,?,?,?) "
+                     "ON CONFLICT(name) DO UPDATE SET pid=excluded.pid, heartbeat_at=excluded.heartbeat_at, jobs_done=excluded.jobs_done",
+                     (name, pid, now_utc(), jobs_done))
+
+
+def workers() -> list[dict]:
+    with closing(connect()) as c:
+        return [dict(r) for r in c.execute("SELECT * FROM workers ORDER BY heartbeat_at DESC").fetchall()]
