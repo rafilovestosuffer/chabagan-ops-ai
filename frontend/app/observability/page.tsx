@@ -2,6 +2,7 @@
 // Live observability (statement 14B): per-service indicator, platform health and the three alerts.
 // Every number comes from GET /api/observability, computed by the backend from stored incidents and events; polls every 2 s.
 
+import { TelemetryCard } from "@/components/observability/telemetry-card";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, Construction, Database, RefreshCw, XCircle } from "lucide-react";
@@ -77,6 +78,7 @@ export default function ObservabilityPage() {
         <nav className="flex items-center gap-1 text-sm">
           <Link href="/" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Incidents</Link>
           <span className="bg-secondary rounded-md px-2.5 py-1 font-medium" aria-current="page">Observability</span>
+          <Link href="/proof" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Proof</Link>
         </nav>
         <div className="text-xs tabular-nums" aria-live="polite">
           <span className={`mr-1 inline-block h-2 w-2 rounded-full ${error ? "bg-red-500" : updatedAt ? "bg-emerald-500" : "bg-slate-300"}`} />
@@ -103,7 +105,7 @@ export default function ObservabilityPage() {
               value={edge ? pct(edge.user_visible_error_rate) : "–"} tone={!edge ? "none" : edge.highest_tier_firing ? "bad" : (edge.page_tier?.short_burn ?? 0) >= 1 ? "warn" : "ok"} />
             <Tile label={`Error budget left (${data.slo.window_days} days)`} note={edge ? `this window used ${pct(edge.budget_consumed)}` : "no observation window yet"}
               value={edge ? pct(edge.budget_remaining) : "–"} tone={edge ? ((edge.budget_remaining ?? 1) < 0.5 ? "warn" : "ok") : "none"} />
-            <Tile label="Alerts firing" note={`${evaluated} of 3 alerts evaluated; 1 not built yet`}
+            <Tile label="Alerts firing" note={`${evaluated} of 3 alerts evaluated`}
               value={`${firing} of ${evaluated}`} tone={firing ? "bad" : "ok"} />
             <Tile label="Platform API traffic" note={busiest ? `p95 ${busiest.p95_ms} ms on ${busiest.method} ${busiest.route.replace(/^\/api/, "")}` : "no requests measured yet"}
               value={`${data.platform.traffic.request_rate_rps.toFixed(2)} req/s`} tone="none" />
@@ -115,6 +117,8 @@ export default function ObservabilityPage() {
             <PlatformCard p={data.platform} />
             <AlertsCard alerts={data.alerts} />
           </div>
+
+          <TelemetryCard />
         </div>
       )}
     </div>

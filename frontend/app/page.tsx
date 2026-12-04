@@ -110,6 +110,7 @@ export default function Home() {
         <nav className="flex items-center gap-1 text-sm">
           <span className="bg-secondary rounded-md px-2.5 py-1 font-medium" aria-current="page">Incidents</span>
           <Link href="/observability" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Observability</Link>
+          <Link href="/proof" className="text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1">Proof</Link>
         </nav>
         <div className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5">
           <Control label="Acting as">

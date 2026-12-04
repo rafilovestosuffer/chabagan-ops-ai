@@ -4,6 +4,7 @@ Boots without any API key; the database is created on start-up. Errors use one b
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import time
 from typing import Any
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
+from app.ai import breaker
 from app.application import advanced, controls, observability, service
 from app.application.service import ApiError
 from app.routers import health as health_router
@@ -253,6 +255,21 @@ def postmortem(incident_id: str) -> dict:
 @app.get("/api/incidents/{incident_id}/evidence/{evidence_id}")
 def evidence(incident_id: str, evidence_id: str) -> dict:
     return controls.rerun_evidence(incident_id, evidence_id)
+
+
+@app.get("/api/proof")
+def proof() -> dict:
+    """The Proof Board written by `uv run python -m app.proof` (requirement -> tests, labels, commit, environment)."""
+    path = config_mod.REPO_ROOT / "docs" / "evidence" / "proof.json"
+    if not path.exists():
+        raise ApiError(404, "PROOF_NOT_GENERATED", "the proof board has not been generated yet", "run: cd backend; uv run python -m app.proof")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@app.get("/api/ai/providers")
+def ai_providers() -> dict:
+    """R16 / Circuit Breaker: each model provider's breaker (closed, open, half-open) and the active reasoning adapter."""
+    return {"adapter": config_mod.effective()["agent"]["reasoning_adapter"], "providers": breaker.list_breakers()}
 
 
 @app.get("/api/observability", response_model=Observability)
