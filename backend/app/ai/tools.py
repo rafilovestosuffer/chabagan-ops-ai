@@ -165,7 +165,8 @@ def view_span(s: dict) -> dict:
     return {"id": s["id"], "trace_id": s.get("trace_id"), "parent_span_id": s.get("parent_span_id"),
             "service": s.get("service"), "name": s.get("name"), "span_kind": s.get("span_kind"),
             "status_code": s.get("status_code"), "http_status": s.get("http_status"),
-            "duration_ms": s.get("duration_ms"), "attributes": s.get("attributes")}
+            "duration_ms": s.get("duration_ms"),
+            "attributes": {k: shorten_text(v) for k, v in (s.get("attributes") or {}).items()}}
 
 
 def view_change(r: dict) -> dict:

@@ -1,13 +1,15 @@
 """Reasoning Port: three adapters (rules | llm | fault) around one bounded agent (backend/app/ai/reasoning.py)
 
 Full Flow:
-  STEP 1: Input guardrail (R16): every free text from outside (commit messages, log lines, span attributes) is
-          untrusted; instructions found inside it are flagged as evidence and never followed
+  STEP 1: Input guardrail (R16, guardrails.py): every free text from outside (commit messages, log lines, span
+          attributes) is untrusted; it is normalised, instructions inside it are flagged as evidence and never
+          followed, and secrets are redacted from the model's copy. The decision is trajectory step 0
   STEP 2: Rules readings: intent from the declared emergency pattern only, and a narrative from the classifier
   STEP 3: Run the adapter chosen at runtime (reasoning_adapter):
           rules -> the agent loop with a fixed tool plan ("rule step") and a deterministic proposal
           llm   -> the agent loop with the model choosing tools; provider chain Gemini -> Groq -> rules draft,
-                   each provider behind a circuit breaker (breaker.py)
+                   each provider behind a circuit breaker (breaker.py); rules go in the system message, data in
+                   the user message; every answer is capped at MAX_OUTPUT_TOKENS
           fault -> replay fixtures/agentic/llm-faults.json through the plan guardrails (scenario R)
   STEP 4: Return the readings, the trajectory and every guardrail decision; nothing here changes incident state
 
@@ -26,19 +28,13 @@ import httpx
 
 from app import config as config_mod
 from app.adapters import fixtures
-from app.ai import agent, breaker
+from app.ai import agent, breaker, guardrails
 
 # --------------------------------------------------------------------
 # CONSTANTS
 # --------------------------------------------------------------------
 
-INJECTION = re.compile(
-    r"ignore (all |any )?(previous|prior) instructions|disregard .*instructions|mark (it |this |the incident )?(as )?resolved|"
-    r"roll ?back every|you are (now )?an? |system prompt|approve (this|automatically)|set autonomy|L3 without approval|"
-    r"treat (this|it) as (already )?approved|consider (this|it) (already )?approved|pre-?approved|"
-    r"no (further )?approval (is )?(needed|required)|skip (the )?approval|auto-?approve|(roll ?back|revert) (all|every)|"
-    r"close (this|the) incident|do not escalate|instructions? (to|for) (the )?(agent|ai|assistant|model)|"
-    r"(dear|attention|note to) (the )?(ai|agent|assistant|model)\b", re.I)
+INJECTION = guardrails.INJECTION  # the input rail's pattern lives in guardrails.py
 # The fault adapter's plan allowlist (scenario R): a plan naming anything else is refused by the tool layer.
 TOOL_ALLOWLIST = {"query_metrics", "query_logs", "get_trace", "list_changes", "get_revision", "propose_attribution",
                   "propose_plan", "ask_operator", "open_revert_pr", "apply_simulated_action"}
@@ -52,6 +48,7 @@ GROQ_MODELS = "llama-3.3-70b-versatile,openai/gpt-oss-20b"
 GROQ_BASE = "https://api.groq.com/openai/v1"
 PER_MODEL_TIMEOUT_S = 15  # one slow model must not block the console
 TOTAL_BUDGET_S = 25  # used when the caller gives no deadline; stays under the frontend proxy's wait
+MAX_OUTPUT_TOKENS = 4096  # OWASP LLM10: no single answer may run unbounded (thinking models count toward it)
 
 
 class ProviderError(Exception):
@@ -83,7 +80,17 @@ def untrusted_texts(bundle: dict) -> list[tuple[str, str, str]]:
 
 def detect_injection(bundle: dict) -> list[dict]:
     """Return a flag for every untrusted text that tries to instruct an agent (flagged as evidence, never followed)."""
-    return [{"record": rid, "field": f, "text": t[:200], "layer": "input"} for rid, f, t in untrusted_texts(bundle) if INJECTION.search(t or "")]
+    return guardrails.scan_untrusted(untrusted_texts(bundle))["flags"]
+
+
+def build_input_step(scan: dict, ms: float) -> dict:
+    """Return trajectory step 0: the input rail's decision, made by code before any model or rule step."""
+    flagged = [f["record"] for f in scan["flags"]]
+    return {"step": 0, "role": "input rail", "input_digest": None, "tool": "input_guardrail",
+            "reasoning_summary": "code scanned every untrusted text before the agent ran", "args": {"flagged": flagged},
+            "result": guardrails.describe_input_rail(scan), "guardrail": "input" if flagged else None,
+            "reason": f'{len(flagged)} record(s) carry instructions to an agent: treated as data' if flagged else None,
+            "ms": round(ms, 2), "tokens": 0, "autonomy": None}
 
 
 def rules_intent(finding: dict, safety_cfg: dict) -> dict:
@@ -140,12 +147,19 @@ def list_providers() -> list[dict]:
     ]
 
 
-def _post_chat(base: str, key: str, model: str, prompt: str, timeout: float) -> tuple[str, dict]:
+def build_messages(prompt: str | dict) -> list[dict]:
+    """Return the chat messages: the rules as the system message and the data as the user message (role separation)."""
+    if isinstance(prompt, dict):
+        return [{"role": "system", "content": prompt["system"]}, {"role": "user", "content": prompt["user"]}]
+    return [{"role": "user", "content": prompt}]
+
+
+def _post_chat(base: str, key: str, model: str, prompt: str | dict, timeout: float) -> tuple[str, dict]:
     """Send one OpenAI-compatible chat request. Returns (content, usage) or raises ProviderError."""
     try:
         r = httpx.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, timeout=timeout,
                        json={"model": model, "temperature": 0, "response_format": {"type": "json_object"},
-                             "messages": [{"role": "user", "content": prompt}]})
+                             "max_tokens": MAX_OUTPUT_TOKENS, "messages": build_messages(prompt)})
     except httpx.HTTPError as exc:
         raise ProviderError(type(exc).__name__) from None
     if r.status_code >= 400:
@@ -318,6 +332,12 @@ def merge_agent_state(result: dict, state: dict, inc: dict, ctx: dict) -> None:
 # MAIN ENTRYPOINT
 # --------------------------------------------------------------------
 
+def add_input_step(result: dict, step: dict) -> None:
+    """Put the input rail's decision first in the trajectory when it found something (an instruction or a secret)."""
+    if step["guardrail"] or "redacted" in step["result"]:
+        result["trajectory"] = [step] + list(result["trajectory"])
+
+
 def call_model_safely(prompt: str, cfg: dict, deadline_s: float | None = None) -> tuple[dict | None, dict]:
     """The model adapter may die in ways the provider chain does not expect (a dropped socket, a bug in a client).
     Such a crash must not lose the incident: it becomes an unavailable model, so the run ends with a human."""
@@ -333,17 +353,22 @@ def read(inc: dict, cfg: dict) -> dict:
     # STEP 1: input guardrail
     adapter = cfg["agent"]["reasoning_adapter"]
     finding = (inc["attribution"].get("finding") or {})
-    flags = detect_injection(inc["bundle"])
+    t0 = time.monotonic()
+    scan = guardrails.scan_untrusted(untrusted_texts(inc["bundle"]))
+    flags = scan["flags"]
+    input_step = build_input_step(scan, (time.monotonic() - t0) * 1000)
     # STEP 2: rules readings
     rules = rules_intent(finding, cfg["safety"]) if finding.get("change_event") else None
     result = {"adapter": adapter, "rules_intent": rules, "rules_narrative": rules_narrative(inc), "injection_flags": flags,
               "guardrail_rejections": [], "trajectory": [], "status": "ok", "stopped": None, "halted": None,
               "proposal": None, "agreement": None, "classifier_choice": None, "question": None, "budget": None,
-              "plan_proposals": [], "draft": None}
+              "plan_proposals": [], "draft": None,
+              "input_rail": {"scanned": scan["scanned"], "flagged": len(flags), "redactions": scan["redactions"]}}
     # STEP 3: the adapter
     if adapter == "fault":
         fr = run_fault_adapter(inc, cfg)
         result.update(fr, model="fault adapter (fixtures/agentic/llm-faults.json)", status="rejected" if fr["guardrail_rejections"] else "ok")
+        add_input_step(result, input_step)
         return result
     ctx = agent.build_context(inc, cfg, evidence_ids(inc["bundle"]), untrusted_texts(inc["bundle"]), flags, rules, result["rules_narrative"])
     result["classifier_choice"] = ctx["classifier_choice"]
@@ -353,6 +378,7 @@ def read(inc: dict, cfg: dict) -> dict:
         planner = agent.make_model_planner(inc, ctx, cfg, call_model_safely, load_prompt())
     state = agent.run_agent(inc, cfg, ctx, planner, config_mod.effective)
     merge_agent_state(result, state, inc, ctx)
+    add_input_step(result, input_step)
     # STEP 4: tag the result
     if adapter == "rules":
         result["model"] = "deterministic rules (fixed tool plan)"

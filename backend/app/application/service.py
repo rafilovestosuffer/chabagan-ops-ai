@@ -284,7 +284,7 @@ def _record_agent_steps(conn, inc: dict) -> None:
 def _agent_may_continue(conn, inc: dict, cfg: dict) -> bool:
     """Checked before the agent plans. The kill switch drops the incident to L0 (observe only) within one step; a
     budget breach in the reasoning step stops the agent and escalates with the trajectory (R15, R16)."""
-    steps = len(inc["ai"].get("trajectory", []))
+    steps = max([s.get("step") or 0 for s in inc["ai"].get("trajectory", [])] or [0])  # step 0 is the input rail
     taken = _load(conn, inc["id"]).get("taken_over_by")
     if taken:
         inc["taken_over_by"] = taken

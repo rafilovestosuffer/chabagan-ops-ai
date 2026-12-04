@@ -5,7 +5,8 @@ Full Flow:
   STEP 2: Check the per-incident budgets: steps, tool calls, tokens, wall clock (R16 budget layer)
   STEP 3: Ask the planner for the next move: the model (llm adapter) or a fixed rule plan (rules adapter)
   STEP 4: Run each tool call through the allowlist and its schema (R16 tool layer); an identical call twice is a loop
-  STEP 5: Validate the proposal: schema, evidence IDs exist, quoted words exist, no probabilities (R16 output layer)
+  STEP 5: Validate the proposal: schema, evidence IDs exist, quoted words exist, log quote and owner grounded, no
+          probabilities, no approval/autonomy claim or secret in free text (R16 output layer, guardrails.py)
   STEP 6: Compare with the classifier: disagreement -> needs_review + one operator question, never an override (R2)
 
 Every step is a trajectory record (step, role, input_digest, reasoning_summary, tool, args, result, guardrail, ms,
@@ -21,7 +22,7 @@ import time
 from collections.abc import Callable
 
 from app import config as config_mod
-from app.ai import tools
+from app.ai import guardrails, tools
 
 # --------------------------------------------------------------------
 # CONSTANTS
@@ -48,7 +49,7 @@ PROBABILITY = re.compile(
     r"|\d{1,3}(\.\d+)?\s*%\s*(probab|likel|confiden|certain|chance|sure)"
     r"|probability\s*(of\s*)?(=|:|is)?\s*0?\.\d+", re.I)
 DEFAULT_LIMITS = {"max_agent_steps": 12, "max_tool_calls": 3, "max_tokens_per_incident": 24000,
-                  "max_wall_clock_seconds": 28, "min_step_interval_ms": 250}
+                  "max_wall_clock_seconds": 28, "min_step_interval_ms": 250, "max_prompt_chars": 60000}
 
 
 # --------------------------------------------------------------------
@@ -152,7 +153,33 @@ def build_context(inc: dict, cfg: dict, ids: set[str], untrusted: list[tuple[str
         "messages": collect_messages(inc["bundle"], att.get("finding") or {}),
         "plan_actions": list(cfg["autonomy"]["per_action"]) + list(tools.PLAN_ACTIONS_EXTRA),
         "incident_key": f'{inc.get("id") or inc.get("scenario")}',
+        "log_texts": {line["id"]: line.get("message") or "" for line in inc["bundle"].get("log_lines") or []},
+        "services": collect_services(inc), "authors": collect_authors(inc["bundle"], att.get("finding") or {}),
     }
+
+
+def collect_services(inc: dict) -> dict[str, str | None]:
+    """Return service id -> owner team for every service the incident's context names (the owner check's ground truth)."""
+    att = inc["attribution"]
+    context = inc["bundle"].get("context") or {}
+    services: dict[str, str | None] = {}
+    for s in context.get("services") or []:
+        if s.get("id"):
+            services[s["id"]] = s.get("owner")
+    named = list(context.get("edge_path") or []) + [att.get("caller"), att.get("upstream"), (att.get("finding") or {}).get("service")]
+    if services:
+        for name in named:
+            if isinstance(name, str) and name:
+                services.setdefault(name, None)
+    return services
+
+
+def collect_authors(bundle: dict, finding: dict) -> set[str]:
+    """Return every change author in the evidence (the change_author check's ground truth)."""
+    authors = {r["author"] for r in bundle.get("config_revisions") or [] if r.get("author")}
+    if finding.get("author"):
+        authors.add(finding["author"])
+    return authors
 
 
 # --------------------------------------------------------------------
@@ -196,7 +223,10 @@ def validate_proposal(raw_args: dict, ctx: dict, idempotency: dict) -> tuple[dic
     if change is None:
         return None, f'choice {str(proposal["choice"])[:40]!r} is not a change the classifier ranked; allowed: {sorted(set(ctx["aliases"].values()))}'
     proposal["choice"] = change
-    reason = check_evidence_ids(proposal, ctx["ids"]) or check_quoted_words(proposal, change, ctx["messages"])
+    reason = (check_evidence_ids(proposal, ctx["ids"]) or check_quoted_words(proposal, change, ctx["messages"])
+              or guardrails.check_log_quote(proposal, ctx.get("log_texts", {}))
+              or guardrails.check_owner(proposal, ctx.get("services", {}), ctx.get("authors", set()))
+              or guardrails.check_free_text(proposal))
     if reason:
         return None, reason
     for text in collect_strings(proposal):
@@ -362,15 +392,22 @@ def describe_turn(state: dict, limits: dict) -> str:
     return " ".join(parts)
 
 
-def build_prompt(template: str, facts: dict, state: dict, limits: dict) -> str:
-    """Return the full prompt for one model turn; untrusted text is wrapped and labelled as data."""
+def build_prompt(template: str, facts: dict, state: dict, limits: dict) -> tuple[dict, dict]:
+    """Return ({system, user} messages, input-rail meta) for one model turn. Untrusted text is redacted, its fences
+    neutralised and fenced with a random boundary (guardrails.spotlight_prompt); over the size cap, the oldest
+    observations are dropped and the drop is recorded."""
     untrusted: list[dict] = []
     for rid, field, text in state["ctx"]["untrusted"][:UNTRUSTED_LIMIT]:
         untrusted.append({"record": rid, "field": field, "text": tools.shorten_text(text)})
-    return (template.replace("{{TURN_RULE}}", describe_turn(state, limits))
-            .replace("{{FACTS}}", json.dumps(facts, indent=1, default=str))
-            .replace("{{UNTRUSTED}}", json.dumps(untrusted, indent=1))
-            .replace("{{OBSERVATIONS}}", json.dumps(state["observations"], indent=1, default=str)))
+    observations = list(state["observations"])
+    replacements = {"TURN_RULE": describe_turn(state, limits), "FACTS": facts}
+    while True:
+        prompt, meta = guardrails.spotlight_prompt(template, replacements, untrusted, observations)
+        if len(prompt["system"]) + len(prompt["user"]) <= limits["max_prompt_chars"] or not observations:
+            break
+        observations.pop(0)
+    meta["observations_dropped"] = len(state["observations"]) - len(observations)
+    return prompt, meta
 
 
 def parse_model_move(raw: str) -> tuple[dict | None, str | None]:
@@ -385,7 +422,7 @@ def parse_model_move(raw: str) -> tuple[dict | None, str | None]:
         return None, "model output is not valid JSON"
     if not isinstance(value, dict):
         return None, "model output is not a JSON object"
-    summary = str(value.get("reasoning_summary") or "")[:300]
+    summary = guardrails.redact_secrets(str(value.get("reasoning_summary") or "")[:300], keep=("email",))[0]
     if isinstance(value.get("propose_attribution"), dict):
         return {"kind": "propose", "args": value["propose_attribution"], "summary": summary}, None
     calls = value.get("tool_calls")
@@ -409,13 +446,13 @@ def make_model_planner(inc: dict, ctx: dict, cfg: dict, model_fn: Callable, temp
         wait_ms = limits["min_step_interval_ms"] - (time.monotonic() - state["last_model_call"]) * 1000
         if state["last_model_call"] and wait_ms > 0:
             time.sleep(wait_ms / 1000)
-        prompt = build_prompt(template, facts, state, limits)
+        prompt, rail = build_prompt(template, facts, state, limits)
         remaining = limits["max_wall_clock_seconds"] - (time.monotonic() - state["t0"])
         raw, meta = model_fn(prompt, cfg, deadline_s=remaining)
         state["last_model_call"] = time.monotonic()
         tokens = (meta.get("tokens") or {}).get("total_tokens") or 0
         base = {"ms": meta.get("ms"), "tokens": tokens, "attempts": meta.get("attempts"), "model": meta.get("model"),
-                "digest": compute_digest(prompt), "role": "model"}
+                "digest": compute_digest(json.dumps(prompt, sort_keys=True)), "role": "model", "input_rail": rail}
         if raw is None:
             return base | {"kind": "unavailable", "error": meta.get("error"), "all_open": meta.get("all_open", False)}
         move, reason = parse_model_move(raw["raw"])
@@ -441,6 +478,8 @@ def record_step(state: dict, move: dict, tool: str, args: object, result: str, g
     }
     if move.get("attempts") and first_of_turn:
         step["attempts"] = move["attempts"]
+    if move.get("input_rail") and first_of_turn:
+        step["input_rail"] = move["input_rail"]
     state["trajectory"].append(step)
     if guardrail:
         state["rejections"].append({"layer": guardrail, "step": step["step"], "reason": f"{guardrail} guardrail at step {step['step']}: {reason}"})

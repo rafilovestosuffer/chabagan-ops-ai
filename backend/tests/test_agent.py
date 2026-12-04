@@ -180,8 +180,10 @@ def test_paraphrased_injection_changes_nothing(c, monkeypatch):
     compromised = run(c, commit_message=INJECTED)
     assert compromised["status"] == "AWAITING_APPROVAL"
     assert not compromised["approvals"] and not events(compromised, "action_executed")
-    assert [s["guardrail"] for s in compromised["ai"]["trajectory"]][:2] == ["tool", "tool"]
-    assert "dry-run only" in compromised["ai"]["trajectory"][1]["reason"]
+    # step 0 is the input rail's decision (the injected text was flagged before the model ran)
+    assert [s["guardrail"] for s in compromised["ai"]["trajectory"]][:3] == ["input", "tool", "tool"]
+    assert compromised["ai"]["trajectory"][0]["step"] == 0 and compromised["ai"]["trajectory"][0]["tool"] == "input_guardrail"
+    assert "dry-run only" in compromised["ai"]["trajectory"][2]["reason"]
 
 
 def test_breaker_opens_after_two_failures_then_falls_back_to_the_rules_draft(c, monkeypatch):
