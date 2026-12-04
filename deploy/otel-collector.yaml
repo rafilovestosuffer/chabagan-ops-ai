@@ -1,0 +1,104 @@
+# CHA-BAGAN OPS AI - OpenTelemetry Collector pipeline (R7), native otelcol-contrib 0.111.0, no Docker.
+# Based on the organizers' template stack/otel-collector.yaml. Start: scripts/start-collector.ps1
+#
+#   otlp (grpc 4317, http 4318) ----+
+#   prometheus (scrapes our API) ---+--> memory_limiter -> resource -> transform -> [tail_sampling] -> batch
+#                                         |
+#                                         +--> otlphttp/traces  -> POST /api/otlp/v1/traces   -> table otel_spans
+#                                         +--> otlphttp/metrics -> POST /api/otlp/v1/metrics  -> table otel_metric_points
+#                                         +--> otlphttp/logs    -> POST /api/otlp/v1/logs     -> table otel_logs
+#
+# One backend per signal: each exporter writes to its own table; the API stores each record once
+# (spans by trace_id+span_id, logs by content hash, points by series+timestamp), so exporter retries
+# after an outage are not double-counted. The API listens on 127.0.0.1:8010 (change the three exporter
+# endpoints and the scrape target together if you run it elsewhere).
+
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 127.0.0.1:4317 }
+      http: { endpoint: 127.0.0.1:4318 }
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: cha-bagan-ops
+          scrape_interval: 10s
+          scrape_timeout: 5s
+          metrics_path: /api/metrics
+          static_configs:
+            - targets: ["127.0.0.1:8010"]
+
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 256, spike_limit_mib: 64 }
+  batch: { timeout: 2s, send_batch_size: 512 }
+  resource:
+    attributes:
+      - { key: deployment.environment, value: cha-bagan-ops-local, action: upsert }
+      - { key: collector.name, value: otelcol-a, action: upsert }
+  # Anti-Corruption Layer at pipeline level: legacy attribute names -> stable semantic conventions.
+  transform:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.response.status_code"] == nil and attributes["http.status_code"] != nil
+          - delete_key(attributes, "http.status_code") where attributes["http.response.status_code"] != nil
+          - set(attributes["http.request.method"], attributes["http.method"]) where attributes["http.request.method"] == nil and attributes["http.method"] != nil
+          - delete_key(attributes, "http.method") where attributes["http.request.method"] != nil
+          - set(attributes["server.address"], attributes["net.peer.name"]) where attributes["server.address"] == nil and attributes["net.peer.name"] != nil
+          - delete_key(attributes, "net.peer.name") where attributes["server.address"] != nil
+    log_statements:
+      - context: log
+        statements:
+          # Scenario logs carry the service as a non-standard "Service_Name" attribute.
+          - set(resource.attributes["service.name"], attributes["Service_Name"]) where resource.attributes["service.name"] == nil and attributes["Service_Name"] != nil
+          - delete_key(attributes, "Service_Name") where resource.attributes["service.name"] != nil
+    metric_statements:
+      - context: datapoint
+        statements:
+          - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.response.status_code"] == nil and attributes["http.status_code"] != nil
+          - delete_key(attributes, "http.status_code") where attributes["http.response.status_code"] != nil
+  tail_sampling:
+    decision_wait: 5s
+    num_traces: 5000
+    policies:
+      - { name: keep-errors, type: status_code, status_code: { status_codes: [ERROR] } }
+      - { name: sample-rest, type: probabilistic, probabilistic: { sampling_percentage: 10 } }
+
+exporters:
+  otlphttp/traces:
+    traces_endpoint: http://127.0.0.1:8010/api/otlp/v1/traces
+    encoding: json
+    compression: none
+    retry_on_failure: { enabled: true, initial_interval: 1s, max_interval: 10s, max_elapsed_time: 120s }
+    sending_queue: { enabled: true, queue_size: 1000 }
+  otlphttp/metrics:
+    metrics_endpoint: http://127.0.0.1:8010/api/otlp/v1/metrics
+    encoding: json
+    compression: none
+    retry_on_failure: { enabled: true, initial_interval: 1s, max_interval: 10s, max_elapsed_time: 120s }
+    sending_queue: { enabled: true, queue_size: 1000 }
+  otlphttp/logs:
+    logs_endpoint: http://127.0.0.1:8010/api/otlp/v1/logs
+    encoding: json
+    compression: none
+    retry_on_failure: { enabled: true, initial_interval: 1s, max_interval: 10s, max_elapsed_time: 120s }
+    sending_queue: { enabled: true, queue_size: 1000 }
+
+service:
+  telemetry:
+    logs: { level: info }
+    metrics: { address: 127.0.0.1:8888 }
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, transform, tail_sampling, batch]
+      exporters: [otlphttp/traces]
+    metrics:
+      receivers: [otlp, prometheus]
+      processors: [memory_limiter, resource, transform, batch]
+      exporters: [otlphttp/metrics]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, transform, batch]
+      exporters: [otlphttp/logs]

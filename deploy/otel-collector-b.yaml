@@ -1,0 +1,23 @@
+# Second Collector replica for the R7 "split tail sampler" fault (stack/faults/docker-compose.faults.yml, native).
+# Merged on top of deploy/otel-collector.yaml: scripts/start-collector.ps1 -ReplicaB
+# Same pipeline, other ports, its own name, and it does not scrape (replica A does).
+# `python tools/replay_otlp.py I --split` then sends alternate spans of each trace to the two replicas, so each
+# tail sampler decides on half a trace; /api/telemetry/pipeline reports the partial error traces.
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 127.0.0.1:14317 }
+      http: { endpoint: 127.0.0.1:14318 }
+
+processors:
+  resource:
+    attributes:
+      - { key: deployment.environment, value: cha-bagan-ops-local, action: upsert }
+      - { key: collector.name, value: otelcol-b, action: upsert }
+
+service:
+  telemetry:
+    metrics: { address: 127.0.0.1:8889 }
+  pipelines:
+    metrics:
+      receivers: [otlp]

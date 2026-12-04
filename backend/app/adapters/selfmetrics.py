@@ -10,6 +10,7 @@ from collections import deque
 _lock = threading.Lock()
 _samples: deque = deque(maxlen=20000)  # (monotonic_end, route, method, status, ms, in_flight_at_start)
 _in_flight = 0
+_totals: dict = {}  # (route, method, status) -> [count, sum_ms]: cumulative since start, for Prometheus counters (R13)
 STARTED = time.monotonic()
 
 
@@ -26,6 +27,33 @@ def leave(route: str, method: str, status: int, ms: float, concurrency: int) -> 
     with _lock:
         _in_flight -= 1
         _samples.append((time.monotonic(), route, method, status, ms, concurrency))
+        entry = _totals.setdefault((route, method, status), [0, 0.0])
+        entry[0] += 1
+        entry[1] += ms
+
+
+def totals() -> list[tuple]:
+    """Return cumulative (route, method, status, count, sum_ms) per route since this instance started."""
+    with _lock:
+        items = list(_totals.items())
+    out: list[tuple] = []
+    for (route, method, status), (count, sum_ms) in sorted(items):
+        out.append((route, method, status, count, sum_ms))
+    return out
+
+
+def window_counts(window_s: int) -> tuple[int, int, int]:
+    """Return (requests, 5xx responses, seconds covered) over the last window_s seconds (own SLO, R13)."""
+    now = time.monotonic()
+    with _lock:
+        samples = list(_samples)
+    total = 0
+    errors = 0
+    for sample in samples:
+        if now - sample[0] <= window_s:
+            total += 1
+            errors += 1 if sample[3] >= 500 else 0
+    return total, errors, round(min(window_s, now - STARTED))
 
 
 def _percentile(values: list[float], p: float) -> float:

@@ -17,6 +17,7 @@ from app.adapters import fixtures, selfmetrics, store
 from app.application import advanced, controls, observability, service
 from app.application.service import ApiError
 from app.routers import health as health_router
+from app.routers import otlp
 from app.schemas import Observability
 
 def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env")) -> None:
@@ -36,6 +37,7 @@ load_dotenv()
 app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0")
 INSTANCE = os.environ.get("INSTANCE_NAME", "api")
 store.init()
+app.include_router(otlp.router)
 
 
 @app.middleware("http")

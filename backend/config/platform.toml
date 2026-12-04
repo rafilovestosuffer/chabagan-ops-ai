@@ -153,3 +153,15 @@ auto-agent = ["execute"]
 platform_service = "cha-bagan-ops"
 worker_stall_seconds = 30
 queue_age_threshold_seconds = 60
+
+[telemetry]
+# R7 / R13: the Collector pipeline (deploy/otel-collector.yaml) and the platform's own telemetry.
+collector_otlp_http = "http://127.0.0.1:4318"   # own spans and logs go here; written straight to the store if unreachable
+export_timeout_seconds = 2
+dead_mans_seconds = 45          # no metrics back from the Collector for longer than this -> dead-man's switch fires
+outage_gap_seconds = 30         # a hole longer than this in every signal = Collector outage window (scrape every 10 s)
+lookback_seconds = 21600        # detectors read the last 6 h of ingest receipts and metric points
+detector_span_limit = 20000
+own_slo_objective = 0.99        # own SLO: API availability (non-5xx share)
+own_slo_window_seconds = 3600
+exemplar_metrics = ["cha_actions_executed"]   # metrics the platform exposes with an exemplar (OpenMetrics)
