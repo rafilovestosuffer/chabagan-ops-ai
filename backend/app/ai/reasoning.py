@@ -95,18 +95,26 @@ def rules_intent(finding: dict, safety_cfg: dict) -> dict:
 
 
 def rules_narrative(inc: dict) -> str:
-    """Return the classifier's finding as a short operator narrative."""
+    """Return the classifier's finding as a short operator narrative, worded by failure mode: the proxy that refuses
+    calls is the caller's sidecar, or a shared waypoint (ambient mode); an ejection refuses nothing."""
     att = inc["attribution"]
     f = att.get("finding") or {}
-    mode = att.get("mode_info", {})
-    if f.get("kind") == "config_change":
-        # Part II fixtures carry no edge path; the classifier names the caller instead.
-        caller = (inc["bundle"]["context"].get("edge_path") or [None, att.get("caller")])[1]
-        fields = ", ".join(f'{x["field"].split(".")[-1]} {x["previous_value"]}->{x["current_value"]}' for x in f["fields"])
-        return (f'{caller} is returning 503s because its sidecar refuses calls to {att["upstream"]} '
-                f'({mode.get("mode")}). Change {f["change_event"]} on {f["object"]} set {fields}. {att["upstream"]} itself is serving. '
-                f'Unknown: whether the change was intended as a mitigation.')
-    return f.get("statement") or f.get("reason") or "no narrative"
+    mode = (att.get("mode_info") or {}).get("mode")
+    if f.get("kind") != "config_change":
+        return f.get("statement") or f.get("reason") or "no narrative"
+    # Part II fixtures carry no edge path; the classifier names the caller instead.
+    caller = (inc["bundle"]["context"].get("edge_path") or [None, att.get("caller")])[1]
+    upstream = att.get("upstream")
+    fields = ", ".join(f'{(x["field"] or "field").split(".")[-1]} {x["previous_value"]}->{x["current_value"]}' for x in f["fields"])
+    change = f'Change {f["change_event"]} on {f["object"]} set {fields}.'
+    unknown = "Unknown: whether the change was intended as a mitigation."
+    if mode == "partial_ejection":
+        return f"{caller} still succeeds but is slower: some {upstream} hosts are ejected and the rest carry the load. {change} {unknown}"
+    if mode == "no_healthy_upstream":
+        return f"{caller} gets 503 UH: every {upstream} host is ejected, so no healthy upstream is left. {change} {unknown}"
+    proxy = f'the shared waypoint {att["enforcement_point"]}' if att.get("enforcement_point") else "its sidecar"
+    return (f"{caller} is returning 503s because {proxy} refuses calls to {upstream} ({mode}). {change} "
+            f"{upstream} itself is serving. {unknown}")
 
 
 # --------------------------------------------------------------------
@@ -310,6 +318,16 @@ def merge_agent_state(result: dict, state: dict, inc: dict, ctx: dict) -> None:
 # MAIN ENTRYPOINT
 # --------------------------------------------------------------------
 
+def call_model_safely(prompt: str, cfg: dict, deadline_s: float | None = None) -> tuple[dict | None, dict]:
+    """The model adapter may die in ways the provider chain does not expect (a dropped socket, a bug in a client).
+    Such a crash must not lose the incident: it becomes an unavailable model, so the run ends with a human."""
+    try:
+        return _llm_call(prompt, cfg, deadline_s=deadline_s)
+    except Exception as exc:  # noqa: BLE001 - any adapter crash is reported, never swallowed silently
+        return None, {"model": None, "provider": None, "attempts": [], "all_open": False, "ms": 0,
+                      "error": f"model adapter crashed: {type(exc).__name__}: {exc}"}
+
+
 def read(inc: dict, cfg: dict) -> dict:
     """Run the configured adapter. Returns what the model (or rules) said, tagged, plus guardrail decisions."""
     # STEP 1: input guardrail
@@ -332,7 +350,7 @@ def read(inc: dict, cfg: dict) -> dict:
     if adapter == "rules":
         planner = agent.make_rules_planner(inc, ctx, cfg)
     else:
-        planner = agent.make_model_planner(inc, ctx, cfg, lambda *a, **k: _llm_call(*a, **k), load_prompt())
+        planner = agent.make_model_planner(inc, ctx, cfg, call_model_safely, load_prompt())
     state = agent.run_agent(inc, cfg, ctx, planner, config_mod.effective)
     merge_agent_state(result, state, inc, ctx)
     # STEP 4: tag the result

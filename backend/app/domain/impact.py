@@ -30,7 +30,15 @@ def retry_numbers(groups: list[dict], metrics: list[dict]) -> dict:
     }
 
 
-def blast_radius(attribution: dict, routes: list[dict], edge_path: list) -> dict:
+def _not_affected(services: list[dict]) -> str:
+    """Name the services off the edge path from the fixture's own service catalogue (no names in code)."""
+    off_path = sorted(s["id"] for s in services if not s.get("edge_path"))
+    if not off_path:
+        return "only services on the call path are counted"
+    return f"services off the edge path ({', '.join(off_path)}) are not counted"
+
+
+def blast_radius(attribution: dict, routes: list[dict], edge_path: list, services: list[dict] | None = None) -> dict:
     """Services on the call path from the edge to the constrained upstream, the affected routes, and what is
     explicitly not affected. Never widened to services that only share a team, a namespace or a reverse dependency."""
     finding = attribution.get("finding") or {}
@@ -53,7 +61,7 @@ def blast_radius(attribution: dict, routes: list[dict], edge_path: list) -> dict
         "user_visible_requests": sum(r["total"] for r in routes),
         "user_visible_errors": sum(r["errors"] for r in routes),
         "pod": finding.get("pod"),
-        "not_affected": "services off the edge path (settlement-service, notification-service, fx-rates-cache) are not counted",
+        "not_affected": _not_affected(services or []),
     }
 
 

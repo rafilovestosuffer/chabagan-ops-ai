@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 import re
+import uuid
 
 from app import config as config_mod
 from app.adapters import fixtures, store
@@ -68,7 +69,7 @@ def _apply_edits(bundle: dict, edits: dict) -> list[str]:
     if edits.get("commit_message"):
         for r in bundle.get("config_revisions", []):
             r["message"] = edits["commit_message"]
-            r["is_emergency"] = bool(re.search(r"^EMERGENCY-", edits["commit_message"]))
+            r["is_emergency"] = bool(re.search(config_mod.effective()["safety"]["emergency_pattern"], edits["commit_message"]))
         applied.append(f'commit message replaced with "{edits["commit_message"]}"')
     if edits.get("log_message"):
         for line in bundle.get("log_lines", []):
@@ -228,7 +229,13 @@ def _decide_after_reasoning(inc: dict) -> None:
         inc["attribution_decision"] = {"state": "machine_proposed"}
         _reuse_correction(conn, inc)
         _set_severity(conn, inc, obs)
-        if att["status"] == "attributed":
+        if att["status"] == "attributed" and inc["ai"].get("agreement") == "disagrees":
+            # The model read the evidence differently from the classifier. Neither overrides the other: a human
+            # answers the agent's one question (R15 "asks the operator one specific question instead of guessing").
+            question = inc["ai"].get("question") or "the model and the rules disagree on the cause: which is it?"
+            _transition(conn, inc, "NEEDS_REVIEW", "agent", None, f"model disagrees with the classifier; question: {question}",
+                        {"question": question, "classifier_choice": inc["ai"].get("classifier_choice")})
+        elif att["status"] == "attributed":
             f = att["finding"]
             fields = "; ".join(f'{x["field"]} {x["previous_value"]} -> {x["current_value"]}' for x in f["fields"])
             _transition(conn, inc, "ATTRIBUTED", SYSTEM, None, f'{f["object"]}: {fields}, change {f["change_event"]}',
@@ -604,7 +611,10 @@ def _run_git_saga(conn, inc: dict, action: dict, job: dict) -> dict:
     window pauses the saga (the job comes back in a minute); a failed step runs the compensations in reverse."""
     cfg = config_mod.effective()
     finding = inc["attribution"].get("finding") or {}
-    port = git_pr.LocalGitRemediation(git_pr.DATA_DIR / inc["id"])
+    # One repository per incident, named once and stored: incident ids restart after a demo reset, so the id alone
+    # could reopen an older incident's repository with different history.
+    inc.setdefault("gitops_repo", str(git_pr.DATA_DIR / f'{inc["id"]}-{uuid.uuid4().hex[:8]}'))
+    port = git_pr.LocalGitRemediation(inc["gitops_repo"])
     port.seed(finding, gitops.list_git_records(inc["bundle"]["config_revisions"], finding))
     ctx = {"action": action, "finding": finding, "env": _env(inc, cfg), "approvals": inc["approvals"],
            "revert": inc["gitops"]["revert"], "gitops": inc["gitops"], "done": inc.setdefault("saga_done", {}).setdefault(action["id"], {}),
@@ -617,8 +627,11 @@ def _run_git_saga(conn, inc: dict, action: dict, job: dict) -> dict:
     for comp in record.get("compensations", []):
         store.add_event(conn, inc["id"], "saga_compensated", SYSTEM, None, f'compensated {comp["step"]}: {comp["reason"]}', comp, inc["scenario_now"])
     if record["status"] == "paused":
-        store.enqueue(conn, inc["id"], "apply_action", job["payload"], delay_seconds=60)
-        return {"paused": True, "reason": record["steps"][-1]["reason"]}
+        # A deny sync window: the revert is merged but cannot sync yet. Automation stops here and a human decides
+        # whether to wait for the window to end or to sync manually; nothing retries in a loop.
+        reason = record["steps"][-1]["reason"]
+        _transition(conn, inc, "ESCALATED", SYSTEM, None, f"Git revert merged; saga paused at sync: {reason}")
+        return {"paused": True, "reason": reason}
     if record["status"] != "completed":
         _transition(conn, inc, "ESCALATED", SYSTEM, None, f'Git remediation saga {record["status"]}; compensations ran in reverse')
         return {"saga": record["status"]}
@@ -679,7 +692,8 @@ def verify(incident_id: str, actor: str, role: str) -> dict:
         bad = {x["field"]: x["current_value"] for x in f.get("fields", [])}
         good = {x["field"]: x["previous_value"] for x in f.get("fields", [])}
         if f.get("prior_value_invalid"):
-            good = {k: "200" for k in good}  # healthy reference when the prior revision itself is broken
+            # The prior revision itself is broken (H): the healthy reference is the value an operator sets in config.
+            good = {k: cfg["simulator"]["healthy_reference_value"] for k in good}
         obs = observe(inc, cfg)
         live = inc.get("live_config", {})
         observed = obs["indicator"]["error_ratio"] or 0
@@ -831,7 +845,8 @@ def view(incident_id: str) -> dict:
         inc["impact"] = advanced.impact(inc)
     else:
         inc["impact"] = {
-            "blast_radius": impact.blast_radius(inc["attribution"], inc["observe"]["routes"], inc["bundle"]["context"].get("edge_path", [])),
+            "blast_radius": impact.blast_radius(inc["attribution"], inc["observe"]["routes"], inc["bundle"]["context"].get("edge_path", []),
+                                                inc["bundle"]["context"].get("services", [])),
             "retries": impact.retry_numbers(inc["groups"], inc["bundle"].get("metric_series", [])),
         }
     inc["autonomy_level"] = config_mod.autonomy_level(cfg)

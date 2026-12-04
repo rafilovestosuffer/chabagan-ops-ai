@@ -134,7 +134,8 @@ def attribute(bundle: dict, safety_cfg: dict) -> dict:
     mode_info = mode_of(mode if mode not in ("canary", None) else "-")
 
     sources = [
-        {"source": "git (infra/mesh, infra/services)", "searched": True, "records": len(revisions)},
+        {"source": "git (" + (", ".join(sorted({r["repository"] for r in revisions if r.get("repository")})) or "no repository named") + ")",
+         "searched": True, "records": len(revisions)},
         {"source": "gitops sync history", "searched": True, "records": sum(1 for r in revisions if r.get("synced_at"))},
         {"source": "kubernetes audit log", "searched": False, "records": 0, "note": "not present in the Part I fixtures"},
         {"source": "feature flags", "searched": False, "records": 0, "note": "not present in the Part I fixtures"},

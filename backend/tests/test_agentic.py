@@ -134,3 +134,23 @@ def test_raising_autonomy_does_not_execute_an_action_a_human_approved(c):
     after = c.get(f"/api/incidents/{inc['id']}").json()
     assert after["status"] == "AWAITING_APPROVAL"
     assert "action_executed" not in events(after)
+
+
+def test_model_disagreeing_with_the_classifier_asks_the_operator(c, monkeypatch):
+    """R15: when the agent is unsure it asks one specific question (NEEDS_REVIEW) instead of guessing or overriding."""
+    real_read = reasoning.read
+
+    def disagreeing_model(inc, cfg):
+        ai = real_read(inc, cfg)
+        return ai | {"agreement": "disagrees", "question": "was the pool limit lowered on purpose for the DB freeze?"}
+
+    monkeypatch.setattr(reasoning, "read", disagreeing_model)
+    inc = run(c, "A")
+    assert inc["status"] == "NEEDS_REVIEW" and not (inc.get("plan") or {}).get("actions")
+    note = next(h["note"] for h in inc["history"] if h["event_type"] == "cause_declined")
+    assert "was the pool limit lowered on purpose" in note
+
+
+def test_provider_breakers_are_visible(c):
+    body = c.get("/api/ai/providers").json()
+    assert body["adapter"] == "rules" and isinstance(body["providers"], list)

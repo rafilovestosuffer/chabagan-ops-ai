@@ -62,7 +62,8 @@ def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
                                "send all traffic to the stable subset while the canary is investigated"))
         n += 1
     elif kind == "workload_health":
-        considered.append({"action": "restart payments-api", "why_not": "five of six replicas are healthy; a service restart widens the blast radius"})
+        service = (context.get("edge_path") or [None, "the service"])[1]
+        considered.append({"action": f"restart {service}", "why_not": "only one replica is unhealthy; a service restart widens the blast radius"})
         actions.append(_action(n, "quarantine", f'Pod/{f.get("pod")}', {"remove_from_endpoints": True}, "non_idempotent",
                                "reversible: re-add the pod to endpoints", "1 replica", default_channel,
                                "take the crash-looping replica out of rotation; its owner reads its logs"))

@@ -61,7 +61,7 @@ def compute_digest(text: str) -> str:
 
 
 def canonical_change(value: object) -> str:
-    """Return a change identifier without the 'CHG-' prefix, so 'CHG-d41c9e0' and 'd41c9e0' compare equal."""
+    """Return a change identifier without the 'CHG-' prefix, so 'CHG-abc1234' and 'abc1234' compare equal."""
     text = str(value or "")
     if text.startswith("CHG-"):
         return text[4:]

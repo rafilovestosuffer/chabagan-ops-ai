@@ -358,7 +358,7 @@ def build_kept_field(record: dict) -> dict:
 
 
 def describe_kept(kept: list[dict]) -> str:
-    """Return "f3e8d21 (EMERGENCY-1142 ..., change record CHG-2207)" for the commits a revert must keep."""
+    """Return "def5678 (EMERGENCY-nnnn ..., change record CHG-nnnn)" for the commits a revert must keep."""
     parts: list[str] = []
     for item in kept:
         record = f', change record {item["change_record"]}' if item["change_record"] else ""
