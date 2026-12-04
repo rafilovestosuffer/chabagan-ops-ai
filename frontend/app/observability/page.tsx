@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { api, pct } from "@/lib/api";
+import { api, ApiError, pct } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 
 type Obs = components["schemas"]["Observability"];
@@ -37,7 +37,7 @@ function clock(iso: string): string {
 
 export default function ObservabilityPage() {
   const [data, setData] = useState<Obs | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; fix: string; short: string } | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -47,7 +47,10 @@ export default function ObservabilityPage() {
       setData(d); setError(null); setUpdatedAt(Date.now());
     } catch (e) {
       console.error("observability poll failed", e);
-      setError("The backend did not answer.");
+      // A 404 means a backend is running but was started before this endpoint existed (no --reload): say so.
+      setError(e instanceof ApiError && e.status === 404
+        ? { title: "The backend is running an older version without this page's data.", fix: "Stop it and start it again with", short: "Backend outdated" }
+        : { title: "The backend did not answer.", fix: "Start it with", short: "Backend unreachable" });
     }
   }, []);
 
@@ -77,14 +80,14 @@ export default function ObservabilityPage() {
         </nav>
         <div className="text-xs tabular-nums" aria-live="polite">
           <span className={`mr-1 inline-block h-2 w-2 rounded-full ${error ? "bg-red-500" : updatedAt ? "bg-emerald-500" : "bg-slate-300"}`} />
-          {error && data ? `Backend unreachable: showing data from ${age} s ago` : error ? "Backend unreachable" : age === null ? "Connecting…" : `Live, updated ${age} s ago`}
+          {error && data ? `${error.short}: showing data from ${age} s ago` : error ? error.short : age === null ? "Connecting…" : `Live, updated ${age} s ago`}
         </div>
       </header>
 
       {error && !data && (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-6 text-sm">
-          <div className="flex items-center gap-2 font-medium text-red-800"><XCircle className="h-4 w-4" />{error}</div>
-          <div className="text-red-800">Start it with <code className="rounded bg-white px-1">uv run uvicorn app.main:app --port 8000</code> in <code className="rounded bg-white px-1">backend/</code>, then retry.</div>
+          <div className="flex items-center gap-2 font-medium text-red-800"><XCircle className="h-4 w-4" />{error.title}</div>
+          <div className="text-red-800">{error.fix} <code className="rounded bg-white px-1">uv run uvicorn app.main:app --port 8000</code> in <code className="rounded bg-white px-1">backend/</code>, then retry.</div>
           <Button size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-3.5 w-3.5" />Retry</Button>
         </div>
       )}
