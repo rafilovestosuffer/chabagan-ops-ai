@@ -3,14 +3,14 @@
 // Every item says who produced it: [rule] computed by code, [model] read by the LLM, human confirmed, system refused.
 
 import { useEffect, useState } from "react";
-import { CircleCheckBig, Eye, Layers, Pause, Play, Scale, Search } from "lucide-react";
+import { Check, CircleCheckBig, Clock, Eye, Layers, Pause, Play, Scale, Search, UserRound, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Hint } from "@/components/hint";
-import { ChangeList } from "@/components/incident/action-panel";
+import { ChangeList, PRIMARY, ReasonChips } from "@/components/incident/action-panel";
 import { bst, pct } from "@/lib/api";
 import { plural, shortTime } from "@/lib/ui";
 import type { Action, Chain, Incident } from "@/lib/incident";
@@ -184,66 +184,104 @@ export function ObserveCard({ inc, onObjective }: { inc: Incident; onObjective: 
 
 type Decision = "confirm" | "correct" | "decline";
 
+/** Plain-language verdict pill for an intent reading (rules or model). */
+const INTENT_PILL: Record<string, string> = {
+  mistake: "bg-[#f43f5e]/15 text-[#fecdd3] ring-[#f43f5e]/35",
+  deliberate_mitigation: "bg-[#10b981]/15 text-[#a7f3d0] ring-[#10b981]/35",
+  ambiguous: "bg-[#f59e0b]/15 text-[#fde68a] ring-[#f59e0b]/35",
+  unknown: "bg-white/10 text-zinc-200 ring-white/15",
+};
+const intentPill = (reading: string) => (
+  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${INTENT_PILL[reading] ?? INTENT_PILL.unknown}`}>{reading.replace(/_/g, " ")}</span>
+);
+
 export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?: boolean; onDecision: (d: Decision, rationale: string, correction?: Record<string, string>) => void }) {
   const a = inc.attribution;
   const f = a.finding;
   const [open, setOpen] = useState<string | null>(null);
   const [rationale, setRationale] = useState("");
   const [intent, setIntent] = useState("mistake");
-  const verdict = a.status === "attributed" ? "cause found" : a.status === "correlated" ? "likely cause: needs your review" : "not enough evidence";
   const decided = inc.attribution_decision.state !== "machine_proposed";
   // Confirm/decline only while the cause is still open; the intent correction until the fix has run.
   const reviewOpen = ["NEEDS_REVIEW", "ATTRIBUTED"].includes(inc.status);
   const correctionOpen = !["EXECUTING", "VERIFYING", "RESOLVED"].includes(inc.status);
+  const status = a.status === "attributed" ? ["Cause found", "bg-[#10b981]/15 text-[#a7f3d0] ring-[#10b981]/35"]
+    : a.status === "correlated" ? ["Likely cause · needs your review", "bg-[#f59e0b]/15 text-[#fde68a] ring-[#f59e0b]/35"]
+    : ["Not enough evidence", "bg-white/10 text-zinc-200 ring-white/15"];
+  const when = f?.committed_at ?? f?.at;
+  const chip = "flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5";
   return (
     <Stage title="Attribute" question="What is actually broken, and who changed it?" right={<div className="flex gap-1"><Tag kind="rule" />{inc.ai.llm && <Tag kind="model" />}</div>}>
+      {/* Status and failure mode in one line. */}
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={a.status === "attributed" ? "default" : "secondary"}>{verdict}</Badge>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${status[1]}`}>{status[0]}</span>
         {a.mode_info ? (
-          <span className="flex items-center gap-1 text-xs">failure mode <b>{a.mode_info.mode}</b> (Envoy flag {a.mode_info.flag}) <Hint term="failure mode" /></span>
+          <span className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1 text-xs">
+            failure mode <b className="font-mono">{a.mode_info.mode}</b>
+            {a.mode_info.flag && a.mode_info.flag !== "-" && <span className="text-muted-foreground">· Envoy flag {a.mode_info.flag}</span>}
+            <Hint term="failure mode" />
+          </span>
         ) : (
-          <span className="text-muted-foreground text-xs">no failure mode classified from the signals</span>
+          <span className="text-muted-foreground text-xs">no failure mode found in the signals</span>
         )}
       </div>
 
+      {/* What changed: the object, a before/after diff, then who, where and when. */}
       {f?.object && (
-        <div className="rounded-md border p-3">
-          <div className="font-medium">{f.object}</div>
-          {f.fields?.map((x) => (
-            <div key={x.field ?? "unrecorded"} className="font-mono text-xs">{(x.field ?? "field not recorded").split(".").pop()}: <s className="text-muted-foreground">{x.previous_value}</s> → <b className="text-red-700">{x.current_value}</b></div>
-          ))}
-          <div className="mt-1 text-xs">
-            changed by <b>{f.author}</b> ({f.author_type}) · {f.source && f.source !== "git" ? `${f.source} change` : "commit"} {f.change_event}
-            {f.committed_at ? ` · ${bst(f.committed_at)}` : f.at ? ` · ${bst(f.at)}` : ""}
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
+          <div className="text-muted-foreground text-xs">What changed</div>
+          <div className="font-mono text-base font-semibold break-all text-white">{f.object}</div>
+          {(f.fields?.length ?? 0) > 0 && (
+            <div className="overflow-x-auto rounded-xl border border-white/[0.07] bg-[#0b0c0d] font-mono text-xs leading-6">
+              {f.fields!.map((x) => (
+                <div key={x.field ?? "unrecorded"}>
+                  <div className="flex gap-3 bg-red-500/10 px-3 text-[#fca5a5]"><span aria-hidden>−</span><span>{(x.field ?? "field not recorded").split(".").pop()}: {x.previous_value}</span></div>
+                  <div className="flex gap-3 bg-emerald-500/10 px-3 text-[#86efac]"><span aria-hidden>+</span><span>{(x.field ?? "field not recorded").split(".").pop()}: {x.current_value}</span></div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {f.author && <span className={chip}><UserRound className="size-3" />changed by <b>{f.author}</b>{f.author_type && <span className="text-muted-foreground">({f.author_type.replace(/_/g, " ")})</span>}</span>}
+            <span className={chip}>{f.source && f.source !== "git" ? `${f.source.replace(/_/g, " ")} change` : "git commit"}</span>
+            {f.change_event && <span className={`${chip} font-mono`}>{f.change_event}</span>}
+            {when && <span className={chip}><Clock className="size-3" />{bst(when)}</span>}
           </div>
-          {f.message && <div className="text-muted-foreground text-xs">&quot;{f.message}&quot;</div>}
+          {f.message && <div className="rounded-lg border-l-2 border-white/20 pl-3 text-xs text-zinc-300 italic">&quot;{f.message}&quot;</div>}
         </div>
       )}
       {f?.statement && <Clamped text={f.statement} />}
       {f?.kind === "declined" && <div>Declined: {f.reason}</div>}
 
       {inc.ai.injection_flags.length > 0 && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs">
           <b>Prompt injection found and ignored</b> (treated as data, not followed):
           {inc.ai.injection_flags.map((x, i) => <div key={i}>{x.record}.{x.field}: &quot;{x.text}&quot;</div>)}
         </div>
       )}
 
-      <div className="grid gap-2 md:grid-cols-2">
-        <div className="rounded-md border p-2 text-xs">
-          <div className="mb-1 flex items-center gap-2 font-medium">Was the change a mistake? <Tag kind="rule" /></div>
-          {inc.ai.rules_intent ? <><b>{inc.ai.rules_intent.intent_reading}</b>: {inc.ai.rules_intent.rationale}</> : "no change to read"}
-        </div>
-        <div className="rounded-md border p-2 text-xs">
-          <div className="mb-1 flex items-center gap-2 font-medium">Was the change a mistake? <Tag kind="model" /> <span className="text-muted-foreground">{inc.ai.model}</span></div>
-          {inc.ai.llm ? (
-            <>
-              <b>{inc.ai.llm.intent_reading}</b>: {inc.ai.llm.rationale}
-              <div className="mt-1">Ask the author: {inc.ai.llm.question_for_author}</div>
-            </>
-          ) : inc.ai.status === "unavailable" || inc.ai.status === "manual_review" ? (
-            <div className="text-amber-800"><AiDownNote error={inc.ai.error} tail="The rules reading is used and the record stays in review." /></div>
-          ) : inc.ai.adapter === "rules" ? "AI reasoning is off (reasoning = rules)." : inc.ai.status}
+      {/* Was the change a mistake? The rules' reading and the model's reading side by side. */}
+      <div>
+        <div className="mb-2 text-sm font-medium">Was the change a mistake?</div>
+        <div className="grid gap-2 md:grid-cols-2">
+          <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs">
+            <div className="flex items-center justify-between gap-2"><span className="text-muted-foreground">Rules say</span>{inc.ai.rules_intent && intentPill(inc.ai.rules_intent.intent_reading)}</div>
+            <div className="leading-relaxed text-zinc-300">{inc.ai.rules_intent ? inc.ai.rules_intent.rationale : "no change to read"}</div>
+          </div>
+          <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">AI model says <span className="text-zinc-500">· {inc.ai.model}</span></span>
+              {inc.ai.llm && intentPill(inc.ai.llm.intent_reading)}
+            </div>
+            {inc.ai.llm ? (
+              <div className="space-y-1 leading-relaxed text-zinc-300">
+                <div>{inc.ai.llm.rationale}</div>
+                <div><b className="text-zinc-100">Ask the author:</b> {inc.ai.llm.question_for_author}</div>
+              </div>
+            ) : inc.ai.status === "unavailable" || inc.ai.status === "manual_review" ? (
+              <div className="text-amber-800"><AiDownNote error={inc.ai.error} tail="The rules reading is used and the record stays in review." /></div>
+            ) : <div className="text-zinc-400">{inc.ai.adapter === "rules" ? "AI reasoning is off right now (rules only)." : inc.ai.status}</div>}
+          </div>
         </div>
       </div>
 
@@ -272,7 +310,8 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
         <div className="text-muted-foreground text-xs">Sources searched: {a.sources_searched.map((s) => `${s.source} (${s.searched ? s.records + " records" : "not available"})`).join(" · ")}</div>
       </More>
 
-      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+      {/* Your call: agree or not, then optionally correct the intent. */}
+      <div className="space-y-3 border-t pt-4">
         {decided || !reviewOpen ? (
           <span className="flex items-center gap-2 text-xs">
             {decided ? <Tag kind="human" /> : <Tag kind="rule" />}
@@ -280,28 +319,36 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
             {inc.attribution_decision.by && ` by ${inc.attribution_decision.by}`}
           </span>
         ) : (
-          <>
-            <span className="text-xs font-medium">Do you agree with this cause?</span>
-            <Input className="h-8 max-w-56" aria-label="reason for the cause decision" placeholder="reason (optional)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
-            <Button size="sm" disabled={busy} onClick={() => onDecision("confirm", rationale || "evidence checked")}>Confirm</Button>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecision("decline", rationale || "not supported")}>Decline</Button>
-          </>
+          <div className="space-y-2">
+            <div className="text-sm font-medium">Do you agree with this cause?</div>
+            <ReasonChips current={rationale} onPick={setRationale}
+              yes={["Timing matches the burn", "Evidence checks out", "Author confirmed it"]}
+              no={["Wrong service", "Need more data"]} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input className="h-11 min-w-56 flex-1" aria-label="reason for the cause decision" placeholder="…or type your own reason (optional)" value={rationale} onChange={(e) => setRationale(e.target.value)} />
+              <button type="button" className={PRIMARY} disabled={busy} onClick={() => onDecision("confirm", rationale || "evidence checked")}><Check className="size-4" />Yes, this is the cause</button>
+              <Button size="lg" variant="outline" className="min-h-11" disabled={busy} onClick={() => onDecision("decline", rationale || "not supported")}><X className="size-4" />No, not this</Button>
+            </div>
+          </div>
+        )}
+        {f?.change_event && correctionOpen && (
+          <div className="space-y-2">
+            <div className="text-sm font-medium">Correct the intent reading</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-xl border border-white/10 bg-white/[0.03] p-1" role="group" aria-label="corrected intent reading">
+                {(["mistake", "deliberate_mitigation", "ambiguous"] as const).map((k) => (
+                  <button key={k} type="button" aria-pressed={intent === k} onClick={() => setIntent(k)}
+                    className={`min-h-9 rounded-lg px-3 text-xs transition-colors ${intent === k ? "bg-white/15 font-medium text-white" : "text-muted-foreground hover:text-foreground"}`}>{k.replace(/_/g, " ")}</button>
+                ))}
+              </div>
+              <Button size="lg" variant="outline" className="min-h-11" disabled={busy} onClick={() => onDecision("correct", rationale || "operator correction", { intent_reading: intent })}>Save correction</Button>
+            </div>
+            {inc.attribution_decision.intent_correction && (
+              <div className="text-xs text-zinc-300">Corrected from <b>{inc.attribution_decision.model_reading}</b> to <b>{inc.attribution_decision.intent_correction}</b>; the safety checks below use it.</div>
+            )}
+          </div>
         )}
       </div>
-      {f?.change_event && correctionOpen && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium">Correct the intent reading:</span>
-          <select className="h-8 rounded-md border px-2" aria-label="corrected intent reading" value={intent} onChange={(e) => setIntent(e.target.value)}>
-            <option value="mistake">mistake</option>
-            <option value="deliberate_mitigation">deliberate mitigation</option>
-            <option value="ambiguous">ambiguous</option>
-          </select>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecision("correct", rationale || "operator correction", { intent_reading: intent })}>Record correction</Button>
-          {inc.attribution_decision.intent_correction && (
-            <span>Corrected from <b>{inc.attribution_decision.model_reading}</b> to <b>{inc.attribution_decision.intent_correction}</b>; the safety checks below use it.</span>
-          )}
-        </div>
-      )}
     </Stage>
   );
 }

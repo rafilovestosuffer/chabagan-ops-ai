@@ -4,7 +4,7 @@
 // Rules match the backend: confirm in review, approve only held actions, execute only allowed ones, close only when verified.
 
 import { useState } from "react";
-import { ArrowDown, Check, CircleAlert, CircleCheck, Copy, Flame, ListChecks, Loader2, ShieldAlert, UserCheck, Wrench } from "lucide-react";
+import { ArrowDown, Check, CircleAlert, CircleCheck, CircleHelp, Copy, PenLine, UserRound, X, Flame, ListChecks, Loader2, ShieldAlert, UserCheck, Wrench } from "lucide-react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,21 +54,44 @@ export function ChangeList({ inc, action }: { inc: Incident; action: Action }) {
   );
 }
 
-function Shell({ tone, icon, title, children, footer }: { tone: "amber" | "red" | "sky" | "green" | "slate"; icon: React.ReactNode; title: string; children: React.ReactNode; footer?: React.ReactNode }) {
+/** The main "yes" button of the decision panel: solid emerald, dimmed until a reason is given. */
+export const PRIMARY = "inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#10b981] px-4 text-sm font-medium text-[#022c1e] transition-colors hover:bg-[#34d399] disabled:cursor-not-allowed disabled:opacity-40";
+
+function Shell({ tone, icon, title, sub, children, footer }: { tone: "amber" | "red" | "sky" | "green" | "slate"; icon: React.ReactNode; title: string; sub?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   const ring = { amber: "border-amber-300 bg-amber-50/60", red: "border-red-300 bg-red-50/60", sky: "border-sky-300 bg-sky-50/60", green: "border-emerald-300 bg-emerald-50/60", slate: "border-slate-200 bg-slate-50" }[tone];
   const label = { amber: "Needs you now", red: "Needs a human owner", sky: "In progress", green: "Done", slate: "Nothing needs you" }[tone];
   return (
     <section aria-label="Next decision" className={`space-y-4 rounded-3xl border-2 p-5 ${ring}`}>
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5">{icon}</span>
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-black/20">{icon}</span>
         <div className="min-w-0 flex-1">
-          <div className="text-muted-foreground text-xs font-medium">{label}</div>
-          <h3 className="text-base font-semibold leading-snug">{title}</h3>
+          <div className="text-muted-foreground text-xs font-medium tracking-wide">{label}</div>
+          <h3 className="text-lg font-semibold leading-snug">{title}</h3>
+          {sub && <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p>}
         </div>
       </div>
       <div className="space-y-3 text-sm">{children}</div>
-      {footer && <div className="text-muted-foreground border-t pt-2 text-xs">{footer}</div>}
+      {footer && <div className="text-muted-foreground flex items-center gap-2 border-t pt-3 text-xs"><PenLine className="size-3.5 shrink-0" /><span>{footer}</span></div>}
     </section>
+  );
+}
+
+/** One-click reasons: clicking a chip fills the reason box (it can still be edited before sending). */
+export function ReasonChips({ yes, no, onPick, current }: { yes: string[]; no: string[]; onPick: (text: string) => void; current: string }) {
+  const chip = (text: string, tone: "yes" | "no") => (
+    <button key={text} type="button" onClick={() => onPick(text)} aria-pressed={current === text}
+      className={`min-h-8 rounded-full border px-3 text-xs transition-colors ${current === text
+        ? tone === "yes" ? "border-emerald-400 bg-emerald-400/20 text-[#d1fae5]" : "border-rose-400 bg-rose-400/20 text-[#ffe4e6]"
+        : tone === "yes" ? "border-emerald-400/35 text-[#a7f3d0] hover:bg-emerald-400/10" : "border-rose-400/35 text-[#fecdd3] hover:bg-rose-400/10"}`}>
+      {text}
+    </button>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {yes.map((t) => chip(t, "yes"))}
+      <span className="mx-1 h-4 w-px bg-white/15" aria-hidden />
+      {no.map((t) => chip(t, "no"))}
+    </div>
   );
 }
 
@@ -83,7 +106,7 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
   const approvedBy = (a: Action) => inc.approvals.find((x) => x.action_id === a.id && x.decision === "approve");
   const f = inc.attribution.finding;
   const cause = f?.object ? `${f.object} (${f.fields?.map((x) => field(x.field)).join(", ")})` : f?.statement ?? f?.reason ?? "no single cause found";
-  const who = <>You are acting as <b>{h.actingAs}</b>. Every decision is recorded with your name, role, time and reason.</>;
+  const who = <>Signing as <b className="text-foreground">{h.actingAs}</b>. Your name, role, time and reason are saved with the decision.</>;
   const aiDown = (inc.ai.status === "unavailable" || inc.ai.status === "manual_review") && (
     <div className="rounded-md border border-amber-300 bg-card p-2 text-xs"><AiDownNote error={inc.ai.error} tail="The rules reading is shown; your input is kept." /></div>
   );
@@ -91,10 +114,10 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
   const reasonBox = (placeholder: string, onEnter?: () => void) => (
     <form className="flex-1" onSubmit={(e) => { e.preventDefault(); if (reason.trim() && !h.busy) onEnter?.(); }}>
       <label className="sr-only" htmlFor={`reason-${inc.id}`}>Reason</label>
-      <Input id={`reason-${inc.id}`} className="h-9 min-w-56 bg-card" placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input id={`reason-${inc.id}`} className="h-11 min-w-56 bg-card" placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
     </form>
   );
-  const needReason = !reason.trim() && <span className="text-muted-foreground text-xs">Type a reason to enable the buttons.</span>;
+  const needReason = !reason.trim() && <span className="text-muted-foreground text-xs">Pick a reason above or type your own to enable the buttons.</span>;
   const executeButton = (a: Action, label = "Execute the fix") => (
     <ConfirmButton
       size="default" disabled={h.busy} label={label} confirmLabel="Execute"
@@ -115,20 +138,41 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
     case "ATTRIBUTED": {
       const noPlan = inc.status === "ATTRIBUTED" && !inc.plan;
       const question = inc.ai.llm?.question_for_author ?? inc.attribution.gaps[0];
+      const st = inc.attribution.status;
+      const badge = st === "attributed" ? ["Cause found", "bg-emerald-400/15 text-[#a7f3d0] ring-emerald-400/30"]
+        : st === "correlated" ? ["Correlated, not proven", "bg-amber-400/15 text-[#fde68a] ring-amber-400/30"] : ["Platform reading", "bg-white/10 text-zinc-200 ring-white/15"];
       return (
-        <Shell tone="amber" icon={<CircleAlert className="size-5 text-amber-600" />} footer={who}
-          title={noPlan ? "Cause found, but the AI did not plan a fix (it may only watch). Confirm the cause to build the plan." : inc.attribution.status === "attributed" ? "Check the cause before anything is changed" : "The evidence is not strong enough for the platform to decide alone. Is this the cause?"}>
+        <Shell tone="amber" icon={<CircleAlert className="size-5 text-amber-400" />} footer={who}
+          title={noPlan ? "Confirm the cause so the AI can plan a fix" : "Is this the cause?"}
+          sub={noPlan ? "The cause is found, but the AI only watches at this level and did not plan a fix yet."
+            : st === "attributed" ? "The evidence is clear. Check it once before anything is changed."
+            : "The evidence points here but does not prove it, so the platform waits for you before changing anything."}>
           {aiDown}
-          <div className="rounded-md border bg-card p-3">
-            <div className="text-muted-foreground text-xs">{inc.attribution.status === "attributed" ? "Cause found" : inc.attribution.status === "correlated" ? "Likely cause (correlated, not proven)" : "Platform reading"}</div>
-            <div className="font-medium">{cause}</div>
-            {f?.author && <div className="text-xs">changed by <b>{f.author}</b>{f.change_event && <> · {f.change_event}</>}</div>}
-            {question && <div className="mt-1 text-xs"><b>Open question:</b> {question}</div>}
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
+            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ${badge[1]}`}>{badge[0]}</span>
+            <div className="font-mono text-base font-semibold break-all text-white">{f?.object ?? cause}</div>
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {f?.fields?.map((x) => <span key={x.field ?? "none"} className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono">{x.field ? field(x.field) : "field not recorded"}</span>)}
+              {f?.author && <span className="flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5"><UserRound className="size-3" />changed by <b>{f.author}</b></span>}
+              {f?.change_event && <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono">{f.change_event}</span>}
+            </div>
+            {question && (
+              <div className="flex gap-2 rounded-xl border border-sky-400/25 bg-sky-400/[0.07] p-3 text-xs leading-relaxed">
+                <CircleHelp className="mt-0.5 size-4 shrink-0 text-[#7dd3fc]" />
+                <span className="text-zinc-200"><b className="text-[#bae6fd]">Still unknown:</b> {question}</span>
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {reasonBox("Why do you agree or disagree?", () => h.onDecision("confirm", reason))}
-            <Button disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("confirm", reason)}>Confirm cause</Button>
-            <Button variant="outline" disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("decline", reason)}>Decline</Button>
+          <div className="space-y-2">
+            <div className="text-xs font-medium">Your reason</div>
+            <ReasonChips current={reason} onPick={setReason}
+              yes={["Timing matches the burn", "Evidence checks out", "Author confirmed it"]}
+              no={["Wrong service", "Need more data"]} />
+            <div className="flex flex-wrap items-center gap-2">
+              {reasonBox("…or type your own reason", () => h.onDecision("confirm", reason))}
+              <button type="button" className={PRIMARY} disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("confirm", reason)}><Check className="size-4" />Yes, this is the cause</button>
+              <Button size="lg" variant="outline" className="min-h-11" disabled={h.busy || !reason.trim()} onClick={() => h.onDecision("decline", reason)}><X className="size-4" />No, not this</Button>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">{needReason}{jump("attribute", "See the evidence or correct the intent")}</div>
         </Shell>
@@ -147,10 +191,13 @@ export function ActionPanel({ inc, ...h }: { inc: Incident } & Handlers) {
                 <div key={d.guard} className="rounded border border-amber-200 bg-card px-2 py-1 text-xs"><b>Held by {human(d.guard)}:</b> {d.reason}</div>
               ))}
             </div>
+            <ReasonChips current={reason} onPick={setReason}
+              yes={["Rollback is safe", "Owner agreed", "The change was a mistake"]}
+              no={["Wait for the author", "Too risky right now"]} />
             <div className="flex flex-wrap items-center gap-2">
-              {reasonBox("Approval reason (required)", () => h.onApprove(held, "approve", reason))}
-              <Button disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "approve", reason)}>Approve</Button>
-              <Button variant="outline" disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "reject", reason)}>Reject</Button>
+              {reasonBox("…or type your own reason", () => h.onApprove(held, "approve", reason))}
+              <button type="button" className={PRIMARY} disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "approve", reason)}><Check className="size-4" />Approve</button>
+              <Button size="lg" variant="outline" className="min-h-11" disabled={h.busy || !reason.trim()} onClick={() => h.onApprove(held, "reject", reason)}><X className="size-4" />Reject</Button>
             </div>
             <div className="flex flex-wrap items-center gap-3">{needReason}{jump("decide", "Edit the values or see every safety check")}</div>
           </Shell>
