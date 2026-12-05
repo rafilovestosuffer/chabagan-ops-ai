@@ -19,6 +19,7 @@ import { AgentCard, AttributeCard, DecideCard, HistoryCard, ObserveCard, VerifyC
 import { ScenarioDialog, SimulateButton } from "@/components/incident/scenario-dialog";
 import { Slo72Card } from "@/components/incident/slo72-card";
 import { BurnLadder, ladderOf } from "@/components/incident/visuals";
+import { DecisionStrip, PostmortemButton } from "@/components/incident/story";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -316,8 +317,10 @@ export default function Home() {
                   <span className={`rounded border px-1.5 py-0.5 text-xs font-medium ${statusTone(inc.status).chip}`}>{STATUS_LABEL[inc.status] ?? inc.status}</span>
                   {inc.edits.map((e) => <span key={e} className="rounded border bg-slate-50 px-1.5 py-0.5 text-xs">{e}</span>)}
                   <span className="text-muted-foreground ml-auto text-xs">{inc.id} · scenario {inc.scenario}</span>
+                  <PostmortemButton inc={inc} />
                 </div>
                 <Progress status={inc.status} onJump={jump} />
+                <div className="rounded-2xl border border-white/[0.07] bg-black/20 p-3"><DecisionStrip inc={inc} /></div>
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                   <SummaryTiles inc={inc} />
                   <BurnHero key={inc.id} inc={inc} />
