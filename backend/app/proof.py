@@ -38,11 +38,15 @@ REQUIREMENTS = [
      ["test_h_failed_prior_revision", "test_edited_plan_executes", "test_reopen_keeps", "test_an_invalid_transition"]),
     ("R7", "OpenTelemetry Collector, three backends, pipeline faults, degraded mode", "measured",
      ["test_three_signals", "test_broken_traceparent", "test_split_tail_sampler", "test_exemplars_dropped", "test_collector_outage"]),
-    ("R8", "72 h SLO evaluator: four tiers, resets, gap, latency, merchant, low-traffic, budgeting, export", "implemented",
+    ("R8", ("72 h SLO evaluator: four tiers, counter resets, no-data alert during the scrape gap, latency SLI (queueing "
+            "before the first 503), merchant M-1007 at 100% failure inside a healthy aggregate, low-traffic guard, "
+            "Occurrences vs Timeslices, OpenSLO and Prometheus-rule export"), "implemented",
      ["test_slo72.py", "test_counters.py"]),
     ("R9", "Evidence by query, joins, gaps, re-run", "implemented",
      ["test_queries_return_evidence", "test_metric_evidence_queries_the_incident_window", "test_postmortem_and_evidence_rerun"]),
-    ("R10", "Four change sources, ranking by mechanism, principals, variants", "implemented",
+    ("R10", ("Four change sources (git, GitOps, k8s audit, feature flags), ranking by mechanism not recency, principals; "
+             "variants: stats missing, HTTP/2, ambient waypoint, outlier ejection (partial and full), authorship "
+             "ambiguity, latency queueing, GitOps flux-slow, revert conflict and sync window"), "implemented",
      ["test_advanced_attribution.py", "test_variants.py"]),
     ("R11", "Git remediation saga, sync window, Flux regression, field-level revert", "simulated",
      ["test_gitops.py", "test_revert_conflict_is_a_field_level", "test_sync_window_pauses", "test_I_pages_on_tier1"]),
@@ -103,7 +107,8 @@ def write_outputs(rows: list[dict], summary: str) -> dict:
              "summary": summary, "requirements": rows,
              "labels": {"implemented": "logic runs on the fixtures and is asserted by the tests",
                         "simulated": "the effect on a real cluster or controller is simulated and labelled so on screen",
-                        "measured": "numbers come from a run on this laptop (fixtures, kill test, Collector, eval)"}}
+                        "measured": "numbers come from a run on this laptop (fixtures, kill test, Collector, eval)",
+                        "proposed": "designed and written up but not built; no row above carries this label"}}
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(board, indent=1), encoding="utf-8")
     lines = ["# EVIDENCE — Proof Board", "",

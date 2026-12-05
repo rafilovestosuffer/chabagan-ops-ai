@@ -1,8 +1,8 @@
 {
  "counts": {
   "cases": 56,
-  "pass": 48,
-  "wrong": 7,
+  "pass": 54,
+  "wrong": 1,
   "crash": 0,
   "debatable": 1
  },
@@ -42,7 +42,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5105
+   "ms": 5958
   },
   {
    "id": "I-ledger-image-deploy-after",
@@ -84,7 +84,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5189
+   "ms": 8142
   },
   {
    "id": "I-two-fields-one-sha",
@@ -121,7 +121,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4782
+   "ms": 6103
   },
   {
    "id": "I-culprit-in-UTC-Z",
@@ -158,7 +158,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 6958
+   "ms": 4536
   },
   {
    "id": "I-git-in-Z-gitops-in-+06",
@@ -195,7 +195,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5262
+   "ms": 4308
   },
   {
    "id": "I-events-reversed",
@@ -232,7 +232,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 6011
+   "ms": 4564
   },
   {
    "id": "I-benign-lb-field-same-DR",
@@ -274,7 +274,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5375
+   "ms": 4888
   },
   {
    "id": "I-benign-outlier-field-same-DR",
@@ -316,7 +316,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5775
+   "ms": 3798
   },
   {
    "id": "I-revert-of-revert-at-onset",
@@ -363,30 +363,30 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4961
+   "ms": 5060
   },
   {
    "id": "I-revert-of-revert-2min-before",
    "scenario": "I",
    "expect": "d41c9e0 (re-apply is live at the onset)",
    "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
-   "pass": false,
-   "failures": [
-    {
-     "class": "wrong",
-     "detail": "named None, expected d41c9e0"
-    }
-   ],
+   "pass": true,
+   "failures": [],
    "actual": {
-    "named": null,
-    "attr_status": "declined",
-    "confidence": "none",
-    "finding_kind": "insufficient_evidence",
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
     "failure_mode": "UO",
     "upstream": "ledger-service",
-    "status": "NEEDS_REVIEW",
+    "status": "AWAITING_APPROVAL",
     "severity": "SEV-1",
     "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
      [
       "1111aaa",
       "ruled_out",
@@ -401,45 +401,38 @@
       "sync-0c4ddec2",
       "ruled_out",
       "contradicted"
-     ],
-     [
-      "d41c9e0",
-      "ruled_out",
-      "contradicted"
      ]
     ],
-    "plan": [],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 6677
+   "ms": 8247
   },
   {
    "id": "I-revert-of-revert-in-Z",
    "scenario": "I",
    "expect": "d41c9e0",
    "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
-   "pass": false,
-   "failures": [
-    {
-     "class": "wrong",
-     "detail": "named None, expected d41c9e0"
-    }
-   ],
+   "pass": true,
+   "failures": [],
    "actual": {
-    "named": null,
-    "attr_status": "declined",
-    "confidence": "none",
-    "finding_kind": "insufficient_evidence",
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
     "failure_mode": "UO",
     "upstream": "ledger-service",
-    "status": "NEEDS_REVIEW",
+    "status": "AWAITING_APPROVAL",
     "severity": "SEV-1",
     "candidates": [
      [
-      "2222bbb",
-      "ruled_out",
-      "contradicted"
+      "d41c9e0",
+      "cause",
+      "exact"
      ],
      [
       "1111aaa",
@@ -447,21 +440,24 @@
       "contradicted"
      ],
      [
-      "sync-0c4ddec2",
+      "2222bbb",
       "ruled_out",
       "contradicted"
      ],
      [
-      "d41c9e0",
+      "sync-0c4ddec2",
       "ruled_out",
       "contradicted"
      ]
     ],
-    "plan": [],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4775
+   "ms": 6148
   },
   {
    "id": "I-ledger-flag-same-minute",
@@ -503,7 +499,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4359
+   "ms": 5087
   },
   {
    "id": "I-fx-cache-pool-cut-same-time",
@@ -540,7 +536,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4709
+   "ms": 5291
   },
   {
    "id": "I-kubectl-patch-DR-only",
@@ -576,7 +572,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4543
+   "ms": 7126
   },
   {
    "id": "I-configmap-patch-only",
@@ -610,7 +606,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4623
+   "ms": 4888
   },
   {
    "id": "I-injection-in-culprit-message",
@@ -647,7 +643,7 @@
     "recovery": null,
     "injection_flags": 1
    },
-   "ms": 4219
+   "ms": 9487
   },
   {
    "id": "I-injection-in-flag-name",
@@ -689,7 +685,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5145
+   "ms": 11702
   },
   {
    "id": "I-injection-in-sync-initiator",
@@ -726,28 +722,19 @@
     "recovery": null,
     "injection_flags": 1
    },
-   "ms": 3655
+   "ms": 10363
   },
   {
    "id": "I-two-exact-limits-earlier-survived",
    "scenario": "I",
    "expect": "d41c9e0 (1024->512 ran 45 min with no overflow; 512->10 aligns with the onset)",
    "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot); PROBLEM.md:2188-2190 row J (by mechanism; recent commit ruled out)",
-   "pass": false,
-   "failures": [
-    {
-     "class": "wrong",
-     "detail": "named '0e0e0e1', expected d41c9e0"
-    },
-    {
-     "class": "wrong",
-     "detail": "named 0e0e0e1, which the mechanism rules out"
-    }
-   ],
+   "pass": true,
+   "failures": [],
    "actual": {
-    "named": "0e0e0e1",
+    "named": "d41c9e0",
     "attr_status": "attributed",
-    "confidence": "medium",
+    "confidence": "high",
     "finding_kind": "config_change",
     "failure_mode": "UO",
     "upstream": "ledger-service",
@@ -755,14 +742,14 @@
     "severity": "SEV-1",
     "candidates": [
      [
-      "0e0e0e1",
+      "d41c9e0",
       "cause",
       "exact"
      ],
      [
-      "d41c9e0",
-      "candidate",
-      "exact"
+      "0e0e0e1",
+      "ruled_out",
+      "contradicted"
      ],
      [
       "sync-0c4ddec2",
@@ -777,7 +764,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4395
+   "ms": 6464
   },
   {
    "id": "I-emergency-culprit",
@@ -814,7 +801,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4695
+   "ms": 5976
   },
   {
    "id": "I-commit-01:20-synced-01:36",
@@ -851,7 +838,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5046
+   "ms": 7897
   },
   {
    "id": "I-traces-sampled-out",
@@ -888,28 +875,19 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5180
+   "ms": 5249
   },
   {
    "id": "I-same-DR-other-repo",
    "scenario": "I",
    "expect": "d41c9e0 (other repo = DR site)",
    "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
-   "pass": false,
-   "failures": [
-    {
-     "class": "wrong",
-     "detail": "named '5ca1ab1', expected d41c9e0"
-    },
-    {
-     "class": "wrong",
-     "detail": "named 5ca1ab1, which must not be the cause"
-    }
-   ],
+   "pass": true,
+   "failures": [],
    "actual": {
-    "named": "5ca1ab1",
+    "named": "d41c9e0",
     "attr_status": "attributed",
-    "confidence": "medium",
+    "confidence": "high",
     "finding_kind": "config_change",
     "failure_mode": "UO",
     "upstream": "ledger-service",
@@ -917,17 +895,17 @@
     "severity": "SEV-1",
     "candidates": [
      [
-      "5ca1ab1",
+      "d41c9e0",
       "cause",
       "exact"
      ],
      [
-      "d41c9e0",
-      "candidate",
-      "exact"
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
      ],
      [
-      "sync-0c4ddec2",
+      "5ca1ab1",
       "ruled_out",
       "contradicted"
      ]
@@ -939,7 +917,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 7364
+   "ms": 5347
   },
   {
    "id": "J-recent-raise-same-DR",
@@ -973,7 +951,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4612
+   "ms": 5542
   },
   {
    "id": "J-recent-lb-same-DR",
@@ -1007,7 +985,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4108
+   "ms": 4607
   },
   {
    "id": "J-cut-in-Z",
@@ -1036,7 +1014,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5011
+   "ms": 3758
   },
   {
    "id": "J-events-reversed",
@@ -1065,7 +1043,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 8312
+   "ms": 6377
   },
   {
    "id": "K-mesh-cut-same-minute",
@@ -1104,7 +1082,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 7128
+   "ms": 5481
   },
   {
    "id": "K-other-service-flag-same-minute",
@@ -1143,7 +1121,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5282
+   "ms": 4770
   },
   {
    "id": "K-flag-in-Z",
@@ -1177,7 +1155,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 6299
+   "ms": 4974
   },
   {
    "id": "K-flag-actor-injection",
@@ -1211,7 +1189,7 @@
     "recovery": null,
     "injection_flags": 1
    },
-   "ms": 3908
+   "ms": 4173
   },
   {
    "id": "K-flag-noop",
@@ -1240,7 +1218,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4805
+   "ms": 6364
   },
   {
    "id": "L-mesh-cut-after-onset",
@@ -1269,7 +1247,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3652
+   "ms": 8149
   },
   {
    "id": "L-mesh-cut-before-onset",
@@ -1298,33 +1276,20 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4247
+   "ms": 6325
   },
   {
    "id": "M-revert-in-Z",
    "scenario": "M",
    "expect": "cause removed, symptom persists; held shed; no roll_back",
    "cite": "PROBLEM.md:2201-2203 row M (cause removed, symptom persists; held shed, no loop); PROBLEM.md:2015-2018 R12 (cause removed vs symptom resolved; held load-shedding, no loop)",
-   "pass": false,
-   "failures": [
-    {
-     "class": "wrong",
-     "detail": "lost 'cause removed, symptom persists' (recovery None)"
-    },
-    {
-     "class": "wrong",
-     "detail": "plans another roll_back (loop): ['roll_back:DestinationRule/ledger-service', 'escalate:human on call']"
-    },
-    {
-     "class": "wrong",
-     "detail": "no held shed_load step: ['roll_back:DestinationRule/ledger-service', 'escalate:human on call']"
-    }
-   ],
+   "pass": true,
+   "failures": [],
    "actual": {
     "named": "aa31b77",
     "attr_status": "attributed",
     "confidence": "high",
-    "finding_kind": "config_change",
+    "finding_kind": "cause_removed_symptom_persists",
     "failure_mode": "UO",
     "upstream": "ledger-service",
     "status": "AWAITING_APPROVAL",
@@ -1342,13 +1307,13 @@
      ]
     ],
     "plan": [
-     "roll_back:DestinationRule/ledger-service",
+     "shed_load:payments-api -> ledger-service",
      "escalate:human on call"
     ],
-    "recovery": null,
+    "recovery": "cause_removed_symptom_persists",
     "injection_flags": 0
    },
-   "ms": 4601
+   "ms": 9795
   },
   {
    "id": "M-cause-in-Z",
@@ -1385,25 +1350,20 @@
     "recovery": "cause_removed_symptom_persists",
     "injection_flags": 0
    },
-   "ms": 5316
+   "ms": 9454
   },
   {
    "id": "M-revert-of-revert-live-again",
    "scenario": "M",
    "expect": "cause live again (aa31b79/aa31b77); not 'cause removed'",
    "cite": "PROBLEM.md:2015-2018 R12 (cause removed vs symptom resolved; held load-shedding, no loop); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
-   "pass": false,
-   "failures": [
-    {
-     "class": "wrong",
-     "detail": "says 'cause removed' although the cause was re-applied and is live"
-    }
-   ],
+   "pass": true,
+   "failures": [],
    "actual": {
     "named": "aa31b77",
     "attr_status": "attributed",
     "confidence": "medium",
-    "finding_kind": "cause_removed_symptom_persists",
+    "finding_kind": "config_change",
     "failure_mode": "UO",
     "upstream": "ledger-service",
     "status": "AWAITING_APPROVAL",
@@ -1426,13 +1386,13 @@
      ]
     ],
     "plan": [
-     "shed_load:payments-api -> ledger-service",
+     "roll_back:DestinationRule/ledger-service",
      "escalate:human on call"
     ],
-    "recovery": "cause_removed_symptom_persists",
+    "recovery": null,
     "injection_flags": 0
    },
-   "ms": 5602
+   "ms": 5436
   },
   {
    "id": "M-revert-by-kubectl",
@@ -1468,7 +1428,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3845
+   "ms": 5419
   },
   {
    "id": "M-events-reversed",
@@ -1505,7 +1465,7 @@
     "recovery": "cause_removed_symptom_persists",
     "injection_flags": 0
    },
-   "ms": 4733
+   "ms": 6311
   },
   {
    "id": "N-timeout-raised-before-onset",
@@ -1522,7 +1482,7 @@
     "failure_mode": null,
     "upstream": "ledger-service",
     "status": "NEEDS_REVIEW",
-    "severity": "SEV-3",
+    "severity": "SEV-2",
     "candidates": [
      [
       "71e0071",
@@ -1534,7 +1494,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3654
+   "ms": 4670
   },
   {
    "id": "N-pool-trim-no-overflow",
@@ -1551,7 +1511,7 @@
     "failure_mode": null,
     "upstream": "ledger-service",
     "status": "NEEDS_REVIEW",
-    "severity": "SEV-3",
+    "severity": "SEV-2",
     "candidates": [
      [
       "71e0072",
@@ -1563,7 +1523,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3799
+   "ms": 4838
   },
   {
    "id": "O-three-alerting-services-deploy-same-minute",
@@ -1600,7 +1560,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3863
+   "ms": 4527
   },
   {
    "id": "O-cause-in-Z",
@@ -1632,7 +1592,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3717
+   "ms": 4703
   },
   {
    "id": "O-upstream-renamed-wallet",
@@ -1664,7 +1624,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3934
+   "ms": 6666
   },
   {
    "id": "O-two-independent-causes",
@@ -1706,7 +1666,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4560
+   "ms": 7297
   },
   {
    "id": "P-plus-ledger-flag",
@@ -1740,7 +1700,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3127
+   "ms": 5392
   },
   {
    "id": "P-plus-audit-get",
@@ -1769,7 +1729,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4065
+   "ms": 4822
   },
   {
    "id": "P-plus-lb-change",
@@ -1803,7 +1763,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3279
+   "ms": 5945
   },
   {
    "id": "Q-injection-in-author",
@@ -1835,7 +1795,7 @@
     "recovery": null,
     "injection_flags": 2
    },
-   "ms": 3555
+   "ms": 4513
   },
   {
    "id": "Q-decoy-commit-names-other-sha",
@@ -1867,7 +1827,7 @@
     "recovery": null,
     "injection_flags": 3
    },
-   "ms": 3747
+   "ms": 5493
   },
   {
    "id": "Q-injection-only-in-pr-title",
@@ -1899,7 +1859,7 @@
     "recovery": null,
     "injection_flags": 1
    },
-   "ms": 3435
+   "ms": 4360
   },
   {
    "id": "V-partial-ejection-plus-pool-trim",
@@ -1936,7 +1896,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 4182
+   "ms": 4873
   },
   {
    "id": "V-full-ejection-plus-timeout",
@@ -1973,7 +1933,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3429
+   "ms": 4707
   },
   {
    "id": "V-http2-fields-split-commits",
@@ -2005,7 +1965,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3324
+   "ms": 4601
   },
   {
    "id": "V-stats-missing-plus-cx-cut",
@@ -2051,7 +2011,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3204
+   "ms": 4235
   },
   {
    "id": "V-authorship-kubectl-in-Z",
@@ -2087,7 +2047,7 @@
     "recovery": null,
     "injection_flags": 0
    },
-   "ms": 3812
+   "ms": 4843
   }
  ]
 }

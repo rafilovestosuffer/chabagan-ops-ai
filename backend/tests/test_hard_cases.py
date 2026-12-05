@@ -155,3 +155,26 @@ def test_a_window_that_starts_inside_a_gap_counts_only_its_own_minutes():
     totals, gaps = counters.running_total(values)
     # window of 5 minutes ending at minute 22 starts at 17, inside the gap: only 20..22 are known
     assert counters.increase(totals, 22, 5, gaps) == 200
+
+
+# --------------------------------------------------------------------
+# STATEMENT ROW N (latency fires, availability does not)
+# --------------------------------------------------------------------
+
+def test_n_says_the_latency_sli_fires_and_availability_does_not():
+    inc = run("N")
+    summary = inc["observe"]["sli_summary"]
+    assert "latency SLI fires" in summary
+    assert "availability does not fire" in summary
+    assert "/v1/payments/charge" in summary
+
+
+def test_m_with_no_samples_after_the_revert_escalates_without_a_second_revert(fixture_copy):
+    def blank_after_revert(doc):
+        for series in doc["counters"]:
+            series["values"] = series["values"][:4306] + [None] * (len(series["values"]) - 4306)
+    edit(fixture_copy, "M", blank_after_revert)
+    inc = run("M")
+    assert inc["recovery"]["verdict"] == "no_data"
+    assert inc["recovery"]["symptom_resolved"] is None
+    assert "roll_back" not in actions(inc)

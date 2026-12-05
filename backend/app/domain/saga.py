@@ -85,6 +85,9 @@ def compensate_completed(completed: list[tuple[Step, dict]], ctx: dict) -> list[
 def finish_failed(record: dict, completed: list[tuple[Step, dict]], ctx: dict) -> dict:
     """Compensate in reverse, then mark the record compensated (or compensation_failed if any undo failed)."""
     record["compensations"] = compensate_completed(completed, ctx)
+    # A compensated step is no longer done: a retry must run it again, never replay an undone merge as synced.
+    for step, _ in completed:
+        ctx.setdefault("done", {}).pop(step.idempotency_key, None)
     all_undone = True
     for item in record["compensations"]:
         if not item["ok"]:

@@ -50,7 +50,7 @@ def _env(inc: dict, cfg: dict) -> dict:
     return {
         "now": attribution_mod.parse_time(inc["scenario_now"]), "safety": cfg["safety"], "autonomy": cfg["autonomy"],
         "autonomy_level": config_mod.autonomy_level(cfg), "context": inc["bundle"].get("context", {}),
-        "ai_intent": _intent_reading(inc), "gitops": cfg["gitops"],
+        "ai_intent": _intent_reading(inc), "gitops": cfg["gitops"], "flap_range": inc.get("flap_range"),
     }
 
 
@@ -405,18 +405,25 @@ def _explain_git_revert(inc: dict, plan: dict) -> None:
 
 
 def _note_flap_range(inc: dict, cfg: dict) -> None:
-    """Say what a direct fix would flap between when the controller keeps restoring Git's value: the healthy
-    baseline while the fix holds, and the failure rate measured now each time the bad value comes back."""
+    """Measure what a direct fix would flap between when the controller keeps restoring Git's value: the healthy
+    baseline while the fix holds, and the failure rate measured now each time the bad value comes back. Stored
+    once at planning time, so the self-heal guard and the plan say the same numbers."""
     out_of_band = inc["gitops"]["out_of_band"]
-    observed = ((inc.get("observe") or {}).get("indicator") or {}).get("error_ratio")
-    if not out_of_band.get("will_regress") or out_of_band.get("silent") or observed is None:
+    if not out_of_band.get("will_regress") or out_of_band.get("silent"):
         return
-    healthy = cfg["simulator"]["baseline_error_ratio"]
-    backoff = inc["gitops"]["owner"].get("backoff_seconds") or []
-    pace = f', with the controller backing off {", ".join(str(b) for b in backoff)} s between restores' if backoff else ""
-    out_of_band["flap_range"] = {"healthy": healthy, "failing": observed}
-    out_of_band["reason"] += (f": the failure rate would swing between about {healthy:.2%} (fix in place) and "
-                              f"{observed:.1%} (Git's value restored){pace}")
+    if (inc["gitops"].get("sync_window") or {}).get("blocks_sync"):
+        return  # paused controller: the fix regresses once, when the window ends; it does not flap
+    obs = observe(inc, cfg)
+    tiers = (obs.get("ladder") or {}).get("tiers") or []
+    short_burn = tiers[0].get("short_burn") if tiers else None
+    if short_burn is None or obs.get("objective") is None:
+        return
+    # The short-window failure rate the paging tier is judged on: burn x the allowed error ratio.
+    observed = min(1.0, short_burn * (1 - obs["objective"]))
+    inc["flap_range"] = {"healthy": cfg["simulator"]["baseline_error_ratio"], "failing": observed,
+                         "backoff_seconds": inc["gitops"]["owner"].get("backoff_seconds") or []}
+    out_of_band["flap_range"] = inc["flap_range"]
+    out_of_band["reason"] += safety.describe_flap(inc["flap_range"])
 
 
 def _channel(inc: dict, cfg: dict) -> str:
@@ -702,6 +709,10 @@ def execute(incident_id: str, action_id: str, idempotency_key: str, actor: str, 
 def _dispatch(conn, inc: dict, action: dict, actor: str, role: str | None) -> dict:
     """Command dispatch through the outbox: the job is stored with the EXECUTING state change in one transaction.
     A worker (or this request, in inline mode) applies it once; the idempotency key stops a second submit."""
+    if action["channel"] == "git_pr":
+        # Named here, in the same transaction as the job: a worker that dies mid-saga rolls back its own transaction,
+        # and a name chosen inside the job would be lost and the retry would open a second PR in a new repository.
+        inc.setdefault("gitops_repo", str(git_pr.DATA_DIR / f'{inc["id"]}-{uuid.uuid4().hex[:8]}'))
     job_id = store.enqueue(conn, inc["id"], "apply_action", {"action_id": action["id"], "actor": actor, "role": role})
     store.add_event(conn, inc["id"], "action_dispatched", actor, role,
                     f'{action["id"]} {action["action"]} {action["target"]} queued as job {job_id}', {"job_id": job_id}, inc["scenario_now"])

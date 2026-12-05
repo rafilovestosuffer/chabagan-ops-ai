@@ -13,30 +13,30 @@
  "retry_after_compensated_merge_does_not_claim_a_reverted_change": {
   "case": "retry_after_compensated_merge_does_not_claim_a_reverted_change",
   "cite": "R11 + R12 (incident never RESOLVED when the Git change did not reach the cluster)",
-  "pass": false,
+  "pass": true,
   "observed": {
    "first": "ESCALATED",
    "second": "VERIFYING",
    "executions": 1,
-   "main_value": "10",
+   "main_value": "1024",
    "revert_wants": "1024",
-   "merges": 1,
+   "merges": 2,
    "steps": [
     [
      "safety_chain",
-     "replayed"
+     "done"
     ],
     [
      "open_revert_pr",
-     "replayed"
+     "done"
     ],
     [
      "approval_and_ci",
-     "replayed"
+     "done"
     ],
     [
      "merge",
-     "replayed"
+     "done"
     ],
     [
      "sync_confirmed",
@@ -109,6 +109,85 @@
   "pass": true,
   "observed": {
    "code": 409
+  }
+ },
+ "crash_after_merge_resumes_without_second_pr": {
+  "case": "crash_after_merge_resumes_without_second_pr",
+  "cite": "R17 crash safety + R11",
+  "pass": true,
+  "observed": {
+   "mid_status": "EXECUTING",
+   "status": "VERIFYING",
+   "executions": 1,
+   "repos_for_incident": 1,
+   "merges_across_repos": 1
+  }
+ },
+ "reopen_saga_action_needs_fresh_approval": {
+  "case": "reopen_saga_action_needs_fresh_approval",
+  "cite": "R15 human approval per action",
+  "pass": true,
+  "observed": {
+   "reopen": 200,
+   "status": "NEEDS_REVIEW",
+   "execute_code": 409,
+   "executions": 1
+  }
+ },
+ "kill_switch_while_saga_paused_refuses_resume": {
+  "case": "kill_switch_while_saga_paused_refuses_resume",
+  "cite": "R16 kill switch",
+  "pass": true,
+  "observed": {
+   "approve_code": 409,
+   "status": "ESCALATED"
+  }
+ },
+ "takeover_blocks_agent_lets_human_continue": {
+  "case": "takeover_blocks_agent_lets_human_continue",
+  "cite": "R15 takeover",
+  "pass": true,
+  "observed": {
+   "agent": 409,
+   "human": 200,
+   "executions": 1
+  }
+ },
+ "budget_one_count_per_saga_action": {
+  "case": "budget_one_count_per_saga_action",
+  "cite": "R16 budget",
+  "pass": true,
+  "observed": {
+   "action_executed_events": 1
+  }
+ },
+ "worker_two_threads_apply_once": {
+  "case": "worker_two_threads_apply_once",
+  "cite": "R17",
+  "pass": true,
+  "observed": {
+   "queued_status": "EXECUTING",
+   "status": "VERIFYING",
+   "executions": 1
+  }
+ },
+ "worker_handler_raises_not_stuck": {
+  "case": "worker_handler_raises_not_stuck",
+  "cite": "R17 (job parked with the error visible; incident not stuck in EXECUTING)",
+  "pass": true,
+  "observed": {
+   "run_due_raised": null,
+   "status": "ESCALATED",
+   "error_in_history": true
+  }
+ },
+ "api_answers_without_worker": {
+  "case": "api_answers_without_worker",
+  "cite": "R17",
+  "pass": true,
+  "observed": {
+   "execute": 200,
+   "observability": 200
   }
  }
 }

@@ -114,6 +114,8 @@ def rerun_evidence(incident_id: str, evidence_id: str) -> dict:
     item = next((e for e in inc["attribution"].get("evidence", []) if e.get("id") == evidence_id), None)
     if item is None and evidence_id in json.dumps(inc.get("attribution") or {}, default=str):
         item = {"id": evidence_id, "cited_in": "attribution"}  # cited outside the evidence list (candidates, finding)
+    if item is None and evidence_id in json.dumps(inc.get("ai") or {}, default=str):
+        item = {"id": evidence_id, "cited_in": "ai reading"}  # cited only by the reasoning adapter's reading
     if item is None:
         raise ApiError(404, "UNKNOWN_EVIDENCE", f"evidence {evidence_id} is not on {incident_id}", "no identifier was substituted")
     record = _find_record(inc["bundle"], evidence_id)

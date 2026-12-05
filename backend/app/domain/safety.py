@@ -171,13 +171,30 @@ def matches_emergency(message: str | None, context: dict | None, safety_cfg: dic
     return bool(re.search(emergency_pattern(context, safety_cfg), message or ""))
 
 
+def resembles_emergency(message: str | None, pattern: str) -> bool:
+    """True when a message misses the emergency pattern as written but matches it once letter case and leading
+    brackets, quotes or spaces are ignored. A mistyped marker is a reason to ask the author, never a reason to act.
+    A message that only quotes the marker later on (a revert of an emergency commit) does not resemble one."""
+    text = re.sub(r"^[\s\[\](){}<>\"'`*#]+", "", message or "")
+    try:
+        return bool(text) and bool(re.search(pattern, text, re.IGNORECASE))
+    except re.error:
+        return False
+
+
 def guard_emergency(action, finding, env):
+    """Hold a reverting action on a change that was declared an emergency, or whose message nearly says so."""
     if action["action"] not in REVERTING:
         return "ALLOW", "does not revert a change"
     pattern = emergency_pattern(env.get("context"), env["safety"])
-    if re.search(pattern, finding.get("message") or "") or finding.get("is_emergency"):
+    message = finding.get("message") or ""
+    if re.search(pattern, message) or finding.get("is_emergency"):
         record = f' (change record {finding["change_record"]})' if finding.get("change_record") else ""
         return "REQUIRE_APPROVAL", f'commit message "{finding.get("message")}"{record} matches the declared emergency pattern {pattern}'
+    if resembles_emergency(message, pattern):
+        return "REQUIRE_APPROVAL", (f'commit message "{message}" does not match the declared emergency pattern {pattern} as written, '
+                                    "but it does when letter case and leading brackets are ignored: ask the author "
+                                    "whether it was an emergency change before reverting it")
     return "ALLOW", f"commit message does not match {pattern}"
 
 
@@ -193,6 +210,17 @@ def guard_ai_intent(action, finding, env):
     return "ALLOW", f'{who} reads the change as {reading.get("intent_reading")}'
 
 
+def describe_flap(flap_range: dict | None) -> str:
+    """The swing a direct fix produces while a controller keeps restoring Git's value: healthy while the fix
+    holds, the measured failure rate each time the bad value comes back. Empty when the range was not measured."""
+    if not flap_range or flap_range.get("failing") is None or flap_range.get("healthy") is None:
+        return ""
+    pace = flap_range.get("backoff_seconds") or []
+    backoff = f', with the controller backing off {", ".join(str(b) for b in pace)} s between restores' if pace else ""
+    return (f': the failure rate would swing between about {flap_range["healthy"]:.2%} (fix in place) and '
+            f'{flap_range["failing"]:.1%} (Git\'s value restored){backoff}')
+
+
 def guard_self_heal(action, finding, env):
     """Refuse a direct change the owning GitOps controller (Argo CD self-heal or Flux reconcile) would undo, unless a
     sync window blocks that controller now: then nothing fights the fix yet and the sync_window guard decides."""
@@ -205,7 +233,8 @@ def guard_self_heal(action, finding, env):
                          "a direct fix is not fought until the window ends (the sync_window guard decides)")
     prediction = gitops.predict_out_of_band(owner, window, env.get("now"))
     target = finding.get("object") or action["target"]
-    return "REFUSE", f'{prediction["reason"]}. Two controllers would contend for {target}: use the git_pr channel'
+    flap = describe_flap(env.get("flap_range"))
+    return "REFUSE", f'{prediction["reason"]}{flap}. Two controllers would contend for {target}: use the git_pr channel'
 
 
 def guard_sync_window(action, finding, env):

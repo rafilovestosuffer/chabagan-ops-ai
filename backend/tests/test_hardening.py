@@ -336,3 +336,64 @@ def test_severity_follows_the_objective_when_it_is_changed(c):
     assert after["observe"]["ladder"]["page"] and before != "SEV-1"  # the tighter objective turns the ticket into a page
     assert after["severity"] == "SEV-1"
     assert "severity_changed" in [e["event_type"] for e in after["history"]]
+
+
+def test_slow_requests_confined_to_routes_are_a_subset_degradation(c):
+    """Statement severity table: SEV-2 is degradation confined to a subset (a route); SEV-3 is no measured
+    user-visible impact. Slow requests on named routes are the first, whatever the availability burn says."""
+    inc = run(c, "N")
+    routes = inc["attribution"]["finding"]["routes"]
+    assert routes and inc["severity"] == "SEV-2"
+    assert all(route in inc["severity_reason"] for route in routes)
+
+
+def test_the_retry_summary_gives_the_amplification_as_a_ratio_of_two_rates(c):
+    """Statement row D: the amplification factor is the ratio of the two rates over the same requests."""
+    retries = run(c, "D")["impact"]["retries"]
+    per_request = retries["failed_attempts"] / retries["first_attempt_requests"]
+    assert retries["failed_attempts_per_request"] == pytest.approx(per_request)
+    assert retries["attempts_per_failed_request"] == pytest.approx(per_request / (retries["first_attempt_failures"] / retries["first_attempt_requests"]))
+    assert "as rates per request" in retries["summary"]
+
+
+@pytest.mark.parametrize("message,verdict", [
+    ("emergency-41: cap the pool", "REQUIRE_APPROVAL"), ("[EMERGENCY-41] cap the pool", "REQUIRE_APPROVAL"),
+    ("  Emergency-41 cap the pool", "REQUIRE_APPROVAL"), ('Revert "EMERGENCY-41: cap the pool"', "ALLOW"),
+    ("fix: emergency contact field on the form", "ALLOW"), ("tune the pool", "ALLOW"),
+])
+def test_a_message_that_nearly_matches_the_emergency_pattern_is_held_with_a_question(message, verdict):
+    """A mistyped emergency marker adds a hold (ask the author); it is never read as permission to revert. A
+    message that only mentions the word, or reverts an emergency commit, is not held by this guard."""
+    env = {"safety": {"emergency_pattern": "^EMERGENCY-"}, "context": {}}
+    got, reason = safety.guard_emergency({"action": "roll_back"}, {"message": message}, env)
+    assert got == verdict
+    if verdict == "REQUIRE_APPROVAL":
+        assert "ask the author" in reason
+
+
+def test_the_self_heal_refusal_says_what_a_direct_fix_would_flap_between(c):
+    """Statement erratum on GitOps: Git holds the bad value, so a direct fix flaps between the healthy rate and
+    the failing one. The refusal a human reads names both, from measured numbers."""
+    inc = run(c, "G")
+    c.post(f"/api/incidents/{inc['id']}/attribution", json={**SRE, "decision": "confirm", "rationale": "pool cut"})
+    after = c.get(f"/api/incidents/{inc['id']}").json()
+    reasons = [d["reason"] for verdict in after["chain"].values() for d in verdict.get("decisions", [])]
+    refusal = next(r for r in reasons if "contend" in r)
+    failing = after["flap_range"]["failing"]
+    assert "swing between" in refusal and f"{failing:.1%}" in refusal
+    assert failing == pytest.approx(after["observe"]["indicator"]["error_ratio"], rel=1e-6)
+
+
+def test_an_evidence_id_cited_only_by_the_ai_reading_can_be_rechecked(c):
+    """R9: every cited fact can be re-read from the stored telemetry, wherever on the incident it is cited."""
+    import json
+    import re
+
+    inc = run(c, "G")
+    known = {str(r.get("id")) for key in ("metric_series", "log_lines", "trace_spans", "config_revisions")
+             for r in inc["bundle"].get(key) or []}
+    cited_by_ai = {i for i in re.findall(r"[A-Z]{2,5}-[A-Za-z0-9]+", json.dumps(inc["ai"])) if i in known}
+    assert cited_by_ai
+    for evidence_id in sorted(cited_by_ai):
+        answer = c.get(f"/api/incidents/{inc['id']}/evidence/{evidence_id}")
+        assert answer.status_code == 200 and answer.json()["found"], evidence_id
