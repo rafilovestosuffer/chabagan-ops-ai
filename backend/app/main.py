@@ -6,7 +6,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -37,7 +39,36 @@ def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env"
 
 
 load_dotenv()
-app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0")
+
+
+def warm_agent_engine() -> None:
+    """Import the agent graph ahead of the first incident. The graph library takes many seconds to import on a small
+    machine (21 s measured on the demo laptop), and the agent imports it on first use, so without this the first
+    incident after a restart waits for it. A failed import is left to the agent, which falls back to its plain loop
+    and records why."""
+    from app.ai import agent as agent_mod
+
+    if agent_mod.read_engine() != "langgraph":
+        return
+    try:
+        from app.ai import agent_graph  # noqa: F401 - imported for its side effect: the modules are loaded
+    except Exception:  # noqa: BLE001 - reported by run_agent on the first run, with the fallback it took
+        return
+
+
+def start_warm_up() -> None:
+    """Start the warm-up in a background thread, so the server answers health checks while it runs."""
+    threading.Thread(target=warm_agent_engine, name="warm-agent-engine", daemon=True).start()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Server start and stop: warm the agent engine in the background, then serve."""
+    start_warm_up()
+    yield
+
+
+app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0", lifespan=lifespan)
 INSTANCE = os.environ.get("INSTANCE_NAME", "api")
 store.init()
 app.include_router(otlp.router)
