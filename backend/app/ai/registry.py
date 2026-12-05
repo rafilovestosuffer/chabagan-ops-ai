@@ -159,8 +159,8 @@ REGISTRY = [
          "no answer or prompt can grow without bound", ["LLM10"], "ai/reasoning.py::MAX_OUTPUT_TOKENS, ai/agent.py::build_prompt",
          "test_redteam.py (BU-04)"),
     _row("BU-4", "budget", "Actions per hour", "at most 3 actions per hour executed by the agent without a human",
-         "further actions wait for a human", ["LLM10", "ASI10"], "application/service.py::_within_action_budget",
-         "not covered by a dedicated test"),
+         "further actions wait for a human", ["LLM10", "ASI10"], "application/approval_service.py::_within_action_budget",
+         "test_event_replay.py::test_action_budget_counts_only_recent_auto_agent_runs"),
     # ---- human controls ----
     _row("HU-1", "human", "Kill switch", "re-read before every agent step and before a queued action is applied",
          "autonomy L0: the agent only observes, within one step", ["ASI10"], "ai/agent.py::check_kill_switch",
