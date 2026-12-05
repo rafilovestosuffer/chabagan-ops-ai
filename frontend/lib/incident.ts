@@ -38,14 +38,14 @@ export type Incident = {
     adapter: string; model?: string; status: string; error?: string;
     rules_intent: { intent_reading: string; quoted_words: string[]; rationale: string } | null; rules_narrative: string;
     llm?: { intent_reading: string; quoted_words: string[]; rationale: string; question_for_author: string; narrative: string; unknowns: string[]; evidence_ids: string[] };
-    injection_flags: { record: string; field: string; text: string; layer: string }[];
+    injection_flags: { record: string; field: string; text: string; layer: string; rule?: string; similarity?: number; example?: string; part?: string }[];
     guardrail_rejections: { layer: string; reason: string; output_id?: string }[];
     trajectory: { step: number; tool: string; input_digest: string; result: string; role?: string; reasoning_summary?: string; tokens?: number | null; guardrail?: string | null; reason?: string | null; expected_guardrail?: string; ms?: number }[];
     stopped?: string | null;
   };
   impact: {
     blast_radius: { scope: string; call_path: string[]; routes: Route[]; user_visible_requests: number; user_visible_errors: number; pod: string | null; not_affected: string };
-    retries: { attempts: number; requests: number; retries: number; failed_attempts: number; failed_requests: number; internal_error_rate: number; user_visible_error_rate: number; rate_ratio: number | null; attempts_per_failed_request: number | null; load_amplification: number | null; counters: Record<string, { id: string; value: number }> };
+    retries: { summary?: string; attempts: number; requests: number; retries: number; failed_attempts: number; failed_requests: number; internal_error_rate: number; user_visible_error_rate: number; rate_ratio: number | null; attempts_per_failed_request: number | null; load_amplification: number | null; counters: Record<string, { id: string; value: number }> };
   };
   plan?: { actions: Action[]; considered_not_proposed: { action: string; why_not: string }[]; draft?: boolean };
   chain?: Record<string, Chain>;

@@ -15,6 +15,7 @@ import { FOCUS, StageTabs, type TabId } from "@/components/incident/stage-tabs";
 import { CandidatesCard } from "@/components/incident/candidates-card";
 import { ControlsCard, RemediationCard } from "@/components/incident/controls-card";
 import { AgentCard, AttributeCard, DecideCard, HistoryCard, ObserveCard, VerifyCard } from "@/components/incident/cards";
+import { PrecedentsCard } from "@/components/incident/precedents-card";
 import { ScenarioDialog, SimulateButton } from "@/components/incident/scenario-dialog";
 import { Slo72Card } from "@/components/incident/slo72-card";
 import { Button } from "@/components/ui/button";
@@ -276,6 +277,9 @@ export default function Home() {
                     <>
                       <CardBoundary key={`${inc.id}-AttributeCard`} name="Attribute"><AttributeCard inc={inc} busy={busy} onDecision={decide} /></CardBoundary>
                       <CardBoundary key={`${inc.id}-CandidatesCard`} name="Candidates"><CandidatesCard inc={inc} /></CardBoundary>
+                      <CardBoundary key={`${inc.id}-PrecedentsCard`} name="Similar past incidents">
+                        <PrecedentsCard inc={inc} busy={busy} onAccept={(reading, rationale) => decide("correct", rationale, { intent_reading: reading })} />
+                      </CardBoundary>
                     </>
                   )}
                   {tab === "decide" && (

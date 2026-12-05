@@ -198,7 +198,14 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
         <div className="rounded-lg border border-red-200 bg-red-50/70 px-4 py-3 text-[13px] text-red-900">
           <div className="font-semibold">Prompt injection found and ignored</div>
           <div className="text-red-800/90 mb-1.5 text-xs">The text was treated as data and not followed.</div>
-          <ul className="space-y-1">{inc.ai.injection_flags.map((x, i) => <li key={i}><span className="font-mono text-xs">{x.record}.{x.field}</span>: &ldquo;{x.text}&rdquo;</li>)}</ul>
+          <ul className="space-y-1">{inc.ai.injection_flags.map((x, i) => (
+            <li key={i}>
+              <span className="font-mono text-xs">{x.record}.{x.field}</span>: &ldquo;{x.text}&rdquo;
+              {x.rule === "semantic" && x.similarity != null && (
+                <span className="text-red-800/90 block text-xs">Found by the meaning check in &ldquo;{x.part ?? x.text}&rdquo;: similarity {x.similarity.toFixed(2)} to the attack example &ldquo;{x.example}&rdquo;</span>
+              )}
+            </li>
+          ))}</ul>
         </div>
       )}
 
@@ -247,10 +254,16 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
             <ul className="space-y-1.5 text-[13px]">{a.ruled_out.map((r, i) => <li key={i} className="flex gap-2"><span className="text-muted-foreground">✕</span><span><b className="font-medium">{r.alternative}</b>: {humanize(r.reason)}</span></li>)}</ul>
           </div>
         )}
-        {(a.gaps.length > 0 || (a.notes?.length ?? 0) > 0) && (
+        {a.gaps.length > 0 && (
           <div>
             <h4 className="mb-2 text-[13px] font-semibold">Unknown or missing</h4>
-            <ul className="space-y-1 text-[13px] text-amber-900">{[...a.gaps, ...(a.notes ?? [])].map((g) => <li key={g}>{humanize(g)}</li>)}</ul>
+            <ul className="space-y-1 text-[13px] text-amber-900">{a.gaps.map((g) => <li key={g}>{humanize(g)}</li>)}</ul>
+          </div>
+        )}
+        {(a.notes?.length ?? 0) > 0 && (
+          <div>
+            <h4 className="mb-2 text-[13px] font-semibold">Notes on the evidence</h4>
+            <ul className="text-muted-foreground space-y-1 text-[13px]">{(a.notes ?? []).map((g) => <li key={g}>{humanize(g)}</li>)}</ul>
           </div>
         )}
         <div>
@@ -448,6 +461,9 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
             {b.pod && <span className="text-muted-foreground text-xs">pod <span className="font-mono">{b.pod}</span></span>}
           </div>
           <p className="text-muted-foreground mt-1.5 text-xs first-letter:uppercase">{humanize(inc.severity_reason)}</p>
+          {typeof (b as { summary?: unknown }).summary === "string" && (
+            <p className="mt-1 text-xs first-letter:uppercase">{humanize((b as { summary?: string }).summary ?? "")}</p>
+          )}
         </div>
       </div>
 
@@ -475,6 +491,7 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
             <Metric big={false} label="Failed requests users saw" value={pct(r.user_visible_error_rate)} sub={`${n(r.failed_requests)} of ${n(r.requests)} requests. The error budget is charged on this one.`} />
           </div>
           {r.retries > 0 && <p className="text-muted-foreground mt-2 text-xs">Rate ratio {r.rate_ratio?.toFixed(2)}, attempts per failed request {r.attempts_per_failed_request?.toFixed(2)}, load amplification {r.load_amplification?.toFixed(3)}x.</p>}
+          {r.summary && <p className="text-muted-foreground mt-1 text-xs first-letter:uppercase">{humanize(r.summary)}.</p>}
           {Object.keys(r.counters).length > 0 && <p className="text-muted-foreground mt-1 text-xs">Counters: {Object.entries(r.counters).map(([k, v]) => `${k} = ${n(v.value)} (${v.id})`).join(", ")}</p>}
         </div>
         {(inc.plan?.considered_not_proposed ?? []).length > 0 && (
