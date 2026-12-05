@@ -291,4 +291,4 @@ therefore created fresh on the event day: its first commit (`c361018`) is dated 
 files prepared before the event (agent rules, commands, `DECISION_LOG.md` entries dated 2-3 Dec) were added in that
 commit; no application code existed before the problem was revealed (`DECISION_LOG.md`, entry "Team setup decisions").
 
-hEllo
+
