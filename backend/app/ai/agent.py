@@ -11,12 +11,15 @@ Full Flow:
 
 Every step is a trajectory record (step, role, input_digest, reasoning_summary, tool, args, result, guardrail, ms,
 tokens). The agent never writes incident state: the application records the trajectory and moves the state machine.
+The steps run as a LangGraph state graph (agent_graph.py, the default) or as the plain loop at the end of this file
+(CHA_AGENT_ENGINE=native); both call the same functions below.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import time
 from collections.abc import Callable
@@ -684,8 +687,45 @@ def new_state(ctx: dict) -> dict:
 # MAIN ENTRYPOINT
 # --------------------------------------------------------------------
 
+def read_engine() -> str:
+    """Return the agent engine from CHA_AGENT_ENGINE: 'langgraph' (default) or 'native' (the plain loop below)."""
+    engine = os.environ.get("CHA_AGENT_ENGINE", "langgraph").strip().lower()
+    if engine == "native":
+        return "native"
+    return "langgraph"
+
+
 def run_agent(inc: dict, cfg: dict, ctx: dict, planner: Callable[[dict], dict],
               read_config: Callable[[], dict] = config_mod.effective) -> dict:
+    """Run the bounded agent on the configured engine. Both engines run the same steps and return the same state;
+    LangGraph (agent_graph.py) is the default, the plain loop stays as a switchable fallback (CHA_AGENT_ENGINE=native)."""
+    if read_engine() == "native":
+        return run_native_loop(inc, cfg, ctx, planner, read_config)
+    try:
+        # imported here: agent_graph imports this module, and the app boots without LangGraph
+        from app.ai import agent_graph
+
+        return agent_graph.run_graph(inc, cfg, ctx, planner, read_config)
+    except Exception as exc:  # noqa: BLE001 - recorded as trajectory step 0, never swallowed
+        state = run_native_loop(inc, cfg, ctx, planner, read_config)
+        return record_engine_fallback(state, exc)
+
+
+def record_engine_fallback(state: dict, exc: Exception) -> dict:
+    """Mark a run the plain loop finished because LangGraph failed (missing package, version mismatch, a crash in
+    the graph): the reason is step 0 of the trajectory, so the console shows it next to the agent's steps."""
+    reason = f"LangGraph engine failed ({type(exc).__name__}: {str(exc)[:160]}); the native loop ran the same steps"
+    state["engine"] = "native (fallback)"
+    state["engine_fallback"] = reason
+    step = {"step": 0, "role": "control", "input_digest": None, "tool": "agent_engine",
+            "reasoning_summary": "engine fallback", "args": {}, "result": reason, "guardrail": None, "reason": None,
+            "ms": 0, "tokens": 0, "autonomy": state.get("autonomy")}
+    state["trajectory"].insert(0, step)
+    return state
+
+
+def run_native_loop(inc: dict, cfg: dict, ctx: dict, planner: Callable[[dict], dict],
+                    read_config: Callable[[], dict] = config_mod.effective) -> dict:
     """Run the bounded loop until a proposal is accepted, a budget or loop stops it, the kill switch halts it,
     or no model is available. Returns the state (trajectory, proposal, verdict, rejections, stop reasons)."""
     limits = read_limits(cfg)
@@ -726,4 +766,5 @@ def run_agent(inc: dict, cfg: dict, ctx: dict, planner: Callable[[dict], dict],
             break
     state["elapsed_ms"] = round((time.monotonic() - state["t0"]) * 1000)
     state["limits"] = limits
+    state["engine"] = "native"
     return state

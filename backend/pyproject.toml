@@ -5,6 +5,7 @@ description = "Add your description here"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi[standard]==0.165.0",
+    "langgraph==1.2.24",
     "pydantic-settings==2.16.3",
 ]
 
