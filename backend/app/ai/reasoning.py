@@ -7,7 +7,7 @@ Full Flow:
   STEP 2: Rules readings: intent from the declared emergency pattern only, and a narrative from the classifier
   STEP 3: Run the adapter chosen at runtime (reasoning_adapter):
           rules -> the agent loop with a fixed tool plan ("rule step") and a deterministic proposal
-          llm   -> the agent loop with the model choosing tools; provider chain Gemini -> Groq -> rules draft,
+          llm   -> the agent loop with the model choosing tools; provider chain Gemini -> Gemini (2nd key) -> Groq -> Ollama -> rules draft,
                    each provider behind a circuit breaker (breaker.py); rules go in the system message, data in
                    the user message; every answer is capped at MAX_OUTPUT_TOKENS
           fault -> replay fixtures/agentic/llm-faults.json through the plan guardrails (scenario R)
@@ -46,6 +46,8 @@ GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 # Groq production text models listed on console.groq.com/docs/models (checked 4 Dec 2026).
 GROQ_MODELS = "llama-3.3-70b-versatile,openai/gpt-oss-20b"
 GROQ_BASE = "https://api.groq.com/openai/v1"
+OLLAMA_MODELS = "gpt-oss:20b,gpt-oss:120b"
+OLLAMA_BASE = "https://ollama.com/v1"
 PER_MODEL_TIMEOUT_S = 12  # a hung model (seen 4 Dec 23:45: 3.5-flash no answer in 30 s) still leaves time for another; tiny prompts take up to 8.5 s
 QUOTA_REST_S = 600  # HTTP 429: the model's quota is used up; asking again within minutes fails the same way
 TIMEOUT_REST_S = 120  # a model that timed out is likely overloaded; skip it for the next few incidents
@@ -141,7 +143,7 @@ def rules_narrative(inc: dict) -> str:
 
 
 # --------------------------------------------------------------------
-# MODEL CLIENT: provider chain Gemini -> Groq, each behind a circuit breaker
+# MODEL CLIENT: provider chain Gemini -> Gemini (second key) -> Groq -> Ollama, each behind a circuit breaker
 # --------------------------------------------------------------------
 
 def split_models(text: str) -> list[str]:
@@ -154,13 +156,25 @@ def split_models(text: str) -> list[str]:
 
 
 def list_providers() -> list[dict]:
-    """Return the provider chain in order. Keys are read now, at call time, never at import."""
+    """Return the provider chain in order. Keys are read now, at call time, never at import.
+    The second Gemini key (LLM_APIKEY) has its own free-tier quota, so it is its own provider with its own breaker."""
+    gemini_base = os.environ.get("LLM_BASE_URL", GEMINI_BASE)
+    gemini_models = split_models(os.environ.get("LLM_MODELS", DEFAULT_MODELS))
     return [
         {"name": "gemini", "key": os.environ.get("LLM_API_KEY") or os.environ.get("GEMINI_API_KEY"),
-         "base": os.environ.get("LLM_BASE_URL", GEMINI_BASE), "models": split_models(os.environ.get("LLM_MODELS", DEFAULT_MODELS))},
+         "base": gemini_base, "models": gemini_models},
+        {"name": "gemini-2", "key": os.environ.get("LLM_APIKEY"), "base": gemini_base, "models": gemini_models},
         {"name": "groq", "key": os.environ.get("GROQ_API_KEY"),
          "base": os.environ.get("GROQ_BASE_URL", GROQ_BASE), "models": split_models(os.environ.get("GROQ_MODELS", GROQ_MODELS))},
+        {"name": "ollama", "key": os.environ.get("OLLAMA_API_KEY"),
+         "base": os.environ.get("OLLAMA_BASE_URL", OLLAMA_BASE), "models": split_models(os.environ.get("OLLAMA_MODELS", OLLAMA_MODELS))},
     ]
+
+
+def rest_key(provider: str, model: str) -> str:
+    """Return the key a model's rest is stored under: a quota belongs to one provider key, so the same model name on
+    two Gemini keys rests separately."""
+    return f"{provider}/{model}"
 
 
 def build_messages(prompt: str | dict) -> list[dict]:
@@ -187,20 +201,21 @@ def _post_chat(base: str, key: str, model: str, prompt: str | dict, timeout: flo
         raise ProviderError("malformed response body") from None
 
 
-def rest_after_error(model: str, error: str) -> None:
-    """Rest a model after a quota error (429) or a timeout; other errors are retried on the next incident."""
-    if error == "HTTP 429":
-        breaker.rest_model(model, QUOTA_REST_S, "quota used up (HTTP 429)")
+def rest_after_error(provider: str, model: str, error: str) -> None:
+    """Rest a model after a quota error (429, or 402 when credits are used up) or a timeout; other errors are retried on the next incident."""
+    key = rest_key(provider, model)
+    if error in ("HTTP 429", "HTTP 402"):
+        breaker.rest_model(key, QUOTA_REST_S, f"quota used up ({error})")
     elif "Timeout" in error:
-        breaker.rest_model(model, TIMEOUT_REST_S, f"no answer in time ({error})")
+        breaker.rest_model(key, TIMEOUT_REST_S, f"no answer in time ({error})")
 
 
 def call_provider(provider: dict, prompt: str, deadline: float, attempts: list[dict]) -> tuple[dict | None, str | None]:
     """Try each model of one provider until one answers or the deadline passes. Returns ({raw, model, usage, ms}, None) or (None, error)."""
     last_error = "no model tried"
-    awake = [m for m in provider["models"] if not breaker.model_rest(m)]
+    awake = [m for m in provider["models"] if not breaker.model_rest(rest_key(provider["name"], m))]
     for model in provider["models"]:
-        rest = breaker.model_rest(model)
+        rest = breaker.model_rest(rest_key(provider["name"], model))
         if rest and awake:  # when every model rests, try them all rather than give up without a call
             attempts.append({"provider": provider["name"], "model": model, "ms": 0, "error": f"skipped: resting after {rest}"})
             continue
@@ -215,7 +230,7 @@ def call_provider(provider: dict, prompt: str, deadline: float, attempts: list[d
         except ProviderError as exc:
             attempts.append({"provider": provider["name"], "model": model, "ms": round((time.monotonic() - t0) * 1000), "error": str(exc)})
             last_error = str(exc)
-            rest_after_error(model, last_error)
+            rest_after_error(provider["name"], model, last_error)
             continue
         ms = round((time.monotonic() - t0) * 1000)
         attempts.append({"provider": provider["name"], "model": model, "ms": ms, "ok": True})
@@ -224,7 +239,7 @@ def call_provider(provider: dict, prompt: str, deadline: float, attempts: list[d
 
 
 def _llm_call(prompt: str, cfg: dict, deadline_s: float | None = None) -> tuple[dict | None, dict]:
-    """Try Gemini, then Groq. A provider whose breaker is open is skipped without a call; a provider whose every
+    """Try Gemini, Gemini on the second key, Groq, then Ollama. A provider whose breaker is open is skipped without a call; a provider whose every
     model failed counts one breaker failure. Every attempt is recorded so the trajectory shows who answered."""
     agent_cfg = cfg.get("agent", {})
     threshold = agent_cfg.get("breaker_failure_threshold", 2)
@@ -250,7 +265,7 @@ def _llm_call(prompt: str, cfg: dict, deadline_s: float | None = None) -> tuple[
                                                "ms": round((time.monotonic() - t_all) * 1000)}
     ms = round((time.monotonic() - t_all) * 1000)
     if configured == 0:
-        return None, meta | {"error": "no API key configured (LLM_API_KEY or GROQ_API_KEY)", "ms": ms}
+        return None, meta | {"error": "no API key configured (LLM_API_KEY, LLM_APIKEY, GROQ_API_KEY or OLLAMA_API_KEY)", "ms": ms}
     if skipped_open == configured:
         return None, meta | {"all_open": True, "ms": ms,
                              "error": "every model provider's circuit breaker is open: rules draft only, a human reviews it"}
