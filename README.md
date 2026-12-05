@@ -92,18 +92,19 @@ http://localhost:3000.
 
 ### Judges: turn on the live AI (Gemini) for your own test cases
 
-The app runs without a key: the default reasoning adapter is `rules` (deterministic, the mode all measured results
-in [Evidence and testing](#evidence-and-testing) come from). To have the Gemini model read your own new test cases:
+The reasoning adapter defaults to `auto`: it uses the Gemini model whenever a model key is set and the deterministic
+`rules` adapter when none is (the mode all measured results in [Evidence and testing](#evidence-and-testing) come
+from). So the app runs without a key, and with a key the model reads every incident with no switch to flip:
 
 1. **Key.** Create `backend/.env` (git-ignored, never commit it) with one line: `GEMINI_API_KEY=<your key>`
    (a free key from Google AI Studio works). Optional: `LLM_APIKEY=<second key>` is a second provider with its own
    free quota. Start (or restart) the backend after saving the file: the key is loaded at start-up.
-2. **Switch.** Sign in as **SRE on call**, then set the header's **AI reasoning** to **llm**. The setting is stored
-   in the database, so it stays on after a restart. From PowerShell instead:
-   `Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/config -ContentType 'application/json' -Body '{"actor":"judge","role":"sre","key":"reasoning_adapter","value":"llm"}'`
-3. **Check.** `Invoke-RestMethod http://localhost:8000/api/status` must show `reasoning_adapter: llm` and
-   `llm_key_configured: True`, and the header must not say "No AI key: AI unavailable". Simulate any incident: the
-   model card names the Gemini model that answered.
+2. **Check.** `Invoke-RestMethod http://localhost:8000/api/status` shows `llm_key_configured: True`, and
+   `Invoke-RestMethod http://localhost:8000/api/ai/providers` shows `adapter: llm`. Simulate any incident: the model
+   card names the Gemini model that answered.
+3. **Force a mode** (optional): sign in as **SRE on call** and pick it in the header's **AI reasoning**
+   (Auto, Gemini model, Rules only, Faulty model). The choice is stored in the database and survives a restart.
+   From PowerShell: `Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/config -ContentType 'application/json' -Body '{"actor":"judge","role":"sre","key":"reasoning_adapter","value":"llm"}'`
 
 What to expect: each incident takes about 5–25 s while the model reads it (start the backend 30 s before the first
 click; the agent engine loads in the background). The model only proposes; the coded safety chain and a named human
@@ -391,8 +392,8 @@ cd backend; uv sync; $env:PYTHONUTF8=1; uv run uvicorn app.main:app --port 8000
 cd frontend; npm install; npm run build; npm run start     # http://localhost:3000 (npm run dev for development)
 ```
 
-**No API key is needed.** Keys are read only when a model is called, the default reasoning adapter is `rules`, and
-tests use the rules adapter or a fake model client. To use a live model, create `backend/.env` (git-ignored; never
+**No API key is needed.** Keys are read only when a model is called, the default reasoning adapter `auto` runs `rules` when no key is
+set, and tests use the rules adapter or a fake model client. To use a live model, create `backend/.env` (git-ignored; never
 commit it):
 
 | Variable | Meaning |
@@ -441,7 +442,7 @@ runtime):
 |---|---|---|
 | Autonomy | L0 only watch, L1 suggest (default), L2 act with approval, L3 act on safe actions | header "AI may" |
 | Kill switch | on = every incident drops to L0 within one step | header "Kill switch" |
-| Reasoning adapter | `rules` (default), `llm` (provider chain → rules draft), `fault` (replays `fixtures/agentic/llm-faults.json`) | header "AI reasoning" |
+| Reasoning adapter | `auto` (default: `llm` when a model key is set, else `rules`), `rules`, `llm` (provider chain → rules draft), `fault` (replays `fixtures/agentic/llm-faults.json`) | header "AI reasoning" |
 | Objective | e.g. 0.999 → 0.99; everything recomputes from stored counts | burn hero slider |
 | Remediation channel | `direct_apply` (simulated cluster) or `git_pr` (local Git repository) | API: `POST /api/config` with `key: "remediation_channel"` |
 | Others | `reading` (`corrected` / `part1`), `window_days`, `human_change_hold_minutes`, `exclusion:<id>` | API |

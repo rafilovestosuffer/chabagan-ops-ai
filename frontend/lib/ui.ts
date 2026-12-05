@@ -7,7 +7,7 @@ export const ROLES = ["sre", "platform", "service_owner", "manager"];
 export const ACTORS: Record<string, string> = { sre: "nusrat.sre", platform: "arif.platform", service_owner: "mitu.ledger-owner", manager: "kamal.manager" };
 export const ROLE_LABEL: Record<string, string> = { sre: "SRE on call", platform: "Platform engineer", service_owner: "Service owner", manager: "Manager" };
 export const AUTONOMY_LABEL: Record<string, string> = { L0: "L0 · only watch", L1: "L1 · suggest", L2: "L2 · act with approval", L3: "L3 · act on safe actions" };
-export const REASONING_LABEL: Record<string, string> = { llm: "Gemini model", rules: "Rules only", fault: "Faulty model (test)" };
+export const REASONING_LABEL: Record<string, string> = { auto: "Auto (Gemini when a key is set)", llm: "Gemini model", rules: "Rules only", fault: "Faulty model (test)" };
 
 export const STATUS_LABEL: Record<string, string> = {
   DETECTED: "Detected", ATTRIBUTING: "Finding the cause", ATTRIBUTED: "Cause found", NEEDS_REVIEW: "Needs your review",

@@ -293,7 +293,7 @@ def _check_setting(key: str, value, cfg: dict):
     if key == "remediation_channel":
         return one_of(["direct_apply", "git_pr"])
     if key == "reasoning_adapter":
-        return one_of(["rules", "llm", "fault"])
+        return one_of(["auto", "rules", "llm", "fault"])
     if (key == "kill_switch" or key.startswith("exclusion:")) and not isinstance(value, bool):
         refuse("INVALID_VALUE", f"{key} must be true or false")
     return value

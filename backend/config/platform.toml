@@ -138,7 +138,7 @@ healthy_reference_value = "200"
 processing = "inline"
 
 [agent]
-reasoning_adapter = "rules"     # rules | llm | fault
+reasoning_adapter = "auto"      # auto (llm when a model key is set, else rules) | rules | llm | fault
 # R16 budget layer, per incident. A breach stops the agent and the incident escalates with its trajectory.
 max_agent_steps = 12            # trajectory steps (tool calls, proposals, rejected outputs)
 max_tool_calls = 3              # read tools the agent may call before it must propose an attribution

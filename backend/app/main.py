@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
-from app.ai import breaker
+from app.ai import breaker, reasoning
 from app.application import advanced, controls, guardrail_board, observability, precedents, service
 from app.application.service import ApiError
 from app.domain.lifecycle import InvalidTransition
@@ -315,7 +315,8 @@ def proof() -> dict:
 @app.get("/api/ai/providers")
 def ai_providers() -> dict:
     """R16 / Circuit Breaker: each model provider's breaker (closed, open, half-open) and the active reasoning adapter."""
-    return {"adapter": config_mod.effective()["agent"]["reasoning_adapter"], "providers": breaker.list_breakers()}
+    return {"adapter": reasoning.resolve_adapter(config_mod.effective()["agent"]["reasoning_adapter"]),
+            "providers": breaker.list_breakers()}
 
 
 @app.get("/api/guardrails", response_model=GuardrailBoard)

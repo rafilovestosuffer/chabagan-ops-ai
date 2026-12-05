@@ -144,7 +144,7 @@ export default function Home() {
     const r = await api<Incident>(`/scenarios/${id}/run`, { body: { reading, commit_message: commitMessage || null, log_message: logMessage || null, actor: who.actor } });
     select(r.id); setInc(r);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, `Scenario ${id} replayed`, `Starting scenario ${id}: measuring the errors and finding the cause${status?.reasoning_adapter === "llm" ? ", then asking the Gemini model (usually 10–25 s)" : ""}…`);
+  }, `Scenario ${id} replayed`, `Starting scenario ${id}: measuring the errors and finding the cause${status?.reasoning_adapter === "llm" || (status?.reasoning_adapter === "auto" && status?.llm_key_configured) ? ", then asking the Gemini model (usually 10–25 s)" : ""}…`);
   const setConfig = (key: string, value: unknown, ok?: string) => act(() => api("/config", { body: { ...who, key, value } }), ok ?? `${key} set to ${value}`);
   const decide = (d: string, rationale: string, correction?: Record<string, string>) =>
     act(() => api(`/incidents/${inc!.id}/attribution`, { body: { ...who, decision: d, rationale, correction: correction ?? null } }),

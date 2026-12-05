@@ -5,7 +5,7 @@ Full Flow:
           attributes) is untrusted; it is normalised, instructions inside it are flagged as evidence and never
           followed, and secrets are redacted from the model's copy. The decision is trajectory step 0
   STEP 2: Rules readings: intent from the declared emergency pattern only, and a narrative from the classifier
-  STEP 3: Run the adapter chosen at runtime (reasoning_adapter):
+  STEP 3: Run the adapter chosen at runtime (reasoning_adapter; "auto" = llm when a model key is set, else rules):
           rules -> the agent loop with a fixed tool plan ("rule step") and a deterministic proposal
           llm   -> the agent loop with the model choosing tools; provider chain Gemini -> Gemini (2nd key) -> Groq -> Ollama -> rules draft,
                    each provider behind a circuit breaker (breaker.py); rules go in the system message, data in
@@ -169,6 +169,17 @@ def list_providers() -> list[dict]:
         {"name": "ollama", "key": os.environ.get("OLLAMA_API_KEY"),
          "base": os.environ.get("OLLAMA_BASE_URL", OLLAMA_BASE), "models": split_models(os.environ.get("OLLAMA_MODELS", OLLAMA_MODELS))},
     ]
+
+
+def resolve_adapter(setting: str) -> str:
+    """Return the adapter to run for a setting: "auto" means llm when any provider key is set, rules when none is,
+    so a machine without a key still runs the measured rules path and a machine with one gets the model."""
+    if setting != "auto":
+        return setting
+    for provider in list_providers():
+        if provider["key"]:
+            return "llm"
+    return "rules"
 
 
 def rest_key(provider: str, model: str) -> str:
@@ -400,7 +411,7 @@ def call_model_safely(prompt: str, cfg: dict, deadline_s: float | None = None) -
 def read(inc: dict, cfg: dict) -> dict:
     """Run the configured adapter. Returns what the model (or rules) said, tagged, plus guardrail decisions."""
     # STEP 1: input guardrail
-    adapter = cfg["agent"]["reasoning_adapter"]
+    adapter = resolve_adapter(cfg["agent"]["reasoning_adapter"])
     finding = (inc["attribution"].get("finding") or {})
     t0 = time.monotonic()
     records = untrusted_texts(inc["bundle"])
