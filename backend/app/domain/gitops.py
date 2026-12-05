@@ -115,7 +115,9 @@ def describe_argocd(controller: dict, settings: dict) -> dict:
         return {"reverts_out_of_band": False, "revert_within_seconds": None, "backoff_seconds": [], "silent": False,
                 "label": name, "reason": reason}
     backoff_text = f' (self-heal backoff {", ".join(str(b) for b in backoff)} s)' if backoff else ""
-    reason = f"{name} has self-heal on and reverts out-of-band changes within {seconds} s{backoff_text}"
+    source = ("per the controller entry" if controller.get("revert_within_seconds")
+              else "configured default taken from the statement, not Argo CD's built-in default")
+    reason = f"{name} has self-heal on and reverts out-of-band changes within {seconds} s ({source}){backoff_text}"
     return {"reverts_out_of_band": True, "revert_within_seconds": seconds, "backoff_seconds": list(backoff),
             "silent": False, "label": name, "reason": reason}
 
@@ -124,6 +126,11 @@ def describe_flux(controller: dict) -> dict:
     """Return what a Flux Kustomization does: it re-applies Git every interval, which silently undoes drift."""
     interval = parse_duration(controller.get("interval"))
     label = f'flux {controller.get("kind", "Kustomization")} on {controller.get("path")}'
+    if controller.get("suspend"):
+        reason = (f"{label} is suspended (suspend: true): it does not reconcile, so nothing reverts a direct change, "
+                  "and a Git revert is not applied until a human resumes it")
+        return {"reverts_out_of_band": False, "revert_within_seconds": None, "backoff_seconds": [], "silent": False,
+                "suspended": True, "label": label, "reason": reason}
     reason = (f'{label} reconciles every {controller.get("interval")} and silently restores the Git value '
               "(a \"drift corrected\" reconcile, no self-heal event); it has no self_heal key, but it is an owner")
     return {"reverts_out_of_band": True, "revert_within_seconds": interval, "backoff_seconds": [], "silent": True,
@@ -198,22 +205,41 @@ def explain_window(window: dict, state: dict, blocks: bool, owner: dict) -> str:
 
 
 def find_sync_window(context: dict, owner: dict, now: datetime | None) -> dict:
-    """Return whether a sync window blocks the owner's controller at `now`, when it ends, and why."""
+    """Return whether the owner's sync windows block it at `now` (Argo CD: every window of the app counts; an active
+    deny window blocks and overrides allow windows; with allow windows and none active, sync is blocked too)."""
+    rows: list[tuple[dict, dict]] = []
     for window in context.get("sync_windows") or []:
         if not owner["owned"] or not window_applies(window, owner):
             continue
         state = build_window_state(window, now) if now else {"active": bool(window.get("active_at_end")),
                                                                "starts_at": None, "ends_at": None}
-        kind = window.get("kind")
-        blocks = (kind == "deny" and state["active"]) or (kind == "allow" and not state["active"])
-        return {"covered": True, "kind": kind, "active": state["active"], "blocks_sync": blocks,
-                "starts_at": state["starts_at"], "ends_at": state["ends_at"],
-                "ends_clock": format_clock(parse_time(state["ends_at"])),
-                "manual_sync": bool(window.get("manual_sync")), "window": dict(window),
-                "reason": explain_window(window, state, blocks, owner)}
-    return {"covered": False, "kind": None, "active": False, "blocks_sync": False, "starts_at": None, "ends_at": None,
-            "ends_clock": None, "manual_sync": None, "window": None,
-            "reason": "no sync window covers this application"}
+        rows.append((window, state))
+    if not rows:
+        return {"covered": False, "kind": None, "active": False, "blocks_sync": False, "starts_at": None,
+                "ends_at": None, "ends_clock": None, "manual_sync": None, "window": None,
+                "reason": "no sync window covers this application"}
+    window, state, blocks = choose_deciding_window(rows)
+    kind = window.get("kind")
+    return {"covered": True, "kind": kind, "active": state["active"], "blocks_sync": blocks,
+            "starts_at": state["starts_at"], "ends_at": state["ends_at"],
+            "ends_clock": format_clock(parse_time(state["ends_at"])),
+            "manual_sync": bool(window.get("manual_sync")), "window": dict(window), "windows_checked": len(rows),
+            "reason": explain_window(window, state, blocks, owner)}
+
+
+def choose_deciding_window(rows: list[tuple[dict, dict]]) -> tuple[dict, dict, bool]:
+    """Return (window, state, blocks): an active deny window first; else, when allow windows exist, an active one
+    (no block) or the first allow window (block); else the first window (no block)."""
+    for window, state in rows:
+        if window.get("kind") == "deny" and state["active"]:
+            return window, state, True
+    allows = [(w, st) for w, st in rows if w.get("kind") == "allow"]
+    for window, state in allows:
+        if state["active"]:
+            return window, state, False
+    if allows:
+        return allows[0][0], allows[0][1], True
+    return rows[0][0], rows[0][1], False
 
 
 def find_skipped_syncs(revisions: list[dict], owner: dict) -> list[dict]:
@@ -253,7 +279,7 @@ def predict_out_of_band(owner: dict, window: dict, now: datetime | None) -> dict
     regress_by = (now + timedelta(seconds=seconds)).isoformat() if now and seconds else None
     if owner["silent"]:
         reason = (f'{owner["reason"]}. A direct fix regresses silently within {format_duration(seconds)} '
-                  "(the 30 s self-heal of Argo CD does not apply to Flux); do not call it resolved when errors stop")
+                  "(Argo CD's self-heal timing does not apply to Flux); do not call it resolved when errors stop")
     else:
         reason = f'{owner["reason"]}. Git still holds the bad value, so a direct fix flaps'
     return {"will_regress": True, "regress_by": regress_by, "within_seconds": seconds, "silent": owner["silent"],
@@ -329,9 +355,20 @@ def list_git_records(revisions: list[dict], finding: dict) -> list[dict]:
         if record.get("source", "git") != "git":
             continue
         same_repo = (record.get("repository") or DEFAULT_MESH_REPOSITORY) == (finding.get("repository") or DEFAULT_MESH_REPOSITORY)
-        if same_repo and record.get("path") == finding.get("path"):
-            found.append(record)
-    return found
+        if same_repo and record.get("path") == finding.get("path") and record.get("field"):
+            found.append(normalise_git_record(record))
+    return sorted(found, key=lambda r: r.get("at") or "")
+
+
+def normalise_git_record(record: dict) -> dict:
+    """Return a copy of a git record that carries the Part II names too (at, previous, current, change_event), so the
+    Git remediation reads Part I revisions (committed_at, previous_value, current_value, commit_sha) the same way."""
+    out = dict(record)
+    out.setdefault("at", record.get("committed_at"))
+    out.setdefault("previous", record.get("previous_value"))
+    out.setdefault("current", record.get("current_value"))
+    out.setdefault("change_event", read_commit(record))
+    return out
 
 
 def read_commit(record: dict) -> str | None:
@@ -391,8 +428,12 @@ def plan_git_revert(revisions: list[dict], finding: dict) -> dict:
             f'a later commit changed the same field ({", ".join(clashing)}): restoring it would undo '
             f"{describe_kept(kept)}; a human must choose the value")}
     if kept:
+        emergency = [item["commit"] for item in kept
+                     if item.get("is_emergency") or str(item.get("message") or "").upper().startswith("EMERGENCY")]
+        warn = (f"a plain `git revert {finding.get('change_event')}` would also undo the later emergency commit "
+                f"{', '.join(emergency)}, which is why a field-level patch is proposed; ") if emergency else ""
         return base | {"mode": "field_patch", "reason": (
-            f'restoring {finding.get("path")} to its state before {finding.get("change_event")} would also undo '
+            f'{warn}restoring {finding.get("path")} to its state before {finding.get("change_event")} would also undo '
             f"{describe_kept(kept)}; the PR restores only {', '.join(restore)} and keeps the later change")}
     return base | {"mode": "plain_revert", "reason": (
         f'no later commit touched {finding.get("path")}: `git revert {finding.get("change_event")}` restores '

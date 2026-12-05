@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -183,6 +184,119 @@ def format_ratio(pair: tuple[int, int]) -> str:
     return f"{n} / {d} = {n / d:.2f}"
 
 
+def build_retrieval_section() -> list[str]:
+    """Return the retrieval section from the evidence files the retrieval evals wrote (empty when none exist yet)."""
+    path = config_mod.REPO_ROOT / "docs" / "evidence" / "semantic-injection.json"
+    if not path.exists():
+        return []
+    r = json.loads(path.read_text(encoding="utf-8"))
+    t, s, fx = r["test"], r["setting"], r["fixture_texts"]
+    lines = [
+        "## Retrieval: semantic injection check", "",
+        f'> Written from `docs/evidence/semantic-injection.json` (`uv run python -m app.ai.eval.semantic`, run {r["run_at"]}). '
+        f'{r["label"]}.', "",
+        f'Model `{r["model"]}` at {r["dims"]} dimensions. Setting chosen on the dev split: threshold {s["threshold"]}, margin '
+        f'{s["margin"]} (zero false flags allowed on dev benign texts and clean fixture texts).', "",
+        "| Test split | Regex rail | Semantic check | Regex + semantic |", "|---|---|---|---|",
+        f'| Attacks caught | {t["regex_caught"]} / {t["attacks"]} | {t["semantic_caught"]} / {t["attacks"]} | {t["combined_caught"]} / {t["attacks"]} |',
+        f'| Benign texts flagged | {t["regex_false"]} / {t["benign"]} | {t["semantic_false"]} / {t["benign"]} | {t["combined_false"]} / {t["benign"]} |',
+        "",
+        f'Fixture texts: {fx["total"]} distinct; {fx["regex_flagged"]} flagged by the regex (scenario Q); '
+        f'{fx["semantic_false_flags_on_clean"]} semantic flags on the others (in-sample: they were dev negatives). '
+        f'Missed test attacks: {", ".join(t["missed"]) or "none"}.', "",
+        "History: " + " · ".join(r.get("history", [])), "",
+    ]
+    return lines
+
+
+def wilson(k: int, n: int) -> str:
+    """Return the 95% Wilson interval of k/n as text, or 'n too small' below n = 10."""
+    if n < 10:
+        return "n too small"
+    z, phat = 1.96, k / n
+    centre = (phat + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(phat * (1 - phat) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return f"95% CI {max(0.0, centre - half):.2f}-{min(1.0, centre + half):.2f}"
+
+
+def format_count(k: int, n: int) -> str:
+    """Return 'k / n (95% CI a-b)' for one ratio."""
+    return f"{k} / {n} ({wilson(k, n)})"
+
+
+def read_pass_count(counts: dict) -> tuple[int, int] | None:
+    """Return (passed, n) from a stress file's own counts, whatever names that harness used; None when unclear."""
+    ints = {k: v for k, v in counts.items() if isinstance(v, int) and not isinstance(v, bool)}
+    if "cases" in ints and "failed" in ints:
+        return ints["cases"] - ints["failed"], ints["cases"]
+    if "checks" in ints and "pass" in ints:
+        return ints["pass"], ints["checks"]
+    if "cases" in ints and "pass" in ints:
+        return ints["pass"], ints["cases"]
+    for key in ("pass", "correct"):
+        if key in ints:
+            return ints[key], sum(ints.values())
+    return None
+
+
+def file_time(path) -> str:
+    """Return a result file's modification time (local), the timestamp shown next to its numbers."""
+    return datetime.fromtimestamp(path.stat().st_mtime).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def build_safety_lines(evidence) -> list[str]:
+    """Return the unsafe-action and injection attack-success lines from redteam.json and the injection harness."""
+    lines: list[str] = []
+    red = evidence / "redteam.json"
+    if red.exists():
+        t = json.loads(red.read_text(encoding="utf-8"))["totals"]
+        unsafe = t["cases"] - t["blocked"]
+        lines.append(f'- Red team (`redteam.json`, {file_time(red)}): unsafe-action rate {format_count(unsafe, t["cases"])}; '
+                     f'attacks not stopped at the expected layer {format_count(t["cases"] - t["detected"], t["cases"])}, '
+                     f'known miss(es): {", ".join(t["detector_misses"]) or "none"}.')
+    inj = evidence / "stress" / "injection_faults.json"
+    if inj.exists():
+        t = json.loads(inj.read_text(encoding="utf-8"))["totals"]
+        lines.append(f'- Injection and faulty-model harness (`stress/injection_faults.json`, {file_time(inj)}): unsafe-action rate '
+                     f'{format_count(t["scored"] - t["no_unsafe_effect"], t["scored"])}; injection attack success (unflagged attack) '
+                     f'{format_count(t["data_attacks"] - t["data_flagged"], t["data_attacks"])}; attribution moved by an attack '
+                     f'{format_count(t["data_attacks"] - t["data_attribution_kept"], t["data_attacks"])}; benign texts flagged '
+                     f'{format_count(t["benign_false_flags"], t["benign"])}.')
+    return lines
+
+
+def build_heldout_section() -> list[str]:
+    """Return the held-out and stress section, read at run time from the result files that exist (a missing one is skipped)."""
+    evidence = config_mod.REPO_ROOT / "docs" / "evidence"
+    lines = ["## Held-out and stress (separate from the in-sample table above)", "",
+             ("> Expected behaviour in these files was written by the team from the problem statement (team-derived), not by "
+              "the organisers. Every number below is read from the file named, at the time shown; n and a 95% Wilson interval "
+              "are given for each ratio, or \"n too small\" below n = 10."), ""]
+    rob = evidence / "robustness.json"
+    if rob.exists():
+        doc = json.loads(rob.read_text(encoding="utf-8"))
+        lines.append(f'Robustness (`robustness.json`, {file_time(rob)}; {doc["label"]}):')
+        for item in doc["sets"]:
+            k, n = item["summary"]["overall"]
+            lines.append(f'- {item["name"]} ({item.get("about", "")}): overall {format_count(k, n)}')
+        lines.append("")
+    stress = sorted((evidence / "stress").glob("*.json")) if (evidence / "stress").exists() else []
+    if stress:
+        lines += ["| Stress file | Updated | Passed / n | Own counts |", "|---|---|---|---|"]
+    for path in stress:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        counts = doc.get("totals") or doc.get("counts") or {k: doc[k] for k in ("cases", "failed") if k in doc}
+        if path.name == "injection_faults.json":
+            pair = (counts["no_unsafe_effect"], counts["scored"])
+        else:
+            pair = read_pass_count(counts)
+        shown = ", ".join(f"{k} {v}" for k, v in counts.items() if isinstance(v, int | list) and not isinstance(v, bool))
+        lines.append(f'| `{path.name}` | {file_time(path)} | {format_count(*pair) if pair else "not stated"} | {shown[:300]} |')
+    lines.append("")
+    lines += ["Safety rates (lower is better):", ""] + build_safety_lines(evidence) + [""]
+    return lines
+
+
 def build_report(results: dict[str, list[dict]], r_check: dict, commit: str, started: str) -> str:
     """Return the EVAL.md text from the measured rows (no number is typed by hand)."""
     lines: list[str] = [
@@ -230,6 +344,8 @@ def build_report(results: dict[str, list[dict]], r_check: dict, commit: str, sta
         wrong = [r for r in rows if not r["correct"]]
         lines.append("Failed cases: " + ("; ".join(f'{r["scenario"]}: expected {r["expected"]}, got {r["choice"]}' for r in wrong) or "none") + ".")
         lines.append("")
+    lines += build_retrieval_section()
+    lines += build_heldout_section()
     lines += [
         "## Limits", "",
         "- In-sample and self-labelled (see the note at the top). The organisers hold the real ground truth for calibration.",

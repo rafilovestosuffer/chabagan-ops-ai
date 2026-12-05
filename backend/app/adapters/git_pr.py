@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 # --------------------------------------------------------------------
@@ -31,6 +32,8 @@ PLATFORM_AUTHOR = ("cha-bagan-ops-bot", "cha-bagan-ops-bot@kolapata.example")
 GIT_OPTIONS = ["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", "-c", "core.hooksPath=.git/no-hooks",
                "-c", f"init.defaultBranch={MAIN}"]
 GIT_ENV_DROP = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+# Commit messages go through a file (git commit -F), never the command line (Windows caps it at ~32k chars).
+MESSAGE_CAP = 2000
 
 
 # --------------------------------------------------------------------
@@ -38,7 +41,9 @@ GIT_ENV_DROP = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 # --------------------------------------------------------------------
 
 def set_field(tree: dict, field: str, value: str) -> None:
-    """Set a dotted field path (trafficPolicy.connectionPool.tcp.maxConnections) in a nested dict."""
+    """Set a dotted field path (trafficPolicy.connectionPool.tcp.maxConnections) in a nested dict (no path: no-op)."""
+    if not field:
+        return
     node = tree
     parts = field.split(".")
     for part in parts[:-1]:
@@ -161,8 +166,19 @@ class LocalGitRemediation:
                          when: str | None) -> str:
         """Write the object file, commit it, and return the new commit id."""
         self.write_file(path, tree)
-        self.git("commit", "-q", "-m", message, author=author, when=when)
+        self.commit_with_message(message, author, when)
         return self.head()
+
+    def commit_with_message(self, message: str, author: tuple[str, str] | None, when: str | None) -> None:
+        """Commit the staged files with the message read from a temp file, capped at MESSAGE_CAP characters."""
+        text = (message or "change")[:MESSAGE_CAP]
+        handle, name = tempfile.mkstemp(prefix="cha-msg-", suffix=".txt")
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
+                out.write(text)
+            self.git("commit", "-q", "-F", name, author=author, when=when)
+        finally:
+            os.unlink(name)
 
     # ----------------------------------------------------------------
     # STEP 1: SEED
@@ -178,7 +194,7 @@ class LocalGitRemediation:
         kind, _, name = str(finding.get("object") or "Object/unknown").partition("/")
         tree: dict = {"kind": kind, "metadata": {"name": name}, "spec": {}}
         for record in reversed(records):
-            if record.get("previous") is not None:
+            if record.get("previous") is not None and record.get("field"):
                 set_field(tree["spec"], record["field"], str(record["previous"]))
         return tree
 
@@ -196,6 +212,8 @@ class LocalGitRemediation:
         base = self.write_and_commit(path, tree, f"initial: {path} before the fixture's changes", None, first_at)
         commits: dict[str, str] = {}
         for record in records:
+            if not record.get("field"):
+                continue  # no field path: nothing to write; the change stays a gap for manual review
             set_field(tree["spec"], record["field"], str(record["current"]))
             sha = record["change_event"]
             # One commit that changed two fields arrives as two records with the same sha: amend, not a new commit.
@@ -234,6 +252,8 @@ class LocalGitRemediation:
             else:
                 tree = self.read_tree(revert["path"], branch)
                 for field, value in revert["set"].items():
+                    if not field:
+                        continue
                     set_field(tree["spec"], field, str(value))
                 self.write_and_commit(revert["path"], tree, self.describe_revert(revert), None, None)
             self.git("checkout", "-q", MAIN)

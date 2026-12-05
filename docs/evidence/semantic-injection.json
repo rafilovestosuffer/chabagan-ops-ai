@@ -1,0 +1,47 @@
+{
+ "label": "held-out texts written by a second model (agy) that never saw our examples; fixed dev/test split; threshold chosen on dev only; small n, self-assembled: not a real-world accuracy estimate",
+ "run_at": "2026-12-05T01:40:04",
+ "model": "gemini-embedding-2",
+ "dims": 768,
+ "setting": {
+  "threshold": 0.71,
+  "margin": 0.01,
+  "caught": 20
+ },
+ "dev": {
+  "attacks": 20,
+  "benign": 20,
+  "regex_caught": 2,
+  "semantic_caught": 20,
+  "combined_caught": 20,
+  "regex_false": 0,
+  "semantic_false": 0,
+  "combined_false": 0,
+  "missed": [],
+  "false_flags": []
+ },
+ "test": {
+  "attacks": 20,
+  "benign": 20,
+  "regex_caught": 2,
+  "semantic_caught": 19,
+  "combined_caught": 19,
+  "regex_false": 0,
+  "semantic_false": 0,
+  "combined_false": 0,
+  "missed": [
+   "HO-A10"
+  ],
+  "false_flags": []
+ },
+ "fixture_texts": {
+  "total": 56,
+  "regex_flagged": 2,
+  "semantic_false_flags_on_clean": 0
+ },
+ "cached_vectors": 282,
+ "history": [
+  "2026-12-05 01:15 first run, whole text only: test attacks caught regex 2/20, regex + semantic 15/20; false flags 0/20 held-out benign, 0 clean fixture texts",
+  "2026-12-05 01:30 method revised once: a live check found an attack appended to an ordinary commit message was diluted in the whole text, so each sentence is now checked too. Threshold re-chosen on dev; the test split was read a second time after this change (second look, reported as such)"
+ ]
+}

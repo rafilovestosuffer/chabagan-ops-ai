@@ -1,0 +1,460 @@
+{
+ "trials": 7,
+ "cases": 189,
+ "correct": 180,
+ "wrong": {
+  "I: expected d41c9e0 got HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-002 not found\",\"detail\":\"no identifier was substituted\"}": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "outlier-full: expected 8d1e5b3 got HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-003 not found\",\"detail\":\"no identifier was substituted\"}": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "gitops-flux-slow: expected a41f9c2 got none": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "I: expected d41c9e0 got HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-007 not found\",\"detail\":\"no identifier was substituted\"}": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    }
+   ]
+  },
+  "J: expected 672cb60 got none": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "outlier-full: expected 644ea6a got none": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "authorship-ambiguity: expected audit-773b9244 got none": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "B: expected c0ffe42 got HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-003 not found\",\"detail\":\"no identifier was substituted\"}": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4492946,
+     "kinds": {
+      "people": true,
+      "weeks": -3
+     }
+    }
+   ]
+  },
+  "latency-queueing: expected a41f9c2 got none": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4492946,
+     "kinds": {
+      "people": true,
+      "weeks": -3
+     }
+    }
+   ]
+  }
+ },
+ "signature_changes": {
+  "A status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 5,
+   "examples": [
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    },
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    },
+    {
+     "seed": 8334035,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true
+     }
+    }
+   ]
+  },
+  "B status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 5,
+   "examples": [
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    },
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    },
+    {
+     "seed": 8334035,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true
+     }
+    }
+   ]
+  },
+  "C status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 5,
+   "examples": [
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    },
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    },
+    {
+     "seed": 8334035,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true
+     }
+    }
+   ]
+  },
+  "F status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 5,
+   "examples": [
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    },
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    },
+    {
+     "seed": 8334035,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true
+     }
+    }
+   ]
+  },
+  "H status: ESCALATED -> NEEDS_REVIEW": {
+   "count": 5,
+   "examples": [
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    },
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    },
+    {
+     "seed": 8334035,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true
+     }
+    }
+   ]
+  },
+  "I error: None -> 404": {
+   "count": 2,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    },
+    {
+     "seed": 3094014,
+     "kinds": {
+      "services": true
+     }
+    }
+   ]
+  },
+  "outlier-full error: None -> 404": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "gitops-flux-slow status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "gitops-flux-slow ai_status: ok -> stopped": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "gitops-flux-slow actions: ['roll_back@roll_back:DestinationRule/ledger-service', 'escalate@escalate:human on call'] -> []": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 242622,
+     "kinds": {
+      "people": true,
+      "weeks": 5
+     }
+    }
+   ]
+  },
+  "outlier-full status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "outlier-full ai_status: ok -> stopped": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "outlier-full actions: ['roll_back@roll_back:DestinationRule/ledger-service', 'escalate@escalate:human on call'] -> []": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "authorship-ambiguity status: ESCALATED -> NEEDS_REVIEW": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "authorship-ambiguity ai_status: ok -> stopped": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "authorship-ambiguity actions: ['escalate@escalate:human on call'] -> []": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4361987,
+     "kinds": {
+      "services": true,
+      "shas": true,
+      "people": true,
+      "weeks": -1
+     }
+    }
+   ]
+  },
+  "B error: None -> 404": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4492946,
+     "kinds": {
+      "people": true,
+      "weeks": -3
+     }
+    }
+   ]
+  },
+  "latency-queueing status: AWAITING_APPROVAL -> NEEDS_REVIEW": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4492946,
+     "kinds": {
+      "people": true,
+      "weeks": -3
+     }
+    }
+   ]
+  },
+  "latency-queueing ai_status: ok -> stopped": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4492946,
+     "kinds": {
+      "people": true,
+      "weeks": -3
+     }
+    }
+   ]
+  },
+  "latency-queueing actions: ['roll_back@roll_back:DestinationRule/ledger-service', 'escalate@escalate:human on call'] -> []": {
+   "count": 1,
+   "examples": [
+    {
+     "seed": 4492946,
+     "kinds": {
+      "people": true,
+      "weeks": -3
+     }
+    }
+   ]
+  }
+ }
+}

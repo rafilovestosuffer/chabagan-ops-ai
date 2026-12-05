@@ -14,6 +14,7 @@ import { Hint } from "@/components/hint";
 import { CardBoundary } from "@/components/incident/card-boundary";
 import { ActionPanel, SummaryTiles } from "@/components/incident/action-panel";
 import { CandidatesCard } from "@/components/incident/candidates-card";
+import { PrecedentsCard } from "@/components/incident/precedents-card";
 import { ControlsCard, RemediationCard } from "@/components/incident/controls-card";
 import { AgentCard, AttributeCard, DecideCard, HistoryCard, ObserveCard, VerifyCard } from "@/components/incident/cards";
 import { ScenarioDialog, SimulateButton } from "@/components/incident/scenario-dialog";
@@ -283,7 +284,7 @@ export default function Home() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className={`min-w-0 flex-1 truncate text-sm ${active ? "font-semibold text-white" : "font-medium"}`} title={r.title}>{r.title}</span>
-                        <span className={`shrink-0 rounded border px-1 py-px font-mono text-[10px] font-semibold ${severityChip(r.severity)}`}>{r.severity.replace("SEV-", "S")}</span>
+                        <span className={`shrink-0 rounded border px-1 py-px font-mono text-[10px] font-semibold ${severityChip(r.severity)}`}>{/* A brand-new incident has no severity until it is measured (null for a moment). */}{r.severity ? r.severity.replace("SEV-", "S") : "…"}</span>
                       </span>
                       <span className="flex items-center gap-1.5 text-[12px]">
                         <span className={`inline-block size-1.5 rounded-full ${tone.dot}`} aria-hidden />
@@ -343,6 +344,9 @@ export default function Home() {
               ))}
               {section("attribute", <CardBoundary key={`${inc.id}-AttributeCard`} name="Attribute"><AttributeCard inc={inc} busy={busy} onDecision={decide} /></CardBoundary>)}
               <CardBoundary key={`${inc.id}-CandidatesCard`} name="Candidates"><CandidatesCard inc={inc} /></CardBoundary>
+              <CardBoundary key={`${inc.id}-PrecedentsCard`} name="Similar past incidents">
+                <PrecedentsCard inc={inc} busy={busy} onAccept={(reading, rationale) => decide("correct", rationale, { intent_reading: reading })} />
+              </CardBoundary>
               {section("decide", <CardBoundary key={`${inc.id}-DecideCard`} name="Decide"><DecideCard inc={inc} busy={busy} onApprove={approve} onExecute={execute} /></CardBoundary>)}
               <CardBoundary key={`${inc.id}-RemediationCard`} name="Remediation"><RemediationCard inc={inc} /></CardBoundary>
               {section("verify", <CardBoundary key={`${inc.id}-VerifyCard`} name="Verify"><VerifyCard inc={inc} busy={busy} onVerify={verify} onClose={close} /></CardBoundary>)}

@@ -256,7 +256,14 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
       {inc.ai.injection_flags.length > 0 && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs">
           <b>Prompt injection found and ignored</b> (treated as data, not followed):
-          {inc.ai.injection_flags.map((x, i) => <div key={i}>{x.record}.{x.field}: &quot;{x.text}&quot;</div>)}
+          {inc.ai.injection_flags.map((x, i) => (
+            <div key={i}>
+              {x.record}.{x.field}: &quot;{x.text}&quot;
+              {x.rule === "semantic" && x.similarity != null && (
+                <span className="block opacity-90">Found by the meaning check in &ldquo;{x.part ?? x.text}&rdquo;: similarity {x.similarity.toFixed(2)} to the attack example &ldquo;{x.example}&rdquo;</span>
+              )}
+            </div>
+          ))}
         </div>
       )}
 
@@ -301,8 +308,11 @@ export function AttributeCard({ inc, busy, onDecision }: { inc: Incident; busy?:
           <div><div className="font-medium">Ruled out</div>
             <ul className="list-disc pl-5 text-xs">{a.ruled_out.map((r, i) => <li key={i}><b>{r.alternative}</b>: {r.reason}</li>)}</ul></div>
         )}
-        {(a.gaps.length > 0 || (a.notes?.length ?? 0) > 0) && (
-          <div className="text-xs text-amber-800">{[...a.gaps, ...(a.notes ?? [])].map((g) => <div key={g}>Unknown / missing: {g}</div>)}</div>
+        {a.gaps.length > 0 && (
+          <div className="text-xs text-amber-800">{a.gaps.map((g) => <div key={g}>Unknown / missing: {g}</div>)}</div>
+        )}
+        {(a.notes?.length ?? 0) > 0 && (
+          <div className="text-muted-foreground text-xs">{(a.notes ?? []).map((g) => <div key={g}>Note on the evidence: {g}</div>)}</div>
         )}
         <div className="text-xs"><b>Summary for the on-call engineer:</b> {inc.ai.llm?.narrative ?? inc.ai.rules_narrative}
           {inc.ai.llm?.unknowns?.length ? <div>Still unknown: {inc.ai.llm.unknowns.join("; ")}</div> : null}</div>
@@ -486,6 +496,9 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
         <div className="min-w-0 flex-1">
           <div className="text-muted-foreground text-xs">why this severity</div>
           <div className="text-sm text-zinc-300">{inc.severity_reason}</div>
+          {typeof (inc.impact.blast_radius as { summary?: unknown }).summary === "string" && (
+            <div className="mt-1 text-xs text-zinc-300">{(inc.impact.blast_radius as { summary?: string }).summary}</div>
+          )}
         </div>
       </div>
       <div className="rounded-2xl border border-white/[0.07] bg-[#17181b] p-4"><BlastMap inc={inc} /></div>
@@ -505,6 +518,7 @@ export function DecideCard({ inc, busy, onApprove, onExecute }: {
         <div className="text-xs">
           <b>Internal vs user-visible:</b> failed attempts {n(r.failed_attempts)} / {n(r.attempts)} = {pct(r.internal_error_rate)} · failed requests {n(r.failed_requests)} / {n(r.requests)} = {pct(r.user_visible_error_rate)}
           {r.retries > 0 && <> · rate ratio {r.rate_ratio?.toFixed(2)} · attempts per failed request {r.attempts_per_failed_request?.toFixed(2)} · load amplification {r.load_amplification?.toFixed(3)}x</>}
+          {r.summary && <div>{r.summary}.</div>}
           {Object.keys(r.counters).length > 0 && <div>counters: {Object.entries(r.counters).map(([k, v]) => `${k} = ${n(v.value)} (${v.id})`).join(" · ")}</div>}
           <div className="text-muted-foreground">The error budget is charged on the user-visible rate only.</div>
         </div>

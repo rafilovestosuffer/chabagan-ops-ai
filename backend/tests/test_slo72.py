@@ -286,9 +286,11 @@ def test_latency_ratio_needs_at_least_5_minutes_and_stays_in_0_to_1(doc_i):
 
 
 def test_latency_threshold_without_a_bucket_is_reported_not_guessed(doc_i):
+    # Coordinator decision 5 Dec (item C): use the nearest lower bucket bound and say so, never None.
     latency = slo72.evaluate_latency(doc_i, SERVICE, 250, LATENCY_OBJECTIVE, TIERS)
-    assert latency["available"] is False
-    assert latency["usable_thresholds_ms"] == ["100", "300", "1000"]
+    assert latency["available"] is True
+    assert "under 100 ms" in latency["sli_name"] and "configured 250 ms" in latency["sli_name"]
+    assert "100, 300, 1000" in latency["sli_name"]
 
 
 # ---- exports and timestamps ----

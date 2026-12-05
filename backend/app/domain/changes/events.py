@@ -86,19 +86,27 @@ def classify_principal(name: str | None) -> str:
 # --------------------------------------------------------------------
 
 
-def read_group_order(group: dict) -> tuple[str, str]:
+def read_group_order(group: dict) -> tuple[float, str]:
     """Return the sort key of a change event: time, then id."""
-    return (group.get("at") or "", group["change_event"])
+    return (common.instant(group.get("at")), group["change_event"])
 
 
 def group_changes(revisions: list[dict], window: dict) -> list[dict]:
     """Return one entry per change event (a commit may change several fields), in time order."""
     groups: dict[str, dict] = {}
+    repos: dict[str, str | None] = {}
     for record in revisions:
         key = record["change_event"]
+        # The same short SHA in another repository is another commit: keep it apart (sha@repo).
+        repos.setdefault(key, record.get("repository"))
+        if record.get("repository") != repos[key]:
+            key = f"{key}@{record.get('repository')}"
+            record = dict(record, change_event=key)
         if key not in groups:
             groups[key] = dict(record, ids=[], fields=[], minute=common.minute_of(window, record["at"]))
         group = groups[key]
+        if is_duplicate_record(group, record):
+            continue  # the same event delivered twice (same source, id, field, values and time) counts once
         group["ids"].append(record["id"])
         group["fields"].append({"field": record["field"], "previous_value": record["previous"],
                                 "current_value": record["current"], "record_id": record["id"]})
@@ -108,6 +116,17 @@ def group_changes(revisions: list[dict], window: dict) -> list[dict]:
         result.append(group)
     result.sort(key=read_group_order)
     return result
+
+
+def is_duplicate_record(group: dict, record: dict) -> bool:
+    """Return True when the event already holds this field change at the same time (a duplicated delivery)."""
+    if record.get("at") != group.get("at"):
+        return False
+    for entry in group["fields"]:
+        same = (entry["field"], entry["previous_value"], entry["current_value"])
+        if same == (record["field"], record["previous"], record["current"]):
+            return True
+    return False
 
 
 def find_group(groups: list[dict], change_event: str) -> dict:
@@ -333,13 +352,13 @@ def find_delivery(group: dict, groups: list[dict]) -> dict | None:
         return None
     commits = map_commits(groups)
     for other in groups:
-        if not is_applying_sync(other) or (other.get("at") or "") < (group.get("at") or ""):
+        if not is_applying_sync(other) or common.instant(other.get("at")) < common.instant(group.get("at")):
             continue
         applied = commits.get((other.get("detail") or {}).get("revision"))
         if applied is None:
             continue
         same_repo = applied.get("repository") == group.get("repository")
-        if applied is group or (same_repo and (applied.get("at") or "") >= (group.get("at") or "")):
+        if applied is group or (same_repo and common.instant(applied.get("at")) >= common.instant(group.get("at"))):
             return other
     return None
 
@@ -368,7 +387,7 @@ def find_undoing_sync(group: dict, groups: list[dict]) -> dict | None:
         return None
     commits = map_commits(groups)
     for other in groups:
-        if (other.get("at") or "") <= (group.get("at") or "") or not is_undo_sync(other):
+        if common.instant(other.get("at")) <= common.instant(group.get("at")) or not is_undo_sync(other):
             continue
         applied = commits.get((other.get("detail") or {}).get("revision"))
         if applied and applied.get("object") == group.get("object"):
@@ -399,7 +418,7 @@ def find_previous_value(group: dict, field: str, groups: list[dict]) -> tuple[st
     for other in groups:
         if other is group or other.get("object") != group.get("object"):
             continue
-        if (other.get("at") or "") >= (group.get("at") or ""):
+        if common.instant(other.get("at")) >= common.instant(group.get("at")):
             continue
         for entry in other["fields"]:
             if entry["field"] == field and entry["current_value"] is not None:
@@ -423,7 +442,7 @@ def find_later_changes(group: dict, groups: list[dict]) -> list[dict]:
     for other in groups:
         if other is group or other["source"] == "gitops" or other.get("object") != group.get("object"):
             continue
-        if (other.get("at") or "") <= (group.get("at") or ""):
+        if common.instant(other.get("at")) <= common.instant(group.get("at")):
             continue
         fields: list[dict] = []
         for entry in other["fields"]:
@@ -434,3 +453,65 @@ def find_later_changes(group: dict, groups: list[dict]) -> list[dict]:
                           "is_emergency": bool(other.get("is_emergency")), "change_record": other.get("change_record"),
                           "fields": strip_record_ids(fields)})
     return later
+
+
+# --------------------------------------------------------------------
+# A CHANGE AND ITS OWN UNDO (a flag flipped on and back off, a value set and set back)
+# --------------------------------------------------------------------
+
+
+def restores(later: dict, earlier: dict) -> bool:
+    """Return True when later sets every field earlier changed on the same object back to its previous value."""
+    if later is earlier or later["source"] == "gitops" or later.get("object") != earlier.get("object"):
+        return False
+    if common.instant(later.get("at")) <= common.instant(earlier.get("at")):
+        return False
+    # A flag event has no field name: its one value is the flag state, keyed here as None.
+    back = {entry["field"]: entry["current_value"] for entry in later["fields"]}
+    fields = [entry for entry in earlier["fields"] if entry["previous_value"] is not None]
+    if not fields:
+        return False
+    return all(entry["field"] in back and back[entry["field"]] == entry["previous_value"] for entry in fields)
+
+
+def pair_undos(group: dict, groups: list[dict]) -> list[tuple[dict, dict]]:
+    """Return (change, its undo) pairs on this change's object, matched in time order.
+
+    Each change can be paired once: a revert cancels the change it reverts, so a later change that sets the same
+    value again (a revert of a revert) stands on its own and stays live."""
+    same = [g for g in groups if g.get("object") == group.get("object") and g["source"] != "gitops"]
+    same.sort(key=read_group_order)
+    open_changes: list[dict] = []
+    pairs: list[tuple[dict, dict]] = []
+    for change in same:
+        match = find_open_undone(change, open_changes)
+        if match is None:
+            open_changes.append(change)
+        else:
+            open_changes.remove(match)
+            pairs.append((match, change))
+    return pairs
+
+
+def find_open_undone(change: dict, open_changes: list[dict]) -> dict | None:
+    """Return the newest unpaired change that `change` restores, looking past changes to other fields only."""
+    names = collect_field_names(change)
+    for earlier in reversed(open_changes):
+        if restores(change, earlier):
+            return earlier
+        if names & collect_field_names(earlier) or not names:
+            return None
+    return None
+
+
+def find_undo_pair(group: dict, groups: list[dict], onset: int | None) -> tuple[str, dict] | None:
+    """Return ('undone', later) or ('restores', earlier) when this change and another on the same object cancel out
+    and both happened before the onset (or, with no onset, both are in the record); a change undone before the failure began cannot have caused it."""
+    last = onset if onset is not None else max((g["minute"] for g in groups if g["minute"] is not None), default=0) + 1
+    for earlier, later in pair_undos(group, groups):
+        if group is not earlier and group is not later:
+            continue
+        minutes = [earlier["minute"], later["minute"]]
+        if all(m is not None and m < last for m in minutes):
+            return ("undone", later) if earlier is group else ("restores", earlier)
+    return None

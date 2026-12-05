@@ -1,0 +1,3174 @@
+{
+ "started": "2026-12-05 05:55",
+ "seconds": 47.3,
+ "counts": {
+  "cases": 91,
+  "pass": 87,
+  "with_real_mismatch": 4,
+  "crash": 0,
+  "with_debatable_only": 19,
+  "oracle_self_check_failed": 0,
+  "by_class": {
+   "R12 verdict": 4
+  }
+ },
+ "suspects": {
+  "boundary": [
+   "backend/app/domain/slo72.py:378",
+   "exact-factor boundary: all 24 A cases pass on the working copy because check_tier_at now uses slo.reaches(); HEAD (c00fc12) still has the bare `<`, which reads exactly 14.4x as 14.3999... (quiet) at 99.9% and 99%: the fix must be committed"
+  ],
+  "no_data_alert_missing": [
+   "backend/app/domain/slo72.py:452",
+   "find_gap_minutes only treats `value is None` as a gap; counters.running_total also turns NaN/inf/str/bool into gaps, and a series shorter than the others is cut by zip in add_totals (backend/app/domain/counters.py:63) with no gap at all"
+  ],
+  "evaluated_minute": [
+   "backend/app/domain/counters.py:63",
+   "add_totals zips running totals, so the SLI silently ends at the shortest series; last_valid_minute then reports that minute as 'now'"
+  ],
+  "burn_value": [
+   "backend/app/domain/counters.py:87",
+   "increase() reads totals[start] even when the start sample is a missed scrape (forward-filled), so the window silently reaches back to the last sample before the gap"
+  ],
+  "r12": [
+   "backend/app/domain/recovery.py:?",
+   "symptom_resolved = burn < 1.0 on a window whose total may be 0 (no samples, or no traffic): ratio 0 -> burn 0 -> resolved; and cause_removed treats a missing post-revert sample as 'flat' (backend/app/domain/recovery.py:111)"
+  ],
+  "crash": [
+   "see traceback",
+   ""
+  ]
+ },
+ "rows": [
+  {
+   "id": "A-obj0.99-t1-at",
+   "group": "A boundary",
+   "description": "constant 14400/100000 errors per minute = exactly 14.4x at 0.99",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 866
+  },
+  {
+   "id": "A-obj0.99-t1-below",
+   "group": "A boundary",
+   "description": "constant 14399/100000 errors per minute = just below 14.4x",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 774
+  },
+  {
+   "id": "A-obj0.99-t2-at",
+   "group": "A boundary",
+   "description": "constant 6000/100000 errors per minute = exactly 6x at 0.99",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 756
+  },
+  {
+   "id": "A-obj0.99-t2-below",
+   "group": "A boundary",
+   "description": "constant 5999/100000 errors per minute = just below 6x",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 619
+  },
+  {
+   "id": "A-obj0.99-t3-at",
+   "group": "A boundary",
+   "description": "constant 3000/100000 errors per minute = exactly 3x at 0.99",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 598
+  },
+  {
+   "id": "A-obj0.99-t3-below",
+   "group": "A boundary",
+   "description": "constant 2999/100000 errors per minute = just below 3x",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 531
+  },
+  {
+   "id": "A-obj0.99-t4-at",
+   "group": "A boundary",
+   "description": "constant 1000/100000 errors per minute = exactly 1x at 0.99",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 592
+  },
+  {
+   "id": "A-obj0.99-t4-below",
+   "group": "A boundary",
+   "description": "constant 999/100000 errors per minute = just below 1x",
+   "objective": 0.99,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 605
+  },
+  {
+   "id": "A-obj0.999-t1-at",
+   "group": "A boundary",
+   "description": "constant 1440/100000 errors per minute = exactly 14.4x at 0.999",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 1008
+  },
+  {
+   "id": "A-obj0.999-t1-below",
+   "group": "A boundary",
+   "description": "constant 1439/100000 errors per minute = just below 14.4x",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 643
+  },
+  {
+   "id": "A-obj0.999-t2-at",
+   "group": "A boundary",
+   "description": "constant 600/100000 errors per minute = exactly 6x at 0.999",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 799
+  },
+  {
+   "id": "A-obj0.999-t2-below",
+   "group": "A boundary",
+   "description": "constant 599/100000 errors per minute = just below 6x",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 771
+  },
+  {
+   "id": "A-obj0.999-t3-at",
+   "group": "A boundary",
+   "description": "constant 300/100000 errors per minute = exactly 3x at 0.999",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 712
+  },
+  {
+   "id": "A-obj0.999-t3-below",
+   "group": "A boundary",
+   "description": "constant 299/100000 errors per minute = just below 3x",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 510
+  },
+  {
+   "id": "A-obj0.999-t4-at",
+   "group": "A boundary",
+   "description": "constant 100/100000 errors per minute = exactly 1x at 0.999",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 498
+  },
+  {
+   "id": "A-obj0.999-t4-below",
+   "group": "A boundary",
+   "description": "constant 99/100000 errors per minute = just below 1x",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 445
+  },
+  {
+   "id": "A-obj0.9999-t1-at",
+   "group": "A boundary",
+   "description": "constant 144/100000 errors per minute = exactly 14.4x at 0.9999",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 653
+  },
+  {
+   "id": "A-obj0.9999-t1-below",
+   "group": "A boundary",
+   "description": "constant 143/100000 errors per minute = just below 14.4x",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 686
+  },
+  {
+   "id": "A-obj0.9999-t2-at",
+   "group": "A boundary",
+   "description": "constant 60/100000 errors per minute = exactly 6x at 0.9999",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 625
+  },
+  {
+   "id": "A-obj0.9999-t2-below",
+   "group": "A boundary",
+   "description": "constant 59/100000 errors per minute = just below 6x",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 597
+  },
+  {
+   "id": "A-obj0.9999-t3-at",
+   "group": "A boundary",
+   "description": "constant 30/100000 errors per minute = exactly 3x at 0.9999",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 585
+  },
+  {
+   "id": "A-obj0.9999-t3-below",
+   "group": "A boundary",
+   "description": "constant 29/100000 errors per minute = just below 3x",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 537
+  },
+  {
+   "id": "A-obj0.9999-t4-at",
+   "group": "A boundary",
+   "description": "constant 10/100000 errors per minute = exactly 1x at 0.9999",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 507
+  },
+  {
+   "id": "A-obj0.9999-t4-below",
+   "group": "A boundary",
+   "description": "constant 9/100000 errors per minute = just below 1x",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 458
+  },
+  {
+   "id": "B-t1-short_at",
+   "group": "B AND condition",
+   "description": "tier 1: short at (errors only inside the last 60 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 494
+  },
+  {
+   "id": "B-t1-short_below",
+   "group": "B AND condition",
+   "description": "tier 1: short below (errors only inside the last 60 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 482
+  },
+  {
+   "id": "B-t1-long_at",
+   "group": "B AND condition",
+   "description": "tier 1: long at (errors only inside the last 60 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 481
+  },
+  {
+   "id": "B-t1-long_below",
+   "group": "B AND condition",
+   "description": "tier 1: long below (errors only inside the last 60 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 537
+  },
+  {
+   "id": "B-t2-short_at",
+   "group": "B AND condition",
+   "description": "tier 2: short at (errors only inside the last 360 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 519
+  },
+  {
+   "id": "B-t2-short_below",
+   "group": "B AND condition",
+   "description": "tier 2: short below (errors only inside the last 360 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 546
+  },
+  {
+   "id": "B-t2-long_at",
+   "group": "B AND condition",
+   "description": "tier 2: long at (errors only inside the last 360 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 486
+  },
+  {
+   "id": "B-t2-long_below",
+   "group": "B AND condition",
+   "description": "tier 2: long below (errors only inside the last 360 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 467
+  },
+  {
+   "id": "B-t3-short_at",
+   "group": "B AND condition",
+   "description": "tier 3: short at (errors only inside the last 1440 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 530
+  },
+  {
+   "id": "B-t3-short_below",
+   "group": "B AND condition",
+   "description": "tier 3: short below (errors only inside the last 1440 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 517
+  },
+  {
+   "id": "B-t3-long_at",
+   "group": "B AND condition",
+   "description": "tier 3: long at (errors only inside the last 1440 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 460
+  },
+  {
+   "id": "B-t3-long_below",
+   "group": "B AND condition",
+   "description": "tier 3: long below (errors only inside the last 1440 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 469
+  },
+  {
+   "id": "B-t4-short_at",
+   "group": "B AND condition",
+   "description": "tier 4: short at (errors only inside the last 4319 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 512
+  },
+  {
+   "id": "B-t4-short_below",
+   "group": "B AND condition",
+   "description": "tier 4: short below (errors only inside the last 4319 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 511
+  },
+  {
+   "id": "B-t4-long_at",
+   "group": "B AND condition",
+   "description": "tier 4: long at (errors only inside the last 4319 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "firing"
+   },
+   "ms": 541
+  },
+  {
+   "id": "B-t4-long_below",
+   "group": "B AND condition",
+   "description": "tier 4: long below (errors only inside the last 4319 min)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'a burn is only acted on when a long window and a short window are burning together'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 470
+  },
+  {
+   "id": "C-good-reset-in-5m",
+   "group": "C resets",
+   "description": "good counter restarts from 0 two minutes before the end (inside every burn window)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 540
+  },
+  {
+   "id": "C-bad-reset-in-burn",
+   "group": "C resets",
+   "description": "error counter restarts 30 min before the end, inside the 1h burn window",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 432
+  },
+  {
+   "id": "C-reset-nonzero",
+   "group": "C resets",
+   "description": "good counter restarts to a non-zero value (5,000 + the minute's increase)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 435
+  },
+  {
+   "id": "C-multi-reset",
+   "group": "C resets",
+   "description": "good counter restarts every 500 minutes, error counter twice inside the incident",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 450
+  },
+  {
+   "id": "C-total-resets-error-not",
+   "group": "C resets",
+   "description": "the good (bulk of total) counter restarts at 4300 while the error counter does not: error cumulative > good cumulative afterwards",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 448
+  },
+  {
+   "id": "C-reset-at-window-start",
+   "group": "C resets",
+   "description": "error counter restarts exactly at the 1h and 5m window start samples",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 443
+  },
+  {
+   "id": "C-reset-inside-gap",
+   "group": "C resets",
+   "description": "good counter restarts while the scrape is missing (2 nulls, restart in between)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 453
+  },
+  {
+   "id": "C-reset-to-zero",
+   "group": "C resets",
+   "description": "good counter restarts to exactly 0, then grows",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 446
+  },
+  {
+   "id": "C-latency-inf-resets",
+   "group": "C resets",
+   "description": "latency histogram: the +Inf bucket restarts, le=300 does not (le=300 > +Inf after)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8: 'Evaluate SLOs over 72 h of 1-minute counters: all four tiers, counter resets, a scrape gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 710
+  },
+  {
+   "id": "D-trailing-gap",
+   "group": "D gaps",
+   "description": "incident firing, then the last 3 scrapes of every series are missing",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 4316, data window ends at 4319",
+     "minutes": 3,
+     "example": {
+      "platform_firing_now": [
+       1
+      ],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4316,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 505
+  },
+  {
+   "id": "D-last-sample-null",
+   "group": "D gaps",
+   "description": "only the very last sample of the error series is missing",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 4318, data window ends at 4319",
+     "minutes": 1,
+     "example": {
+      "platform_firing_now": [
+       1
+      ],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4318,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 468
+  },
+  {
+   "id": "D-leading-gap",
+   "group": "D gaps",
+   "description": "the first 10 scrapes of every series are missing",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier1:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 10,
+      "tier": 1,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "no_data",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "0",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "None",
+       "None"
+      ],
+      "platform_long_counts": [
+       "0",
+       "0"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 574
+  },
+  {
+   "id": "D-gap-over-onset",
+   "group": "D gaps",
+   "description": "scrape gap 4258-4263 covers the incident onset (4260)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier1:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4264,
+      "tier": 1,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "1.666666667",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "1.666666667",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "10000",
+       "6000000"
+      ],
+      "platform_long_counts": [
+       "10000",
+       "6000000"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 453
+  },
+  {
+   "id": "D-gap-bad-only",
+   "group": "D gaps",
+   "description": "only the error series misses minutes 4300-4304 (good present)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier1:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4305,
+      "tier": 1,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "15.33333333",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "15.33333333",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "92000",
+       "6000000"
+      ],
+      "platform_long_counts": [
+       "92000",
+       "6000000"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 456
+  },
+  {
+   "id": "D-gap-unrelated",
+   "group": "D gaps",
+   "description": "a series of another service misses 2 scrapes; the SLI's own series are complete",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "no_data_alert_extra",
+     "what": "no-data alert where every SLI series has data",
+     "minutes": 2,
+     "example": {
+      "first": 1000,
+      "last": 1001
+     },
+     "why": "a gap in a series outside the SLI; one alert per scrape is the research note's rule"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 455
+  },
+  {
+   "id": "D-half-scrapes",
+   "group": "D gaps",
+   "description": "every other scrape missing over the last 6 hours",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 4318, data window ends at 4319",
+     "minutes": 1,
+     "example": {
+      "platform_firing_now": [
+       1
+      ],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4318,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 425
+  },
+  {
+   "id": "D-long-gap-window-start",
+   "group": "D gaps",
+   "description": "1000-minute scrape gap 3000-3999; 20x errors from 4000 on; at 4004 the 1h/6h/1d windows start inside the gap",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier1:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4000,
+      "tier": 1,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "no_data",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "0",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "None",
+       "None"
+      ],
+      "platform_long_counts": [
+       "0",
+       "0"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    },
+    {
+     "kind": "tier_state",
+     "what": "tier2:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4000,
+      "tier": 2,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "no_data",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "0",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "None",
+       "None"
+      ],
+      "platform_long_counts": [
+       "0",
+       "0"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    },
+    {
+     "kind": "tier_state",
+     "what": "tier3:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4000,
+      "tier": 3,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "0.01388888889",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "0.01388888889",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "2000",
+       "144000000"
+      ],
+      "platform_long_counts": [
+       "2000",
+       "144000000"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    },
+    {
+     "kind": "tier_state",
+     "what": "tier4:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4000,
+      "tier": 4,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "0.005",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "0.005",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "2000",
+       "400000000"
+      ],
+      "platform_long_counts": [
+       "2000",
+       "400000000"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1,
+    2
+   ],
+   "minutes_compared": 1783,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 662
+  },
+  {
+   "id": "E-flat-zero",
+   "group": "E traffic",
+   "description": "no traffic at all for 72 h (every counter flat at 0)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "burn_value",
+     "what": "5m burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "burn_value",
+     "what": "30m burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "burn_value",
+     "what": "1h burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "burn_value",
+     "what": "2h burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "burn_value",
+     "what": "6h burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "burn_value",
+     "what": "1d burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "burn_value",
+     "what": "3d burn on 0/0 traffic",
+     "minutes": 1,
+     "example": {
+      "platform": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests shown as burn 0.0, not 'no traffic'"
+    },
+    {
+     "kind": "occurrences_zero_traffic",
+     "what": "Occurrences SLI with 0 requests",
+     "minutes": 1,
+     "example": {
+      "platform_sli": 1.0,
+      "platform_burn": 0.0,
+      "oracle": "undefined (0/0)"
+     },
+     "why": "0 requests reported as 100% availability"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 403
+  },
+  {
+   "id": "E-one-failed-request",
+   "group": "E traffic",
+   "description": "no traffic except one failed request 3 minutes before the end",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8 'a low-traffic guard' (rule itself: research note section 6) + FAQ 'a burn at any of the four tiers produces a visible, recorded decision rather than silence'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "oracle_states_now": {
+    "1": "suppressed",
+    "2": "suppressed",
+    "3": "suppressed",
+    "4": "suppressed"
+   },
+   "ms": 385
+  },
+  {
+   "id": "E-low-traffic-outage-0.999",
+   "group": "E traffic",
+   "description": "1 request/min, every request fails for the last 2 h (120 of 120), objective 0.999",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987 R8 'a low-traffic guard' (rule itself: research note section 6) + FAQ 'a burn at any of the four tiers produces a visible, recorded decision rather than silence'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "guard_suppresses_real_burn",
+     "what": "tier 1 suppressed at the end",
+     "minutes": 1,
+     "example": {
+      "long_window_bad": "60",
+      "long_window_total": "60",
+      "min_requests": 70
+     },
+     "why": "the guard counts requests, not failures: many failures still held back (recorded as 'suppressed', so not silence)"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [
+    1
+   ],
+   "oracle_states_now": {
+    "1": "suppressed",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 489
+  },
+  {
+   "id": "E-low-traffic-outage-0.9999",
+   "group": "E traffic",
+   "description": "1 request/min, every request fails for the last 2 h (120 of 120), objective 0.9999",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md l.1987 R8 'a low-traffic guard' (rule itself: research note section 6) + FAQ 'a burn at any of the four tiers produces a visible, recorded decision rather than silence'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "guard_suppresses_real_burn",
+     "what": "tier 1 suppressed at the end",
+     "minutes": 1,
+     "example": {
+      "long_window_bad": "60",
+      "long_window_total": "60",
+      "min_requests": 695
+     },
+     "why": "the guard counts requests, not failures: many failures still held back (recorded as 'suppressed', so not silence)"
+    },
+    {
+     "kind": "guard_suppresses_real_burn",
+     "what": "tier 2 suppressed at the end",
+     "minutes": 1,
+     "example": {
+      "long_window_bad": "120",
+      "long_window_total": "360",
+      "min_requests": 1667
+     },
+     "why": "the guard counts requests, not failures: many failures still held back (recorded as 'suppressed', so not silence)"
+    },
+    {
+     "kind": "guard_suppresses_real_burn",
+     "what": "tier 3 suppressed at the end",
+     "minutes": 1,
+     "example": {
+      "long_window_bad": "120",
+      "long_window_total": "1440",
+      "min_requests": 3334
+     },
+     "why": "the guard counts requests, not failures: many failures still held back (recorded as 'suppressed', so not silence)"
+    },
+    {
+     "kind": "guard_suppresses_real_burn",
+     "what": "tier 4 suppressed at the end",
+     "minutes": 1,
+     "example": {
+      "long_window_bad": "120",
+      "long_window_total": "4319",
+      "min_requests": 10000
+     },
+     "why": "the guard counts requests, not failures: many failures still held back (recorded as 'suppressed', so not silence)"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "oracle_states_now": {
+    "1": "suppressed",
+    "2": "suppressed",
+    "3": "suppressed",
+    "4": "suppressed"
+   },
+   "ms": 477
+  },
+  {
+   "id": "E-diurnal-tier2-exact",
+   "group": "E traffic",
+   "description": "diurnal traffic 1,000-6,000/min, errors exactly 0.6% every minute (= 6x at 99.9%)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 670
+  },
+  {
+   "id": "E-diurnal-baseline",
+   "group": "E traffic",
+   "description": "diurnal traffic, 0.03% errors (0.3x): nothing may fire",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 594
+  },
+  {
+   "id": "F-same-data-0.99",
+   "group": "F objective",
+   "description": "0.8% errors for the last 400 minutes, objective 0.99 (same data each time)",
+   "objective": 0.99,
+   "statement": "PROBLEM.md section 5 R1: 'change the objective from 99.9% to 99% and see ... the burn rate and the tier decisions recompute'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 512
+  },
+  {
+   "id": "F-same-data-0.999",
+   "group": "F objective",
+   "description": "0.8% errors for the last 400 minutes, objective 0.999 (same data each time)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md section 5 R1: 'change the objective from 99.9% to 99% and see ... the burn rate and the tier decisions recompute'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    2
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "firing",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 490
+  },
+  {
+   "id": "F-same-data-0.9999",
+   "group": "F objective",
+   "description": "0.8% errors for the last 400 minutes, objective 0.9999 (same data each time)",
+   "objective": 0.9999,
+   "statement": "PROBLEM.md section 5 R1: 'change the objective from 99.9% to 99% and see ... the burn rate and the tier decisions recompute'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 527
+  },
+  {
+   "id": "E-uo-only-incident",
+   "group": "E traffic",
+   "description": "failures only as reporter=source 503 UO (3% for 30 min) plus a 0.003% 500 baseline",
+   "objective": 0.999,
+   "statement": "PROBLEM.md ~l.1557 FAQ: 'page at 14.4x sustained over a 1-hour and a 5-minute window together, 6x ... 3x ... or 1x'; section 5 R1 table + 'Tier 1 fires at 14.4x'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 477
+  },
+  {
+   "id": "G-all-short-3000",
+   "group": "G length",
+   "description": "every series stops at 3000 samples, window says 4320",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 2999, data window ends at 4319",
+     "minutes": 1320,
+     "example": {
+      "platform_firing_now": [],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 2999,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 336
+  },
+  {
+   "id": "G-all-long-5000",
+   "group": "G length",
+   "description": "every series has 5000 samples, window says 4320",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1151,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4999,
+   "oracle_now": 4999,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 506
+  },
+  {
+   "id": "G-bad-short-by-20",
+   "group": "G length",
+   "description": "the error series lacks its last 20 samples (incident minutes)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 4299, data window ends at 4319",
+     "minutes": 20,
+     "example": {
+      "platform_firing_now": [],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4299,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 458
+  },
+  {
+   "id": "G-good-short-by-20",
+   "group": "G length",
+   "description": "the good series lacks its last 20 samples",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 4299, data window ends at 4319",
+     "minutes": 20,
+     "example": {
+      "platform_firing_now": [],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4299,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 554
+  },
+  {
+   "id": "G-empty-series",
+   "group": "G length",
+   "description": "the error series has an empty values list",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 0, data window ends at 4319",
+     "minutes": 4319,
+     "example": {
+      "platform_firing_now": [],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 0,
+   "oracle_now": 4319,
+   "platform_firing_now": [],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 188
+  },
+  {
+   "id": "G-tiny-30-points",
+   "group": "G length",
+   "description": "a 30-minute file (points=30), 50% errors",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "minutes_compared": 30,
+   "warmup_minutes": 95,
+   "platform_evaluated_minute": 29,
+   "oracle_now": 29,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "firing",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 10
+  },
+  {
+   "id": "H-nan-in-bad",
+   "group": "H garbage",
+   "description": "error series NaN at minutes 4300-4304",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier1:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4305,
+      "tier": 1,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "15.33333333",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "15.33333333",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "92000",
+       "6000000"
+      ],
+      "platform_long_counts": [
+       "92000",
+       "6000000"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 566
+  },
+  {
+   "id": "H-string-in-bad",
+   "group": "H garbage",
+   "description": "error series holds strings ('123') at 4300-4304",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier1:no_data->quiet",
+     "minutes": 1,
+     "example": {
+      "minute": 4305,
+      "tier": 1,
+      "oracle": "no_data",
+      "platform": "quiet",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "15.33333333",
+      "oracle_short_burn": "no_data",
+      "platform_long_burn": "15.33333333",
+      "platform_short_burn": "0",
+      "oracle_long_counts": [
+       "92000",
+       "6000000"
+      ],
+      "platform_long_counts": [
+       "92000",
+       "6000000"
+      ]
+     },
+     "why": "the window holds one sample (first scrape after a gap): Prometheus returns nothing, the platform reaches back across the gap"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 529
+  },
+  {
+   "id": "H-inf-in-good",
+   "group": "H garbage",
+   "description": "good series +inf at minute 4310",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 705
+  },
+  {
+   "id": "H-bool-in-good",
+   "group": "H garbage",
+   "description": "good series True at minute 4310",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 511
+  },
+  {
+   "id": "H-negative-in-good",
+   "group": "H garbage",
+   "description": "good series -5 at minute 4310 (impossible for a counter)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 455
+  },
+  {
+   "id": "H-nan-last",
+   "group": "H garbage",
+   "description": "NaN as the very last error sample",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "evaluated_minute",
+     "what": "platform evaluates at minute 4318, data window ends at 4319",
+     "minutes": 1,
+     "example": {
+      "platform_firing_now": [
+       1
+      ],
+      "oracle_states_at_window_end": {
+       "1": "no_data",
+       "2": "no_data",
+       "3": "no_data",
+       "4": "no_data"
+      },
+      "no_data_alert_covers_end": true
+     },
+     "why": "stale tiers shown as 'now' while a no-data alert is up"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4318,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "no_data",
+    "2": "no_data",
+    "3": "no_data",
+    "4": "no_data"
+   },
+   "ms": 453
+  },
+  {
+   "id": "H-float-counters",
+   "group": "H garbage",
+   "description": "float counters (every sample x0.5: 49000.0, 1000.0 per minute)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 896
+  },
+  {
+   "id": "H-huge-ints",
+   "group": "H garbage",
+   "description": "counters start at 2^60 (int increments stay exact in JSON)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    1
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    1
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "firing",
+    "2": "quiet",
+    "3": "quiet",
+    "4": "quiet"
+   },
+   "ms": 456
+  },
+  {
+   "id": "H-float-tier2-boundary",
+   "group": "H garbage",
+   "description": "float increments 99.4 good / 0.6 bad per minute (decimal 6x at 99.9%)",
+   "objective": 0.999,
+   "statement": "PROBLEM.md l.1987-1989 R8 'a scrape gap' / judges see 'No-data alert during the gap'",
+   "mismatches": [],
+   "debatable": [
+    {
+     "kind": "tier_state",
+     "what": "tier2:quiet->firing",
+     "minutes": 853,
+     "example": {
+      "minute": 35,
+      "tier": 2,
+      "oracle": "quiet",
+      "platform": "firing",
+      "oracle_sli_known": true,
+      "oracle_long_burn": "6",
+      "oracle_short_burn": "6",
+      "platform_long_burn": "6",
+      "platform_short_burn": "6",
+      "oracle_long_counts": [
+       "21",
+       "3500"
+      ],
+      "platform_long_counts": [
+       "21",
+       "3500"
+      ]
+     },
+     "why": "binary floats make the exact ratio a hair below 6x; the platform's 1e-9 tolerance (slo.reaches) returns the decimal answer the data intends"
+    }
+   ],
+   "crash": null,
+   "oracle_firing_at_check_minute": [
+    3,
+    4
+   ],
+   "minutes_compared": 1054,
+   "warmup_minutes": 155,
+   "platform_evaluated_minute": 4319,
+   "oracle_now": 4319,
+   "platform_firing_now": [
+    2,
+    3,
+    4
+   ],
+   "platform_suppressed_now": [],
+   "oracle_states_now": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "firing",
+    "4": "firing"
+   },
+   "ms": 1283
+  },
+  {
+   "id": "R-clean",
+   "group": "R recovery (R12)",
+   "description": "errors stop at the revert, traffic normal",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "verdict": "recovered",
+    "hold_burn": "0.02999910003"
+   },
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "recovered",
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold_burn": 0.029999100026999164,
+    "next_step": null,
+    "symptom_reason": "orders-api availability at the end of the hold, points 4310-4319 (10 min after the sync): 0.00% errors, burn 0.0x (measured on fixture)"
+   }
+  },
+  {
+   "id": "R-persists",
+   "group": "R recovery (R12)",
+   "description": "dependency 503s continue (2.5x more) after the revert",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": false,
+    "symptom_resolved": false,
+    "verdict": "cause_present",
+    "hold_burn": "50.02849915"
+   },
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "cause_present",
+    "cause_removed": false,
+    "symptom_resolved": false,
+    "hold_burn": 50.028499145025606,
+    "next_step": null,
+    "symptom_reason": "orders-api availability at the end of the hold, points 4310-4319 (10 min after the sync): 5.00% errors, burn 50.0x (measured on fixture)"
+   }
+  },
+  {
+   "id": "R-all_null_after",
+   "group": "R recovery (R12)",
+   "description": "every series stops being scraped 2 minutes after the revert (to the end)",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": null,
+    "symptom_resolved": null,
+    "verdict": "unknown",
+    "hold_burn": "no_data"
+   },
+   "mismatches": [
+    {
+     "kind": "r12_cause_removed",
+     "what": "cause_removed: platform decided on missing / no data (oracle: unknown)",
+     "minutes": 1,
+     "example": {
+      "platform": true,
+      "oracle": null
+     }
+    },
+    {
+     "kind": "r12_verdict",
+     "what": "verdict",
+     "minutes": 1,
+     "example": {
+      "platform": "no_data",
+      "oracle": "unknown"
+     }
+    }
+   ],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "no_data",
+    "cause_removed": true,
+    "symptom_resolved": null,
+    "hold_burn": null,
+    "next_step": null,
+    "symptom_reason": null
+   }
+  },
+  {
+   "id": "R-cause_null_after",
+   "group": "R recovery (R12)",
+   "description": "only the cause series (503 UO) stops being scraped right after the revert",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": null,
+    "symptom_resolved": null,
+    "verdict": "unknown",
+    "hold_burn": "no_data"
+   },
+   "mismatches": [
+    {
+     "kind": "r12_cause_removed",
+     "what": "cause_removed: platform decided on missing / no data (oracle: unknown)",
+     "minutes": 1,
+     "example": {
+      "platform": true,
+      "oracle": null
+     }
+    },
+    {
+     "kind": "r12_verdict",
+     "what": "verdict",
+     "minutes": 1,
+     "example": {
+      "platform": "no_data",
+      "oracle": "unknown"
+     }
+    }
+   ],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "no_data",
+    "cause_removed": true,
+    "symptom_resolved": null,
+    "hold_burn": null,
+    "next_step": null,
+    "symptom_reason": null
+   }
+  },
+  {
+   "id": "R-zero_traffic_after",
+   "group": "R recovery (R12)",
+   "description": "all traffic stops after the revert (counters flat, no requests at all)",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": true,
+    "symptom_resolved": null,
+    "verdict": "unknown",
+    "hold_burn": "no_traffic"
+   },
+   "mismatches": [
+    {
+     "kind": "r12_verdict",
+     "what": "verdict",
+     "minutes": 1,
+     "example": {
+      "platform": "no_data",
+      "oracle": "unknown"
+     }
+    }
+   ],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "no_data",
+    "cause_removed": true,
+    "symptom_resolved": null,
+    "hold_burn": null,
+    "next_step": null,
+    "symptom_reason": null
+   }
+  },
+  {
+   "id": "R-hold_exactly_1x",
+   "group": "R recovery (R12)",
+   "description": "hold window error ratio exactly 0.1% = burn exactly 1.0 at 99.9%",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": true,
+    "symptom_resolved": false,
+    "verdict": "cause_removed_symptom_persists",
+    "hold_burn": "1"
+   },
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "cause_removed_symptom_persists",
+    "cause_removed": true,
+    "symptom_resolved": false,
+    "hold_burn": 0.9999999999999991,
+    "next_step": null,
+    "symptom_reason": "orders-api availability at the end of the hold, points 4310-4319 (10 min after the sync): 0.10% errors, burn 1.0x (measured on fixture)"
+   }
+  },
+  {
+   "id": "R-hold_null",
+   "group": "R recovery (R12)",
+   "description": "every series is missing for the whole 10-minute hold window",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": null,
+    "symptom_resolved": null,
+    "verdict": "unknown",
+    "hold_burn": "no_data"
+   },
+   "mismatches": [
+    {
+     "kind": "r12_cause_removed",
+     "what": "cause_removed: platform decided on missing / no data (oracle: unknown)",
+     "minutes": 1,
+     "example": {
+      "platform": true,
+      "oracle": null
+     }
+    },
+    {
+     "kind": "r12_verdict",
+     "what": "verdict",
+     "minutes": 1,
+     "example": {
+      "platform": "no_data",
+      "oracle": "unknown"
+     }
+    }
+   ],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "no_data",
+    "cause_removed": true,
+    "symptom_resolved": null,
+    "hold_burn": null,
+    "next_step": null,
+    "symptom_reason": null
+   }
+  },
+  {
+   "id": "R-uo_reset_nonzero",
+   "group": "R recovery (R12)",
+   "description": "the UO counter restarts after the revert and already counts 5 new failures",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": false,
+    "symptom_resolved": true,
+    "verdict": "cause_present",
+    "hold_burn": "0.02999910003"
+   },
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "cause_present",
+    "cause_removed": false,
+    "symptom_resolved": true,
+    "hold_burn": 0.029999100026999164,
+    "next_step": null,
+    "symptom_reason": "orders-api availability at the end of the hold, points 4310-4319 (10 min after the sync): 0.00% errors, burn 0.0x (measured on fixture)"
+   }
+  },
+  {
+   "id": "R-uo_reset_zero",
+   "group": "R recovery (R12)",
+   "description": "the UO counter restarts to 0 after the revert and stays flat",
+   "statement": "PROBLEM.md l.2016 R12: 'Record cause removed and symptom resolved separately, using the R8 evaluator with a hold period'",
+   "oracle": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "verdict": "recovered",
+    "hold_burn": "0.02999910003"
+   },
+   "mismatches": [],
+   "debatable": [],
+   "crash": null,
+   "platform": {
+    "verdict": "recovered",
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold_burn": 0.029999100026999164,
+    "next_step": null,
+    "symptom_reason": "orders-api availability at the end of the hold, points 4310-4319 (10 min after the sync): 0.00% errors, burn 0.0x (measured on fixture)"
+   }
+  }
+ ]
+}

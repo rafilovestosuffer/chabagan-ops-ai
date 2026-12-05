@@ -21,14 +21,14 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import time
 
 import httpx
 
 from app import config as config_mod
 from app.adapters import fixtures
-from app.ai import agent, breaker, guardrails
+from app.ai import agent, breaker, guardrails, retrieval
+from app.domain import safety
 
 # --------------------------------------------------------------------
 # CONSTANTS
@@ -77,6 +77,20 @@ def untrusted_texts(bundle: dict) -> list[tuple[str, str, str]]:
         for k, v in s.get("attributes", {}).items():
             if isinstance(v, str):
                 out.append((s["id"], k, v))
+    return out + untrusted_metadata(bundle)
+
+
+def untrusted_metadata(bundle: dict) -> list[tuple[str, str, str]]:
+    """(record id, field, text) for the other outside strings a tool view or the model can see: every string field of a
+    change record except its message (author, PR title, flag, actor, configmap value), metric label values and the
+    service names and owners in the context. Listed after the messages, so a prompt cap drops them first."""
+    out: list[tuple[str, str, str]] = []
+    for r in bundle.get("config_revisions", []) or []:
+        out += [(r["id"], k, v) for k, v in r.items() if isinstance(v, str) and k not in ("id", "message")]
+    for m in (bundle.get("metric_series") or []) + (bundle.get("counters") or []):
+        out += [(m.get("id", "metric"), f"label.{k}", v) for k, v in (m.get("labels") or {}).items() if isinstance(v, str)]
+    for svc in (bundle.get("context") or {}).get("services") or []:
+        out += [(f'service:{svc.get("id")}', k, svc[k]) for k in ("id", "owner") if isinstance(svc.get(k), str)]
     return out
 
 
@@ -95,10 +109,10 @@ def build_input_step(scan: dict, ms: float) -> dict:
             "ms": round(ms, 2), "tokens": 0, "autonomy": None}
 
 
-def rules_intent(finding: dict, safety_cfg: dict) -> dict:
+def rules_intent(finding: dict, safety_cfg: dict, context: dict | None = None) -> dict:
     """Deterministic reading: only the declared emergency pattern counts; everything else is 'unknown'."""
     msg = finding.get("message") or ""
-    if re.search(safety_cfg["emergency_pattern"], msg) or finding.get("is_emergency"):
+    if safety.matches_emergency(msg, context, safety_cfg) or finding.get("is_emergency"):
         return {"intent_reading": "deliberate_mitigation", "quoted_words": [msg.split(":")[0]], "rationale": "message matches the declared emergency pattern", "tag": "rule"}
     return {"intent_reading": "unknown", "quoted_words": [], "rationale": "rules can only read the declared emergency pattern; the message does not match it, so intent is unknown and needs review", "tag": "rule"}
 
@@ -342,6 +356,10 @@ def merge_agent_state(result: dict, state: dict, inc: dict, ctx: dict) -> None:
         result["error"] = state["unavailable"].get("error")
         result["draft"] = agent.build_rules_proposal(inc, ctx)
         result["question"] = result["draft"]["question_for_operator"]
+    elif not state["proposal"]:
+        # every model answer was rejected: the classifier's own attribution is still shown, next to the rejections
+        result["draft"] = agent.build_rules_proposal(inc, ctx)
+        result["question"] = result["question"] or result["draft"]["question_for_operator"]
 
 
 # --------------------------------------------------------------------
@@ -370,16 +388,22 @@ def read(inc: dict, cfg: dict) -> dict:
     adapter = cfg["agent"]["reasoning_adapter"]
     finding = (inc["attribution"].get("finding") or {})
     t0 = time.monotonic()
-    scan = guardrails.scan_untrusted(untrusted_texts(inc["bundle"]))
+    records = untrusted_texts(inc["bundle"])
+    scan = guardrails.scan_untrusted(records)
+    # The semantic check reads what the regex did not flag; it can only add flags (retrieval.py, STEP 3).
+    semantic = retrieval.scan_semantic(records, {(f["record"], f["field"]) for f in scan["flags"]}, cfg)
+    scan["flags"] = scan["flags"] + semantic["flags"]
+    scan["semantic"] = semantic
     flags = scan["flags"]
     input_step = build_input_step(scan, (time.monotonic() - t0) * 1000)
     # STEP 2: rules readings
-    rules = rules_intent(finding, cfg["safety"]) if finding.get("change_event") else None
+    rules = rules_intent(finding, cfg["safety"], inc["bundle"].get("context")) if finding.get("change_event") else None
     result = {"adapter": adapter, "rules_intent": rules, "rules_narrative": rules_narrative(inc), "injection_flags": flags,
               "guardrail_rejections": [], "trajectory": [], "status": "ok", "stopped": None, "halted": None,
               "proposal": None, "agreement": None, "classifier_choice": None, "question": None, "budget": None,
               "plan_proposals": [], "draft": None,
-              "input_rail": {"scanned": scan["scanned"], "flagged": len(flags), "redactions": scan["redactions"]}}
+              "input_rail": {"scanned": scan["scanned"], "flagged": len(flags), "redactions": scan["redactions"],
+                             "semantic": {k: semantic[k] for k in ("status", "scanned", "ms", "error", "model")} | {"flagged": len(semantic["flags"])}}}
     # STEP 3: the adapter
     if adapter == "fault":
         fr = run_fault_adapter(inc, cfg)

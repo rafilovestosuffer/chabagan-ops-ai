@@ -67,11 +67,13 @@ default = "corrected"
 [reading.part1]
 fixtures = "fixtures"
 prior_period = "sustained"
+timing_check = "note"      # the as-written fixtures date the commit inside the failing window (erratum); note it, do not rule the change out
 page_tiers = [1, 2]        # FAQ allows a ticket tier only for tiers 3-4. With a sustained prior, base-file B (7x) crosses tier 2: a recorded decision
 
 [reading.corrected]
 fixtures = "fixtures/corrected"
 prior_period = "clean"
+timing_check = "rule_out"  # a change that landed after requests were already failing cannot be the cause
 page_tiers = [1, 2]        # erratum 11: tiers 3-4 usually raise a ticket
 
 # R8 evaluator for the 72 h Part II fixtures. The latency target was chosen on the shipped seed (20261203): it does
@@ -86,7 +88,8 @@ slice_threshold = 0.01         # a minute counts as good when at most 1% of its 
 human_change_hold_minutes = 30
 emergency_pattern = "^EMERGENCY-"
 # A principal is a bot or service account when its name matches one of these; otherwise it is a human.
-non_human_patterns = ["^ci-bot@", "bot@", "^svc-", "^system:serviceaccount:", "^argocd", "^flux"]
+# "bot" must be a whole word before the @ (ci-bot@, deploy.bot@, bot@): a person called talbot@ is a human.
+non_human_patterns = ["^ci-bot@", "(^|[-_.+])bot@", "^svc-", "^system:serviceaccount:", "^argocd", "^flux"]
 guards = ["prior_value_valid", "human_recency", "emergency", "ai_intent", "self_heal", "sync_window", "idempotency", "blast_radius", "autonomy", "approval"]
 # What the sync_window guard returns while a deny window blocks the owning controller: REQUIRE_APPROVAL or REFUSE.
 sync_window_decision = "REQUIRE_APPROVAL"
@@ -148,6 +151,20 @@ breaker_failure_threshold = 2
 breaker_open_seconds = 60
 max_actions_per_hour = 3
 approval_timeout_minutes = 10
+
+[retrieval]
+# Hand-built semantic retrieval (backend/app/ai/retrieval.py). It never decides: it adds an injection flag or a
+# precedent suggestion with its similarity and source. Set CHA_RETRIEVAL=off to switch it off (tests do).
+enabled = true
+model = "gemini-embedding-2"
+dimensions = 768
+endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/embeddings"
+timeout_seconds = 4
+max_batch = 50
+# Injection check: flag when the closest attack example is at least this similar AND beats the closest normal
+# example by the margin. Chosen on the dev split (docs/EVAL.md, retrieval section), never on the test split.
+injection_threshold = 0.71
+injection_margin = 0.01
 
 [roles]
 # role -> actions it may take (validation step 4 returns 403 naming the role that is needed)

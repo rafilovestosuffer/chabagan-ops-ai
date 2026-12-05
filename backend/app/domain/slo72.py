@@ -96,7 +96,7 @@ def describe_series(series_list: list[dict], role: str) -> list[dict]:
             "role": role,
             "name": series["name"],
             "labels": dict(series["labels"]),
-            "increase": totals[-1],
+            "increase": totals[-1] if totals else 0.0,
         })
     return described
 
@@ -228,11 +228,32 @@ def format_bucket_bound(threshold_ms: float) -> str:
     return str(threshold_ms)
 
 
+def choose_bucket_bound(doc: dict, service: str, threshold_ms: float) -> float | None:
+    """Return the threshold itself when it is a bucket bound, else the nearest lower bound (else the lowest one)."""
+    bounds = sorted(b for b in (counters_to_float(x) for x in list_latency_thresholds(doc, service)) if b is not None)
+    if not bounds or threshold_ms in bounds:
+        return threshold_ms if bounds else None
+    lower = [b for b in bounds if b <= threshold_ms]
+    return lower[-1] if lower else bounds[0]
+
+
+def counters_to_float(text: str) -> float | None:
+    """Return a bucket bound as a number, or None when it is not one."""
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
 def build_latency_sli(doc: dict, service: str, threshold_ms: float) -> Sli | None:
-    """Return the latency SLI (good = bucket le=threshold, total = le=+Inf), or None if no such bucket."""
+    """Return the latency SLI (good = bucket le=threshold, total = le=+Inf). When the threshold is not a bucket
+    bound the nearest lower bound is used and named; None only when the service has no latency buckets at all."""
     selector = {"reporter": "destination", "destination_service": service}
+    bound = choose_bucket_bound(doc, service, threshold_ms)
+    if bound is None:
+        return None
     under = counters.select(
-        doc["counters"], LATENCY_BUCKET_METRIC, {**selector, "le": format_bucket_bound(threshold_ms)}
+        doc["counters"], LATENCY_BUCKET_METRIC, {**selector, "le": format_bucket_bound(bound)}
     )
     everything = counters.select(doc["counters"], LATENCY_BUCKET_METRIC, {**selector, "le": INFINITE_BUCKET})
     if not under or not everything:
@@ -241,7 +262,10 @@ def build_latency_sli(doc: dict, service: str, threshold_ms: float) -> Sli | Non
     good, good_gaps = counters.totals_of(under, points)
     total, total_gaps = counters.totals_of(everything, points)
     used = describe_series(under, "good") + describe_series(everything, "total")
-    name = f"{service} latency under {format_bucket_bound(threshold_ms)} ms"
+    name = f"{service} latency under {format_bucket_bound(bound)} ms"
+    if bound != threshold_ms:
+        name += (f" (no bucket at the configured {format_bucket_bound(threshold_ms)} ms; nearest available bound "
+                 f"used; bounds: {', '.join(list_latency_thresholds(doc, service))})")
     return Sli(name, good, total, good_gaps | total_gaps, used, LATENCY_MIN_WINDOW_MINUTES)
 
 
@@ -263,8 +287,8 @@ def list_latency_thresholds(doc: dict, service: str) -> list[str]:
 
 def window_counts(sli: Sli, minute: int, window_minutes: int) -> tuple[float, float]:
     """Return (bad, total) in the window ending at `minute`, read from the reset-safe running totals."""
-    total = counters.increase(sli.total, minute, window_minutes)
-    good = counters.increase(sli.good, minute, window_minutes)
+    total = counters.increase(sli.total, minute, window_minutes, sli.gaps)
+    good = counters.increase(sli.good, minute, window_minutes, sli.gaps)
     # Latency buckets can show more requests under a threshold than in +Inf: clamp the ratio to [0, 1].
     bad = max(0.0, total - good)
     return bad, total
@@ -351,7 +375,7 @@ def check_tier_at(sli: Sli, minute: int, tier: slo.Tier, objective: float) -> st
     if long_burn is None or short_burn is None:
         return "no_data"
     # A tier fires only when the long AND the short window burn at the factor together (statement R1).
-    if long_burn < tier.factor or short_burn < tier.factor:
+    if not slo.reaches(long_burn, tier.factor) or not slo.reaches(short_burn, tier.factor):
         return "quiet"
     _, long_total = window_counts(sli, minute, tier.long_minutes)
     if long_total < minimum_requests(tier, objective):
@@ -426,11 +450,15 @@ def evaluate_ladder(doc: dict, sli: Sli, tiers: list[slo.Tier], objective: float
 
 
 def find_gap_minutes(doc: dict) -> set[int]:
-    """Return every minute at which any counter series has a missed scrape (null sample)."""
+    """Return every minute at which any counter series has a missed scrape: a null or unreadable sample (the same
+    rule as counters.running_total), or a sample missing because the series ends before the window does."""
     gaps: set[int] = set()
+    points = doc["window"].get("points") or 0
     for series in doc["counters"]:
-        for minute, value in enumerate(series["values"]):
-            if value is None:
+        values = list(series.get("values") or [])
+        values += [None] * (points - len(values))
+        for minute, value in enumerate(values):
+            if not counters.is_readable(value):
                 gaps.add(minute)
     return gaps
 
@@ -548,7 +576,7 @@ def compute_budget_consumed(doc: dict, sli: Sli, objective: float, now: int, bud
     window_minutes = doc["window"]["points"] * doc["window"]["step_seconds"] / 60
     scale = budget_days * 1440 / window_minutes
     data_length = format_window(int(window_minutes))
-    total = sli.total[-1] - sli.total[0]
+    total = sli.total[now] - sli.total[0]  # traffic and errors up to the same last valid minute
     bad = (sli.total[now] - sli.total[0]) - (sli.good[now] - sli.good[0])
     allowed = (1 - objective) * scale * total
     return {
@@ -708,6 +736,7 @@ def evaluate_latency(
         "first_overflow_by_counter": overflows,
         "latency_before_first_5xx": before,
         "series_used": sli.series_used,
+        "sli_name": sli.name,
     }
 
 

@@ -1,0 +1,458 @@
+{
+ "run_at": "2026-12-05 05:59",
+ "commit": "20c6ee3",
+ "label": "rules adapter; team labels mapped through each transform",
+ "sets": [
+  {
+   "name": "seed 1",
+   "about": "organizers' generator, new seed",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "seed 7",
+   "about": "organizers' generator, new seed",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "seed 42",
+   "about": "organizers' generator, new seed",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "seed 1234",
+   "about": "organizers' generator, new seed",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "seed 99999",
+   "about": "organizers' generator, new seed",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "rename services",
+   "about": "shipped fixtures, services",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "rename SHAs",
+   "about": "shipped fixtures, shas",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "reverse lists",
+   "about": "shipped fixtures, reverse",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "shift +5 weeks",
+   "about": "shipped fixtures, times",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "all four",
+   "about": "shipped fixtures, reverse, services, shas, times",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  },
+  {
+   "name": "seed 1 + all four",
+   "about": "new seed and all four transforms",
+   "summary": {
+    "precision": [
+     23,
+     23
+    ],
+    "abstention": [
+     4,
+     4
+    ],
+    "recall": [
+     23,
+     23
+    ],
+    "overall": [
+     27,
+     27
+    ]
+   },
+   "baseline": {
+    "precision": [
+     16,
+     26
+    ],
+    "abstention": [
+     1,
+     4
+    ],
+    "recall": [
+     16,
+     23
+    ],
+    "overall": [
+     17,
+     27
+    ]
+   },
+   "failed": []
+  }
+ ]
+}

@@ -87,8 +87,11 @@ def reopen(incident_id: str, actor: str, role: str, rationale: str) -> dict:
         service._authorise(cfg, role, "reopen")
         if inc["status"] != "RESOLVED":
             raise ApiError(409, "WRONG_STATUS", f"only a resolved incident can be reopened; it is {inc['status']}", f"current status: {inc['status']}")
-        inc.setdefault("earlier_closures", []).append({"closure": inc["closure"], "verification": inc["verification"]})
-        inc["closure"], inc["verification"] = None, None
+        # The approvals belong to the closed round. They are kept in the record but no longer count: after a reopen
+        # every action needs a fresh human approval, so an old approval can never run a second rollback.
+        inc.setdefault("earlier_closures", []).append({"closure": inc["closure"], "verification": inc["verification"],
+                                                       "approvals": inc.get("approvals", [])})
+        inc["closure"], inc["verification"], inc["approvals"], inc["chain"] = None, None, [], {}
         service._transition(conn, inc, "ATTRIBUTING", actor, role, f"reopened by {actor}: {rationale}")
         service._transition(conn, inc, "NEEDS_REVIEW", actor, role, "a human reviews the cause again; the earlier closure is kept")
         store.save_incident(conn, inc)
@@ -108,19 +111,39 @@ def rerun_evidence(incident_id: str, evidence_id: str) -> dict:
     inc = store.read_incident(incident_id)
     if not inc:
         raise ApiError(404, "UNKNOWN_INCIDENT", f"incident {incident_id} not found", "no identifier was substituted")
-    item = next((e for e in inc["attribution"].get("evidence", []) if e["id"] == evidence_id), None)
+    item = next((e for e in inc["attribution"].get("evidence", []) if e.get("id") == evidence_id), None)
+    if item is None and evidence_id in json.dumps(inc.get("attribution") or {}, default=str):
+        item = {"id": evidence_id, "cited_in": "attribution"}  # cited outside the evidence list (candidates, finding)
     if item is None:
         raise ApiError(404, "UNKNOWN_EVIDENCE", f"evidence {evidence_id} is not on {incident_id}", "no identifier was substituted")
     record = _find_record(inc["bundle"], evidence_id)
     digest = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()[:12] if record else None
     return {"evidence": item, "record": record, "found": record is not None, "recomputed_digest": digest,
             "query": item.get("query"), "backend": item.get("backend", "fixture"),
-            "note": "re-read from the stored telemetry of this incident" if record else "the record is no longer in the store: a gap"}
+            "note": "re-read from the stored telemetry of this incident" if record
+            else "the incident cites this record but its source data is missing from the store: a gap"}
 
 
 def _find_record(bundle: dict, evidence_id: str) -> dict | None:
-    for key in ("metric_series", "log_lines", "trace_spans", "config_revisions"):
-        for record in bundle.get(key) or []:
-            if record.get("id") == evidence_id or record.get("span_id") == evidence_id:
+    """Find the cited record in the known telemetry lists first, then in any other list of records in the bundle
+    (Part II change records live under other keys; a change ID is CHG-<sha or event>)."""
+    bare = evidence_id.removeprefix("CHG-").removeprefix("flag-")
+    known = ("metric_series", "log_lines", "trace_spans", "config_revisions")
+    keys = list(known) + [k for k in bundle if k not in known]
+    for key in keys:
+        records = bundle.get(key)
+        if not isinstance(records, list):
+            continue
+        for record in records:
+            if isinstance(record, dict) and _matches(record, evidence_id, bare):
                 return record
     return None
+
+
+def _matches(record: dict, evidence_id: str, bare: str) -> bool:
+    """A record matches by its ID, span ID, or (for changes) its commit SHA or change event."""
+    if evidence_id in (record.get("id"), record.get("span_id")):
+        return True
+    if not evidence_id.startswith("CHG-"):
+        return False
+    return any(str(record.get(f) or "").startswith(bare) for f in ("commit_sha", "change_event", "sha", "event_id") if record.get(f))

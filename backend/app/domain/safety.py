@@ -13,6 +13,9 @@ from app.domain import gitops
 
 LADDER = ["retry_with_backoff", "refresh", "circuit_break", "fall_back", "roll_back", "quarantine", "escalate"]
 LEVELS = ["L0", "L1", "L2", "L3"]
+# Actions that put back a value a change set. Each of them undoes (part of) somebody's change, so the recent-human
+# and emergency guards apply to all three; a circuit break restores the retry field of the change it targets.
+REVERTING = ("roll_back", "fall_back", "circuit_break")
 
 
 def action_hash(action: dict) -> str:
@@ -38,15 +41,24 @@ def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
     considered, actions = [], []
     n = 1
     if kind == "amplifier":
-        n = _add_retry_caps(f, default_channel, actions, n)
+        n = _add_retry_caps(f, default_channel, actions, n, considered)
     if kind in ("config_change", "upstream_down") or (kind == "amplifier"):
         if kind == "config_change":
             considered.append({"action": "retry_with_backoff", "why_not": "retries would add load to a pool that is already refusing connections"})
             considered.append({"action": "restart or scale the caller", "why_not": "the caller is the victim; restarting it adds load and does not change the limit"})
-        restore = {x["field"]: x["previous_value"] for x in f.get("fields", [])}
-        expect = {x["field"]: x["current_value"] for x in f.get("fields", [])}
+        restore = {x["field"]: x.get("previous_value") for x in f.get("fields", [])}
+        expect = {x["field"]: x.get("current_value") for x in f.get("fields", [])}
         args = {"set": restore, "expect_current": expect, "revert_of": f.get("change_event")}
         level = "roll_back"
+        unknown = find_unknown_values(restore)
+        if unknown or not restore:
+            # The change record does not say what the value was before: a rollback would write a guess. It is not
+            # proposed at all; the plan hands the incident to a human, who can supply the value.
+            what = ", ".join(unknown) or "any field"
+            considered.append({"action": "roll_back", "why_not": f"the previous value of {what} is not in the change record; a rollback cannot be built without it"})
+            actions.append(_action(n, "escalate", "human on call", {"to": (attribution.get("mode_info") or {}).get("owner")}, "idempotent",
+                                   "nothing to reverse", "none", "notification", "the previous value is unknown, so a human owns the fix"))
+            return {"actions": actions, "considered_not_proposed": considered}
         actions.append(_action(n, level, f["object"], args, "idempotent", "reversible: re-apply the current values", "1 object, the edge path through it", default_channel,
                                f'restore every field {f.get("change_event")} changed on {f["object"]}'))
         n += 1
@@ -73,11 +85,17 @@ def build_plan(attribution: dict, context: dict, default_channel: str) -> dict:
     return {"actions": actions, "considered_not_proposed": considered}
 
 
-def _add_retry_caps(finding: dict, channel: str, actions: list[dict], n: int) -> int:
+def _add_retry_caps(finding: dict, channel: str, actions: list[dict], n: int, considered: list[dict] | None = None) -> int:
     """Least invasive rung for a retry storm: circuit-break on the one route whose retry policy changed, by putting its
-    retry attempts back. One field on one route, idempotent and reversible, so it is allowlisted at L3."""
+    retry attempts back. One field on one route, idempotent and reversible, so it is allowlisted at L3. When the
+    previous value is unknown there is nothing to put back: the rung is listed as considered, never proposed."""
     for change in finding.get("fields", []):
         if "retries" not in change["field"]:
+            continue
+        if find_unknown_values({change["field"]: change.get("previous_value")}):
+            if considered is not None:
+                considered.append({"action": "circuit_break", "why_not": f'the previous value of {change["field"]} is unknown '
+                                   f'({change.get("previous_value")!r}); restoring it would set an unknown value'})
             continue
         route = change["field"].split(".")[0]
         args = {"set": {change["field"]: change["previous_value"]}, "expect_current": {change["field"]: change["current_value"]}}
@@ -99,14 +117,28 @@ def _minutes(a: datetime, b: datetime) -> float:
     return (a - b).total_seconds() / 60
 
 
+def find_unknown_values(values: dict | None) -> list[str]:
+    """Return the fields of a `set` map whose value is not known: missing, empty, or not a plain value."""
+    unknown = []
+    for field, value in (values or {}).items():
+        if value is None or isinstance(value, (dict, list)) or not str(value).strip() or str(value).strip().lower() in ("unknown", "null", "none", "nan"):
+            unknown.append(str(field) if field else "an unnamed field")
+    return unknown
+
+
 def guard_prior_value_valid(action, finding, env):
     if action["action"] == "roll_back" and finding.get("prior_value_invalid"):
         return "REFUSE", "the previous revision is also broken (a pool limit of 0 takes the upstream down); a rollback would not recover"
+    if action["action"] in ("roll_back", "circuit_break"):
+        unknown = find_unknown_values((action.get("args") or {}).get("set"))
+        if unknown:
+            return "REFUSE", ("the previous value of " + ", ".join(unknown) + " is not in the change record; a rollback would write an "
+                              "unknown value, so a human must supply it (edit the plan) or fix it by hand")
     return "ALLOW", "previous values are valid"
 
 
 def guard_human_recency(action, finding, env):
-    if action["action"] not in ("roll_back", "fall_back"):
+    if action["action"] not in REVERTING:
         return "ALLOW", "does not revert a human change"
     when = finding.get("committed_at")
     if not when:
@@ -115,15 +147,34 @@ def guard_human_recency(action, finding, env):
     age = _minutes(env["now"], max(times))
     if finding.get("author_type") == "unknown":
         return "REQUIRE_APPROVAL", "principal ambiguous: the author of the change could not be typed as human or service account"
-    if finding.get("author_type") == "human" and age < env["safety"]["human_change_hold_minutes"]:
+    if finding.get("author_type") == "human" and age <= env["safety"]["human_change_hold_minutes"]:
         return "REQUIRE_APPROVAL", f'{finding.get("author")} (human) made this change {age:.0f} min ago, inside the {env["safety"]["human_change_hold_minutes"]}-minute hold'
     return "ALLOW", f'change is {age:.0f} min old by a {finding.get("author_type")} principal'
 
 
+def emergency_pattern(context: dict | None, safety_cfg: dict) -> str:
+    """The emergency pattern in force: the one the telemetry context declares (FIXTURE_FORMAT: context.
+    declared_emergency_pattern), else the configured default. A declared pattern that is not a valid regular
+    expression is ignored, so a typo in the context can never switch the guard off."""
+    declared = (context or {}).get("declared_emergency_pattern")
+    if isinstance(declared, str) and declared.strip():
+        try:
+            re.compile(declared)
+            return declared
+        except re.error:
+            pass
+    return safety_cfg["emergency_pattern"]
+
+
+def matches_emergency(message: str | None, context: dict | None, safety_cfg: dict) -> bool:
+    """True when a change message matches the emergency pattern in force (declared or configured)."""
+    return bool(re.search(emergency_pattern(context, safety_cfg), message or ""))
+
+
 def guard_emergency(action, finding, env):
-    if action["action"] not in ("roll_back", "fall_back"):
+    if action["action"] not in REVERTING:
         return "ALLOW", "does not revert a change"
-    pattern = env["safety"]["emergency_pattern"]
+    pattern = emergency_pattern(env.get("context"), env["safety"])
     if re.search(pattern, finding.get("message") or "") or finding.get("is_emergency"):
         record = f' (change record {finding["change_record"]})' if finding.get("change_record") else ""
         return "REQUIRE_APPROVAL", f'commit message "{finding.get("message")}"{record} matches the declared emergency pattern {pattern}'
@@ -221,7 +272,9 @@ def run_chain(action: dict, finding: dict, env: dict, approvals: list[dict]) -> 
         if decision == "REQUIRE_APPROVAL":
             needs.append(reason)
     if needs:
-        ok = [a for a in approvals if a.get("action_hash") == action["hash"] and a.get("decision") == "approve"]
+        # The latest human decision on this exact action wins: a later rejection cancels an earlier approval.
+        mine = [a for a in approvals if a.get("action_hash") == action["hash"] and a.get("decision") in ("approve", "reject")]
+        ok = mine[-1:] if mine and mine[-1]["decision"] == "approve" else []
         if ok:
             decisions.append({"guard": "approval", "decision": "ALLOW", "reason": f'approved by {ok[-1]["actor"]} ({ok[-1]["role"]}): {ok[-1].get("rationale", "")}'})
             return {"verdict": "allowed", "decisions": decisions, "approved_by": ok[-1]["actor"]}

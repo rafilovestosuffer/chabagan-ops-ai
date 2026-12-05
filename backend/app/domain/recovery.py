@@ -12,6 +12,7 @@ Full Flow (verify_after_revert):
 from __future__ import annotations
 
 from app.domain import changes, counters, safety, slo, slo72
+from app.domain.changes import common
 
 # --------------------------------------------------------------------
 # CONSTANTS
@@ -67,10 +68,21 @@ def find_revert(revisions: list[dict], finding: dict) -> dict | None:
     for cause in finding.get("fields") or []:
         for record in revisions:
             same_place = record.get("object") == finding.get("object") and record.get("field") == cause["field"]
-            later = (record.get("at") or "") > (finding.get("at") or "")
-            if record.get("source") == "git" and same_place and later and record.get("current") == cause["previous_value"]:
+            later = common.instant(record.get("at")) > common.instant(finding.get("at"))
+            if record.get("source") == "git" and same_place and later and record.get("current") == cause["previous_value"]                     and not is_reapplied(revisions, record, cause["field"], cause["previous_value"]):
                 return record
     return None
+
+
+def is_reapplied(revisions: list[dict], revert: dict, field: str, restored: object) -> bool:
+    """Return True when a change after the revert sets the field away from the restored value (the cause is live
+    again, so the revert did not remove it)."""
+    for record in revisions:
+        if record is revert or record.get("object") != revert.get("object") or record.get("field") != field:
+            continue
+        if common.instant(record.get("at")) > common.instant(revert.get("at")) and record.get("current") != restored:
+            return True
+    return False
 
 
 # --------------------------------------------------------------------
@@ -86,8 +98,9 @@ def classify_signals(doc: dict, onset: int, revert: int, end: int, baseline_minu
         baseline = increase_over(series, max(1, onset - baseline_minutes), onset - 1)
         during = increase_over(series, onset, revert - 1)
         after = increase_over(series, revert, end)
+        known_after = sum(1 for value in series["values"][revert : end + 1] if counters.is_readable(value))
         row = {"series": describe_labels(series), "labels": dict(series["labels"]), "before_onset": baseline,
-               "onset_to_revert": during, "after_revert": after}
+               "onset_to_revert": during, "after_revert": after, "samples_after_revert": known_after}
         if baseline == 0 and during > 0:
             cause.append(row)
         elif baseline == 0 and during == 0 and after > 0:
@@ -121,6 +134,13 @@ def measure_post_window(doc: dict, service: str, revert: int, end: int, objectiv
             "from": slo72.minute_to_iso(doc, revert), "to": slo72.minute_to_iso(doc, end),
             "bad": bad, "total": total, "error_ratio": ratio, "burn": slo.burn_factor(ratio, objective),
             "label": MEASURED_LABEL}
+
+
+def find_hold_start(window: dict, revert: dict, end: int, hold_minutes: int) -> int:
+    """Return the first point of the symptom check: the minute after the revert synced (its commit time when no
+    sync is recorded), and never earlier than the last hold_minutes points."""
+    synced = changes.minute_of(window, revert.get("synced_at") or revert["at"])
+    return min(end, max(synced + 1, end - hold_minutes + 1))
 
 
 # --------------------------------------------------------------------
@@ -171,6 +191,9 @@ def decide_next_step(removed: bool, resolved: bool, service: str, upstream: str 
         return None, "cause removed and symptom resolved: nothing more to do"
     if not removed:
         return None, "cause not removed: check that the revert synced; no second revert is proposed automatically"
+    if upstream is None:
+        return None, ("a different symptom: no dependency of the reverted edge fails after the revert, so shedding load "
+                      "on it would not help; open a new incident for the new errors")
     action = propose_load_shedding(service, upstream, post, channel)
     return action, f'one held load-shedding step on {action["target"]} (L2, needs a named approval); no second revert'
 
@@ -199,11 +222,20 @@ def verify_after_revert(doc: dict, bundle: dict, finding: dict, service: str, ob
     signals = classify_signals(doc, onset_minute, revert_minute, end, hold_minutes)
     removed, cause_reason = judge_cause_removed(signals)
 
-    # STEP 3: Symptom resolved
+    # STEP 3: Symptom resolved, judged on the end of the hold period after the revert synced (not on an average
+    #         that still holds the minutes of the old outage before the sync)
     post = measure_post_window(doc, service, revert_minute, end, objective)
-    resolved = post["burn"] < 1.0
-    symptom_reason = (f'{service} availability over points {revert_minute}-{end} ({post["minutes"]} min): '
-                      f'{post["error_ratio"]:.2%} errors, burn {post["burn"]:.1f}x ({MEASURED_LABEL})')
+    first = find_hold_start(window, revert, end, hold_minutes)
+    hold = measure_post_window(doc, service, first, end, objective)
+    blind = [row["series"] for row in signals["cause"] if row["samples_after_revert"] == 0]
+    if hold["total"] == 0 or blind:
+        # No scrape (or no traffic) after the revert is unknown, never "recovered": flat totals over a gap read as 0.
+        missing = f'no samples after the revert for {", ".join(blind)}' if blind else "no requests counted in the hold window"
+        return {"applies": True, "verdict": "no_data", "cause_removed": None if blind else removed, "symptom_resolved": None,
+                "reason": f"{missing}: cause removal and recovery cannot be judged; keep the incident open"}
+    resolved = not slo.reaches(hold["burn"], 1.0)
+    symptom_reason = (f'{service} availability at the end of the hold, points {first}-{end} ({hold["minutes"]} min '
+                      f'after the sync): {hold["error_ratio"]:.2%} errors, burn {hold["burn"]:.1f}x ({MEASURED_LABEL})')
 
     # STEP 4: One held next step, never a second revert
     upstream = find_overloaded_upstream(signals, service)
@@ -213,6 +245,7 @@ def verify_after_revert(doc: dict, bundle: dict, finding: dict, service: str, ob
         "revert": {"id": revert["id"], "commit": revert["change_event"], "at": revert["at"],
                    "synced_at": revert.get("synced_at"), "author": revert.get("author"), "merged_by": revert.get("merged_by")},
         "cause_reason": cause_reason, "symptom_reason": symptom_reason, "signals": signals, "post_window": post,
+        "hold_window": hold,
         "second_revert": {"proposed": False, "why": f'{revert["change_event"]} already restored the field; a second revert changes nothing'},
         "next_step": next_step, "reason": f"{cause_reason}; {symptom_reason}; {step_reason}",
     }

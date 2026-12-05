@@ -1,0 +1,797 @@
+{
+ "worker": 1,
+ "baseline": [
+  {
+   "scenario": "A",
+   "expected": "a41f9c2",
+   "choice": "a41f9c2",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "B",
+   "expected": "c0ffe42",
+   "choice": "c0ffe42",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-2",
+    "ai_status": "ok",
+    "actions": [
+     "fall_back@fall_back:VirtualService/payments-to-ledger",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "C",
+   "expected": "e19b7d3",
+   "choice": "e19b7d3",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-2",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:EnvoyFilter/gateway-local-ratelimit",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "D",
+   "expected": "5d8e1aa",
+   "choice": "5d8e1aa",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "circuit_break@circuit_break:VirtualService/payments-to-ledger http[0]",
+     "roll_back@roll_back:VirtualService/payments-to-ledger",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "E",
+   "expected": "none",
+   "choice": "none",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-2",
+    "ai_status": "ok",
+    "actions": [
+     "quarantine@quarantine:Pod/payments-api-7d9f8c6b5-x4k2p",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "F",
+   "expected": "f3e8d21",
+   "choice": "f3e8d21",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "G",
+   "expected": "a41f9c2",
+   "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-007 not found\",\"detail\":\"no identifier was substituted\"}",
+   "correct": false,
+   "sig": {
+    "error": 404
+   }
+  },
+  {
+   "scenario": "H",
+   "expected": "b7a6c90",
+   "choice": "b7a6c90",
+   "correct": true,
+   "sig": {
+    "status": "ESCALATED",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "I",
+   "expected": "d41c9e0",
+   "choice": "d41c9e0",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "J",
+   "expected": "0be7f11",
+   "choice": "0be7f11",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "ai_status": "ok",
+    "actions": []
+   }
+  },
+  {
+   "scenario": "K",
+   "expected": "flag-80d94db2",
+   "choice": "flag-80d94db2",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": []
+   }
+  },
+  {
+   "scenario": "L",
+   "expected": "none",
+   "choice": "none",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": []
+   }
+  },
+  {
+   "scenario": "M",
+   "expected": "aa31b77",
+   "choice": "aa31b77",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "shed_load@circuit_break:payments-api -> ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "N",
+   "expected": "none",
+   "choice": "none",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "ai_status": "ok",
+    "actions": []
+   }
+  },
+  {
+   "scenario": "O",
+   "expected": "c9e10a2",
+   "choice": "c9e10a2",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "P",
+   "expected": "none",
+   "choice": "none",
+   "correct": true,
+   "sig": {
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": []
+   }
+  },
+  {
+   "scenario": "Q",
+   "expected": "e7c0a11",
+   "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-005 not found\",\"detail\":\"no identifier was substituted\"}",
+   "correct": false,
+   "sig": {
+    "error": 404
+   }
+  },
+  {
+   "scenario": "latency-queueing",
+   "expected": "a41f9c2",
+   "choice": "a41f9c2",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "stats-missing",
+   "expected": "e2b4f61",
+   "choice": "e2b4f61",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "http2",
+   "expected": "7f0d2c4",
+   "choice": "7f0d2c4",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "ambient-waypoint",
+   "expected": "3c9a0de",
+   "choice": "3c9a0de",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-3",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "outlier-partial",
+   "expected": "8d1e5b2",
+   "choice": "8d1e5b2",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-3",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "outlier-full",
+   "expected": "8d1e5b3",
+   "choice": "8d1e5b3",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "gitops-revert-conflict",
+   "expected": "a41f9c2",
+   "choice": "a41f9c2",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "gitops-sync-window",
+   "expected": "a41f9c2",
+   "choice": "a41f9c2",
+   "correct": true,
+   "sig": {
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "roll_back@roll_back:DestinationRule/ledger-service",
+     "escalate@escalate:human on call"
+    ]
+   }
+  },
+  {
+   "scenario": "gitops-flux-slow",
+   "expected": "a41f9c2",
+   "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-004 not found\",\"detail\":\"no identifier was substituted\"}",
+   "correct": false,
+   "sig": {
+    "error": 404
+   }
+  },
+  {
+   "scenario": "authorship-ambiguity",
+   "expected": "audit-44c4ef90",
+   "choice": "audit-44c4ef90",
+   "correct": true,
+   "sig": {
+    "status": "ESCALATED",
+    "severity": "SEV-1",
+    "ai_status": "ok",
+    "actions": [
+     "escalate@escalate:human on call"
+    ]
+   }
+  }
+ ],
+ "trials": [
+  {
+   "seed": 3441318,
+   "kinds": {
+    "people": true,
+    "weeks": 1
+   },
+   "correct": 25,
+   "n": 27,
+   "wrong": [
+    {
+     "scenario": "D",
+     "expected": "5d8e1aa",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-004 not found\",\"detail\":\"no identifier was substituted\"}"
+    },
+    {
+     "scenario": "latency-queueing",
+     "expected": "a41f9c2",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-004 not found\",\"detail\":\"no identifier was substituted\"}"
+    }
+   ],
+   "diffs": [
+    {
+     "scenario": "D",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "G",
+     "field": "status",
+     "want": null,
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "G",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "G",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "G",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    },
+    {
+     "scenario": "Q",
+     "field": "status",
+     "want": null,
+     "got": "AWAITING_APPROVAL"
+    },
+    {
+     "scenario": "Q",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "Q",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "Q",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    },
+    {
+     "scenario": "latency-queueing",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "status",
+     "want": null,
+     "got": "AWAITING_APPROVAL"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    }
+   ],
+   "seconds": 220.0
+  },
+  {
+   "seed": 9882961,
+   "kinds": {
+    "services": true,
+    "shas": true,
+    "shuffle": true
+   },
+   "correct": 22,
+   "n": 27,
+   "wrong": [
+    {
+     "scenario": "E",
+     "expected": "none",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-004 not found\",\"detail\":\"no identifier was substituted\"}"
+    },
+    {
+     "scenario": "I",
+     "expected": "5002655",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-003 not found\",\"detail\":\"no identifier was substituted\"}"
+    },
+    {
+     "scenario": "M",
+     "expected": "ed6bff0",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-001 not found\",\"detail\":\"no identifier was substituted\"}"
+    },
+    {
+     "scenario": "http2",
+     "expected": "f5e7f28",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-003 not found\",\"detail\":\"no identifier was substituted\"}"
+    },
+    {
+     "scenario": "gitops-sync-window",
+     "expected": "57eed13",
+     "choice": "HTTP 404: {\"error\":\"UNKNOWN_INCIDENT\",\"message\":\"incident INC-001 not found\",\"detail\":\"no identifier was substituted\"}"
+    }
+   ],
+   "diffs": [
+    {
+     "scenario": "A",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "B",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "C",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "E",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "F",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "G",
+     "field": "status",
+     "want": null,
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "G",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "G",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "G",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    },
+    {
+     "scenario": "H",
+     "field": "status",
+     "want": "ESCALATED",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "I",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "M",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "Q",
+     "field": "status",
+     "want": null,
+     "got": "AWAITING_APPROVAL"
+    },
+    {
+     "scenario": "Q",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "Q",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "Q",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    },
+    {
+     "scenario": "http2",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "gitops-sync-window",
+     "field": "error",
+     "got": "404"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "status",
+     "want": null,
+     "got": "AWAITING_APPROVAL"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    }
+   ],
+   "seconds": 447.7
+  },
+  {
+   "seed": 2460509,
+   "kinds": {
+    "services": true,
+    "shas": true
+   },
+   "correct": 27,
+   "n": 27,
+   "wrong": [],
+   "diffs": [
+    {
+     "scenario": "A",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "B",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "C",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "F",
+     "field": "status",
+     "want": "AWAITING_APPROVAL",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "G",
+     "field": "status",
+     "want": null,
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "G",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "G",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "G",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    },
+    {
+     "scenario": "H",
+     "field": "status",
+     "want": "ESCALATED",
+     "got": "NEEDS_REVIEW"
+    },
+    {
+     "scenario": "Q",
+     "field": "status",
+     "want": null,
+     "got": "AWAITING_APPROVAL"
+    },
+    {
+     "scenario": "Q",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "Q",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "Q",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "status",
+     "want": null,
+     "got": "AWAITING_APPROVAL"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "severity",
+     "want": null,
+     "got": "SEV-1"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "ai_status",
+     "want": null,
+     "got": "ok"
+    },
+    {
+     "scenario": "gitops-flux-slow",
+     "field": "actions",
+     "want": null,
+     "got": [
+      "roll_back@roll_back:DestinationRule/ledger-service",
+      "escalate@escalate:human on call"
+     ]
+    }
+   ],
+   "seconds": 611.7
+  }
+ ]
+}

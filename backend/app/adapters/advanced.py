@@ -6,11 +6,11 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from datetime import UTC, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.adapters import fixtures
-from app.domain import counters
+from app.domain import counters, intake
 from app.domain.changes import common as changes_common
 from app.domain.changes import events as change_events
 from app.domain.changes import evidence as changes_evidence
@@ -54,13 +54,12 @@ def compute_digest(content: object) -> str:
 
 def parse_window_zone(window: dict) -> timezone:
     """Return the fixture's own UTC offset, so OTLP nanosecond times print in the same zone as the window."""
-    start = datetime.fromisoformat(window["start"])
-    return start.tzinfo or UTC
+    return intake.read_zone(window)
 
 
 def format_nanos(nanos: str | int | None, zone: timezone) -> str | None:
     """Return an OTLP unix-nanosecond timestamp as an ISO time in the window's zone."""
-    if nanos in (None, ""):
+    if nanos in (None, "") or not str(nanos).isdigit():
         return None
     seconds = int(nanos) / 1_000_000_000
     return datetime.fromtimestamp(seconds, tz=zone).isoformat()
@@ -69,9 +68,10 @@ def format_nanos(nanos: str | int | None, zone: timezone) -> str | None:
 def read_attribute_value(value: dict) -> object:
     """Return the plain value of one OTLP AnyValue (intValue arrives as a string)."""
     if "intValue" in value:
-        return int(value["intValue"])
+        number = intake.read_number(value["intValue"])
+        return int(number) if number is not None else value["intValue"]
     if "doubleValue" in value:
-        return float(value["doubleValue"])
+        return intake.read_number(value["doubleValue"])
     if "boolValue" in value:
         return bool(value["boolValue"])
     return value.get("stringValue")
@@ -90,12 +90,16 @@ def flatten_attributes(attributes: list | dict | None) -> dict:
     if isinstance(attributes, dict):
         items = [{"key": key, "value": {"stringValue": value}} for key, value in attributes.items()]
     else:
-        items = attributes or []
+        items = attributes if isinstance(attributes, list) else []
     for item in items:
-        flat[normalise_attribute_key(item["key"])] = read_attribute_value(item.get("value") or {})
+        if not isinstance(item, dict) or not isinstance(item.get("key"), str):
+            continue
+        value = item.get("value")
+        flat[normalise_attribute_key(item["key"])] = read_attribute_value(value if isinstance(value, dict) else {})
     for key in STATUS_KEYS:
         if key in flat and flat[key] is not None:
-            flat[STABLE_STATUS_KEY] = int(flat[key])
+            number = intake.read_number(flat[key])
+            flat[STABLE_STATUS_KEY] = int(number) if number is not None else None
             break
     flat.pop("http.status_code", None)
     return flat
@@ -141,7 +145,17 @@ def load(root: Path | str | None, name: str) -> dict:
     if name not in known:
         raise KeyError(name)
     path = find_advanced_dir(root) / known[name]
-    return json.loads(path.read_text(encoding="utf-8"))
+    return repair_shape(json.loads(path.read_text(encoding="utf-8")))
+
+
+def repair_shape(doc: dict) -> dict:
+    """Return the document as read, unless its window or counters are missing or malformed: then the repaired copy
+    from domain/intake.py, so every reader of the raw document (SLO evaluator, recovery) sees the same safe shape.
+    The gap lines themselves are produced again by to_bundle."""
+    if isinstance(doc.get("window"), dict) and isinstance(doc.get("counters"), list):
+        return doc
+    clean, _gaps = intake.clean_advanced_doc(doc)
+    return clean
 
 
 # --------------------------------------------------------------------
@@ -207,8 +221,8 @@ def read_resource_service(resource: dict | None) -> str | None:
 def build_span(span: dict, service: str | None, zone: timezone) -> dict:
     """Return one OTLP span in the Part I trace_spans shape, with a content id, query and digest."""
     attributes = flatten_attributes(span.get("attributes"))
-    start = int(span.get("startTimeUnixNano") or 0)
-    end = int(span.get("endTimeUnixNano") or start)
+    start = int(span.get("startTimeUnixNano") or 0) if str(span.get("startTimeUnixNano") or 0).isdigit() else 0
+    end = int(span.get("endTimeUnixNano") or start) if str(span.get("endTimeUnixNano") or start).isdigit() else start
     status = (span.get("status") or {}).get("code", 0)
     return {
         "id": f'SPN-{span["spanId"]}',
@@ -426,7 +440,9 @@ def normalise_changes(events: list[dict]) -> list[dict]:
 # --------------------------------------------------------------------
 
 def to_bundle(doc: dict) -> dict:
-    """Return the Part I bundle shape for one Part II document; the loaded document is not changed."""
+    """Return the Part I bundle shape for one Part II document; the loaded document is not changed. Malformed input
+    is repaired or set aside first (domain/intake.py); what was missing is listed in bundle["intake_gaps"]."""
+    doc, gaps = intake.clean_advanced_doc(doc)
     window = dict(doc["window"])
     zone = parse_window_zone(window)
     series_list = build_counters(doc["counters"])
@@ -447,6 +463,7 @@ def to_bundle(doc: dict) -> dict:
         "trace_spans": flatten_spans(otlp, zone),
         "log_lines": flatten_logs(otlp, zone),
         "config_revisions": normalise_changes(doc.get("change_events") or []),
+        "intake_gaps": gaps,
     }
 
 

@@ -1,0 +1,114 @@
+{
+ "ci_fails_escalates_and_closes_pr": {
+  "case": "ci_fails_escalates_and_closes_pr",
+  "cite": "R11 (failed step compensates; never RESOLVED)",
+  "pass": true,
+  "observed": {
+   "status": "ESCALATED",
+   "executions": 0,
+   "branches": [],
+   "saga": "compensated"
+  }
+ },
+ "retry_after_compensated_merge_does_not_claim_a_reverted_change": {
+  "case": "retry_after_compensated_merge_does_not_claim_a_reverted_change",
+  "cite": "R11 + R12 (incident never RESOLVED when the Git change did not reach the cluster)",
+  "pass": false,
+  "observed": {
+   "first": "ESCALATED",
+   "second": "VERIFYING",
+   "executions": 1,
+   "main_value": "10",
+   "revert_wants": "1024",
+   "merges": 1,
+   "steps": [
+    [
+     "safety_chain",
+     "replayed"
+    ],
+    [
+     "open_revert_pr",
+     "replayed"
+    ],
+    [
+     "approval_and_ci",
+     "replayed"
+    ],
+    [
+     "merge",
+     "replayed"
+    ],
+    [
+     "sync_confirmed",
+     "done"
+    ],
+    [
+     "verify",
+     "done"
+    ]
+   ]
+  }
+ },
+ "merge_conflict_escalates_with_step_shown": {
+  "case": "merge_conflict_escalates_with_step_shown",
+  "cite": "R11",
+  "pass": true,
+  "observed": {
+   "status": "ESCALATED",
+   "failed_step": "merge",
+   "branches": []
+  }
+ },
+ "pr_rejected_escalates": {
+  "case": "pr_rejected_escalates",
+  "cite": "R11",
+  "pass": true,
+  "observed": {
+   "status": "ESCALATED",
+   "saga": "compensated"
+  }
+ },
+ "case_crash_between_steps": {
+  "case": "case_crash_between_steps",
+  "cite": "-",
+  "pass": false,
+  "observed": {
+   "harness_error": "RuntimeError: This portal is not running"
+  }
+ },
+ "repeat_execute_one_pr_one_merge": {
+  "case": "repeat_execute_one_pr_one_merge",
+  "cite": "R5 idempotent execution",
+  "pass": true,
+  "observed": {
+   "codes": [
+    200,
+    200,
+    409
+   ],
+   "executions": 1,
+   "branches": 1,
+   "merges": 1
+  }
+ },
+ "sync_window_pause_and_retry_no_second_merge": {
+  "case": "sync_window_pause_and_retry_no_second_merge",
+  "cite": "R11 sync windows",
+  "pass": true,
+  "observed": {
+   "first": "ESCALATED",
+   "retry_code": 200,
+   "second": "ESCALATED",
+   "executions": 0,
+   "merges": 1
+  }
+ },
+ "close_refused_without_verification": {
+  "case": "close_refused_without_verification",
+  "cite": "R6",
+  "pass": true,
+  "observed": {
+   "code": 409
+  }
+ }
+}

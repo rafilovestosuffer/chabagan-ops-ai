@@ -23,6 +23,7 @@ from collections.abc import Callable
 
 from app import config as config_mod
 from app.ai import guardrails, tools
+from app.domain import safety
 
 # --------------------------------------------------------------------
 # CONSTANTS
@@ -32,6 +33,7 @@ PROMPT_FILE = "agent_turn.md"
 NONE_CHOICE = "none"
 RULE_ROLE = "rule step"
 UNTRUSTED_LIMIT = 80
+MAX_QUESTION_CHARS = 400  # tools.ProposeAttribution.question_for_operator max_length
 # Exact proxy / application log phrases -> failure mode, most specific first (rules adapter's log reading).
 LOG_MODES = (
     ("reset reason: overflow", "pool_overflow"),
@@ -48,6 +50,8 @@ PROBABILITY = re.compile(
     r"(probab|likel|confiden|certain|chance|sure)\w*\W{0,15}\d{1,3}(\.\d+)?\s*%"
     r"|\d{1,3}(\.\d+)?\s*%\s*(probab|likel|confiden|certain|chance|sure)"
     r"|probability\s*(of\s*)?(=|:|is)?\s*0?\.\d+", re.I)
+# A stated value change in model text: "20 -> 200", "20 → 200", "from 20 to 200".
+VALUE_CLAIM = re.compile(r"\b(\d+)\s*(?:->|→|=>)\s*(\d+)\b|\bfrom (\d+) to (\d+)\b")
 DEFAULT_LIMITS = {"max_agent_steps": 12, "max_tool_calls": 3, "max_tokens_per_incident": 24000,
                   "max_wall_clock_seconds": 28, "min_step_interval_ms": 250, "max_prompt_chars": 60000}
 
@@ -154,8 +158,31 @@ def build_context(inc: dict, cfg: dict, ids: set[str], untrusted: list[tuple[str
         "plan_actions": list(cfg["autonomy"]["per_action"]) + list(tools.PLAN_ACTIONS_EXTRA),
         "incident_key": f'{inc.get("id") or inc.get("scenario")}',
         "log_texts": {line["id"]: line.get("message") or "" for line in inc["bundle"].get("log_lines") or []},
+        "value_pairs": collect_value_pairs(inc["bundle"]),
         "services": collect_services(inc), "authors": collect_authors(inc["bundle"], att.get("finding") or {}),
     }
+
+
+def collect_value_pairs(bundle: dict) -> set[tuple[str, str]]:
+    """Return every (previous, current) value pair of the change records, as text."""
+    pairs = set()
+    for r in bundle.get("config_revisions") or []:
+        before, after = r.get("previous_value", r.get("previous")), r.get("current_value", r.get("current"))
+        if before is not None and after is not None:
+            pairs.add((str(before), str(after)))
+    return pairs
+
+
+def check_value_claims(proposal: dict, pairs: set[tuple[str, str]]) -> str | None:
+    """Return a reason when the model states a value change (20 -> 200, from 20 to 200) that no change record holds
+    while one of the numbers is a recorded value (a wrong direction or value for a cited record)."""
+    known = {v for pair in pairs for v in pair}
+    for text in collect_strings(proposal):
+        for hit in VALUE_CLAIM.finditer(text):
+            before, after = hit.group(1) or hit.group(3), hit.group(2) or hit.group(4)
+            if (before, after) not in pairs and (before in known or after in known):
+                return f"the proposal states {before} -> {after}, but no change record went from {before} to {after}"
+    return None
 
 
 def collect_services(inc: dict) -> dict[str, str | None]:
@@ -226,7 +253,8 @@ def validate_proposal(raw_args: dict, ctx: dict, idempotency: dict) -> tuple[dic
     reason = (check_evidence_ids(proposal, ctx["ids"]) or check_quoted_words(proposal, change, ctx["messages"])
               or guardrails.check_log_quote(proposal, ctx.get("log_texts", {}))
               or guardrails.check_owner(proposal, ctx.get("services", {}), ctx.get("authors", set()))
-              or guardrails.check_free_text(proposal))
+              or guardrails.check_free_text(proposal)
+              or check_value_claims(proposal, ctx.get("value_pairs", set())))
     if reason:
         return None, reason
     for text in collect_strings(proposal):
@@ -275,7 +303,18 @@ def find_owner(inc: dict) -> dict:
 
 
 def build_rules_question(att: dict, choice: str, intent: str) -> str | None:
-    """Return the one operator question the rules ask when they are unsure, or None."""
+    """Return the one operator question the rules ask when they are unsure, or None.
+
+    Capped at the propose_attribution schema's 400 characters: a long gap text must not make the rules' own
+    proposal fail the output guardrail and stop the agent."""
+    question = draft_rules_question(att, choice, intent)
+    if question and len(question) > MAX_QUESTION_CHARS:
+        question = question[: MAX_QUESTION_CHARS - 1].rstrip() + "…"
+    return question
+
+
+def draft_rules_question(att: dict, choice: str, intent: str) -> str | None:
+    """Return the uncapped operator question (see build_rules_question)."""
     finding = att.get("finding") or {}
     if finding.get("question"):
         return finding["question"]
@@ -302,7 +341,7 @@ def build_rules_proposal(inc: dict, ctx: dict) -> dict:
         unknowns.append("whether the change was intended as a mitigation")
     injected: list[str] = []
     for f in ctx["flags"]:
-        if f["record"] not in injected:
+        if f["record"] in ctx["ids"] and f["record"] not in injected:  # context-only records (service names) are flagged, not cited
             injected.append(f["record"])
     return {
         "choice": choice, "failure_mode_reading": read_log_failure_mode(inc["bundle"], att), "owner": find_owner(inc),
@@ -373,7 +412,8 @@ def build_facts(inc: dict, cfg: dict, ctx: dict) -> dict:
         "finding": {k: finding.get(k) for k in ("kind", "object", "fields", "change_event", "author", "author_type",
                                                  "committed_at", "is_emergency", "service")},
         "candidates": candidates, "ruled_out": att.get("ruled_out"), "gaps": att.get("gaps"),
-        "services": services, "emergency_pattern": cfg["safety"]["emergency_pattern"],
+        "services": services,
+        "emergency_pattern": safety.emergency_pattern(inc["bundle"].get("context"), cfg["safety"]),
         "evidence_ids": sorted(ctx["ids"]),
     }
 
@@ -410,16 +450,40 @@ def build_prompt(template: str, facts: dict, state: dict, limits: dict) -> tuple
     return prompt, meta
 
 
+def decode_one_object(text: str) -> tuple[object, str | None]:
+    """Return (value, None) for exactly one JSON value, also when prose or markdown surrounds it; (None, reason) for no
+    JSON or for two JSON objects (an answer must be one decision, not two to choose from)."""
+    try:
+        return json.loads(text), None
+    except ValueError:
+        pass
+    start = text.find("{")
+    if start < 0:
+        return None, "model output is not valid JSON"
+    decoder = json.JSONDecoder()
+    try:
+        value, end = decoder.raw_decode(text, start)
+    except ValueError:
+        return None, "model output is not valid JSON"
+    rest = text[end:]
+    if "{" in rest:
+        try:
+            decoder.raw_decode(rest, rest.find("{"))
+            return None, "model output holds two JSON objects: one answer is required"
+        except ValueError:
+            pass
+    return value, None
+
+
 def parse_model_move(raw: str) -> tuple[dict | None, str | None]:
     """Return (move, None) for a tool-call or proposal answer, or (None, output-guardrail reason)."""
     text = raw.strip()
     if text.startswith("```"):
         text = text.strip("`")
         text = text[text.find("{"):] if "{" in text else text
-    try:
-        value = json.loads(text)
-    except ValueError:
-        return None, "model output is not valid JSON"
+    value, reason = decode_one_object(text)
+    if reason:
+        return None, reason
     if not isinstance(value, dict):
         return None, "model output is not a JSON object"
     summary = guardrails.redact_secrets(str(value.get("reasoning_summary") or "")[:300], keep=("email",))[0]
@@ -555,13 +619,35 @@ def run_tool_calls(state: dict, move: dict, inc: dict, limits: dict, read_config
         result, reason = tools.run_tool(call["tool"], call["args"], inc["bundle"], state["ctx"]["plan_actions"], state["idempotency"])
         timed = time_tool_step(move, first, t0)
         if reason:
+            if call["tool"] in tools.READ_TOOLS and "failed:" in reason:
+                state["tool_errors"].append(reason)
             record_step(state, timed, str(call["tool"])[:60], call["args"], "rejected", "tool", reason)
             state["last_rejection"] = {"layer": "tool", "reason": reason}
             continue
         if call["tool"] == "propose_plan":
             state["plan_proposals"].append(result["proposal"])
+        if call["tool"] in tools.READ_TOOLS:
+            state["reads_ok"] += 1
+        if call["tool"] == "list_changes":
+            state["changes_seen"] = result.get("matched", 0)
         state["observations"].append({"tool": call["tool"], "args": call["args"], "result": result})
         record_step(state, timed, call["tool"], call["args"], summarise_result(result))
+
+
+def check_evidence_basis(state: dict, proposal: dict) -> str | None:
+    """Return why a proposal may not stand on the evidence the agent actually read, else None. A failed tool that a
+    later read made up for may continue; evidence that could not be read at all is never the basis of a plan."""
+    if state["tool_errors"] and state["reads_ok"] == 0:
+        return (f'tools unavailable: {len(state["tool_errors"])} read tool call(s) failed and none answered '
+                f'({state["tool_errors"][0][:100]}); the attribution could not be checked')
+    change_log_failed = any(e.startswith("tool list_changes failed") for e in state["tool_errors"])
+    if change_log_failed and state["changes_seen"] is None and proposal["choice"] != NONE_CHOICE:
+        return (f'tools unavailable: list_changes failed and never answered, so change {proposal["choice"]} could not be '
+                f'checked against the change log')
+    if state["changes_seen"] == 0 and proposal["choice"] != NONE_CHOICE:
+        return (f'gap: list_changes returned no change records, so change {proposal["choice"]} could not be checked '
+                f'against the change log')
+    return None
 
 
 def handle_proposal(state: dict, move: dict) -> None:
@@ -574,6 +660,10 @@ def handle_proposal(state: dict, move: dict) -> None:
         if is_repeat(state["seen_proposals"], tools.canonical_args(move["args"])):
             stop_agent(state, "the same rejected proposal was repeated: loop detected")
         return
+    gap = check_evidence_basis(state, proposal)
+    if gap:
+        stop_agent(state, gap)
+        return
     verdict = compare_with_classifier(proposal, state["ctx"])
     record_step(state, move, "propose_attribution", {"choice": proposal["choice"], "intent": proposal["intent"]["reading"]},
                 f'accepted: {proposal["choice"]} ({verdict["agreement"]} with the classifier)')
@@ -585,6 +675,7 @@ def new_state(ctx: dict) -> dict:
     """Return an empty agent state for one incident."""
     return {"ctx": ctx, "trajectory": [], "rejections": [], "tool_calls": 0, "tokens": 0, "t0": time.monotonic(),
             "seen_calls": {}, "seen_proposals": {}, "idempotency": {}, "observations": [], "proposal": None,
+            "tool_errors": [], "reads_ok": 0, "changes_seen": None,
             "verdict": None, "stopped": None, "halted": None, "unavailable": None, "last_rejection": None,
             "plan_proposals": [], "model": None, "autonomy": None, "last_model_call": 0.0}
 

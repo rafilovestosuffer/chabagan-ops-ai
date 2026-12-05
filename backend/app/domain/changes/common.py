@@ -8,7 +8,8 @@ Flow:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+import math
+from datetime import UTC, datetime, timedelta
 
 # --------------------------------------------------------------------
 # WINDOW TIME
@@ -16,10 +17,27 @@ from datetime import datetime, timedelta
 
 
 def parse_time(value: str | None) -> datetime | None:
-    """Return an ISO time as a datetime, or None."""
-    if not value:
+    """Return an ISO time as a datetime, or None (also for an unreadable time: the intake records that gap)."""
+    if not value or not isinstance(value, str):
         return None
-    return datetime.fromisoformat(value)
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def instant(value: str | None) -> float:
+    """Return an ISO time as seconds since the epoch, for comparing and sorting times.
+
+    Times must never be compared as text: '2026-12-02T19:50:00Z' and '2026-12-03T01:50:00+06:00' are the same
+    instant but sort apart. A missing or unreadable time sorts first (as an empty string did); a time without an
+    offset is read as UTC (the intake has already given Part I times the window's offset)."""
+    moment = parse_time(value)
+    if moment is None:
+        return float("-inf")
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.timestamp()
 
 
 def minute_of(window: dict, value: str | None) -> int | None:
@@ -27,7 +45,11 @@ def minute_of(window: dict, value: str | None) -> int | None:
     moment = parse_time(value)
     if moment is None:
         return None
-    start = datetime.fromisoformat(window["start"])
+    start = parse_time(window.get("start"))
+    if start is None:
+        return None
+    if (moment.tzinfo is None) != (start.tzinfo is None):
+        moment = moment.replace(tzinfo=start.tzinfo)
     return int((moment - start).total_seconds() // window["step_seconds"])
 
 
@@ -62,7 +84,9 @@ def to_number(value: object) -> float | None:
 
 def format_count(value: float | None) -> str:
     """Return a counter increase as a whole number with thousands separators."""
-    return f"{round(value or 0):,}"
+    if value is None or not math.isfinite(value):
+        return "0"
+    return f"{round(value):,}"
 
 
 def clamp_share(part: float, whole: float) -> float | None:

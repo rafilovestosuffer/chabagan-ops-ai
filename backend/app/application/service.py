@@ -6,7 +6,6 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 import uuid
 
 from app import config as config_mod
@@ -15,7 +14,7 @@ from app.ai import reasoning
 from app.application import advanced
 from app.domain import attribution as attribution_mod
 from app.adapters import git_pr
-from app.domain import gitops, impact, lifecycle, recovery, safety, saga, simulator, slo
+from app.domain import gitops, impact, intake, lifecycle, recovery, safety, saga, simulator, slo
 
 
 class ApiError(Exception):
@@ -69,7 +68,7 @@ def _apply_edits(bundle: dict, edits: dict) -> list[str]:
     if edits.get("commit_message"):
         for r in bundle.get("config_revisions", []):
             r["message"] = edits["commit_message"]
-            r["is_emergency"] = bool(re.search(config_mod.effective()["safety"]["emergency_pattern"], edits["commit_message"]))
+            r["is_emergency"] = safety.matches_emergency(edits["commit_message"], bundle.get("context"), config_mod.effective()["safety"])
         applied.append(f'commit message replaced with "{edits["commit_message"]}"')
     if edits.get("log_message"):
         for line in bundle.get("log_lines", []):
@@ -158,11 +157,24 @@ def run_scenario(scenario_id: str, reading: str | None, edits: dict | None, acto
     reading = reading or cfg["reading"]["default"]
     if reading not in ("part1", "corrected"):
         raise ApiError(422, "INVALID_READING", "reading must be part1 or corrected", "field: reading")
-    if scenario_id in advanced.scenario_ids():
-        inc = advanced.new_incident(scenario_id, reading, cfg, edits or {}, _apply_edits)
-    else:
-        inc = _new_request_incident(scenario_id, reading, cfg, edits or {})
-    obs = observe(inc, cfg)
+    try:
+        if scenario_id in advanced.scenario_ids():
+            inc = advanced.new_incident(scenario_id, reading, cfg, edits or {}, _apply_edits)
+        else:
+            inc = _new_request_incident(scenario_id, reading, cfg, edits or {})
+        obs = observe(inc, cfg)
+    except ApiError:
+        raise
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, ZeroDivisionError, OSError) as exc:
+        # The telemetry could not be interpreted. Nothing is guessed and no incident is invented: the input stays
+        # as it is on disk, the refusal is recorded, and a human reviews the record (statement section 9).
+        problem = f"{type(exc).__name__}: {str(exc)[:200]}"
+        with store.transaction() as conn:
+            store.add_event(conn, "platform", "input_unreadable", SYSTEM, None,
+                            f"scenario {scenario_id} could not be interpreted ({problem}); input preserved, manual review needed",
+                            {"scenario": scenario_id, "reading": reading})
+        raise ApiError(422, "UNREADABLE_INPUT", f"the telemetry for scenario {scenario_id} could not be interpreted; nothing was "
+                       "guessed and no action was planned", f"manual review needed: {problem}") from exc
     _record_detection(inc, obs, inc["edits"])
     # The model call can take 25 s. It runs with no database lock held, so the kill switch, approvals and the
     # other API instance keep working while it thinks.
@@ -181,15 +193,59 @@ def _new_request_incident(scenario_id: str, reading: str, cfg: dict, edits: dict
     rows = data.pop("request_rows")
     bundle = {k: data.get(k) for k in ("window", "context", "metric_series", "log_lines", "trace_spans", "config_revisions")}
     bundle = copy.deepcopy(bundle)
+    # Intake: records the analysis cannot read are repaired or set aside and listed as gaps, never guessed around.
+    intake.clean_request_bundle(bundle, rows, intake.find_entry_service(bundle.get("context"), cfg["slo"]["service"]))
     applied = _apply_edits(bundle, edits)
     window = bundle["window"]
+    bundle["request_timeline"] = _request_timeline(rows, window)
+    # "rule_out": a change that landed after requests were already failing is not the cause. The as-written (part1)
+    # fixtures place the commit inside the window (statement erratum: "Commit 02:01 / onset 02:05 contradicts a
+    # 02:00-02:05 window"), so that reading only notes the contradiction and still names the change.
+    bundle["timing_check"] = cfg["reading"][reading].get("timing_check", "rule_out")
     return {
         "scenario": scenario_id, "title": data.get("title"), "reading": reading, "status": "DETECTED",
-        "scenario_now": bundle["context"].get("decision_time") or window["end"], "observed_minutes": 5,
+        "scenario_now": bundle["context"].get("decision_time") or window["end"], "observed_minutes": _window_minutes(window),
         "groups": slo.aggregate(rows), "bundle": bundle, "edits": applied, "approvals": [], "executions": [],
         "verification": None, "verification_failures": 0, "closure": None, "corrections": [],
         "attribution": attribution_mod.attribute(bundle, cfg["safety"]),
     }
+
+
+def _window_minutes(window: dict) -> float:
+    """Length of the observed window in minutes, read from the fixture (5 when its times cannot be read)."""
+    try:
+        minutes = (attribution_mod.parse_time(window["end"]) - attribution_mod.parse_time(window["start"])).total_seconds() / 60
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return 5
+    return minutes if minutes > 0 else 5
+
+
+def _request_timeline(rows: list[dict], window: dict) -> list[list]:
+    """[second offset, requests, errors] per second of the window, so attribution can test whether requests were
+    already failing before a change landed. Row times are second offsets (compact files) or ISO times (verbose)."""
+    try:
+        start = attribution_mod.parse_time(window.get("start"))
+    except (TypeError, ValueError):
+        start = None
+    seconds: dict[int, list] = {}
+    for row in rows:
+        stamp = row.get("timestamp")
+        if isinstance(stamp, str) and start:
+            try:
+                stamp = (attribution_mod.parse_time(stamp) - start).total_seconds()
+            except (TypeError, ValueError):
+                stamp = None
+        if not isinstance(stamp, (int, float)) or isinstance(stamp, bool):
+            continue
+        slot = seconds.setdefault(int(stamp), [int(stamp), 0, 0])
+        slot[1] += 1
+        slot[2] += 1 if row.get("outcome") == "error" else 0
+    return [seconds[k] for k in sorted(seconds)]
+
+
+def _percent(ratio: float | None, digits: int = 2) -> str:
+    """A ratio as a percentage, or the plain words when there were no requests to measure."""
+    return "not measurable (no requests in the window)" if ratio is None else f"{ratio:.{digits}%}"
 
 
 def _record_detection(inc: dict, obs: dict, applied: list[str]) -> None:
@@ -203,8 +259,8 @@ def _record_detection(inc: dict, obs: dict, applied: list[str]) -> None:
                         f'replayed scenario {scenario_id} ({reading} reading): {obs["indicator"]["raw_errors"]:,} of {obs["indicator"]["raw_total"]:,} requests failed at the edge; failure mode {att["failure_mode"]}',
                         {"edits": applied}, inc["scenario_now"])
         store.add_event(conn, inc["id"], "indicator_computed", SYSTEM, None,
-                        f'user-visible {obs["indicator"]["errors"]:,} / {obs["indicator"]["total"]:,} = {obs["indicator"]["error_ratio"]:.2%}; '
-                        f'5m burn {obs["ladder"]["single_window_burn"]}x; objective {obs["objective"]}; prior period {obs["prior_period"]}',
+                        f'user-visible {obs["indicator"]["errors"]:,} / {obs["indicator"]["total"]:,} = {_percent(obs["indicator"]["error_ratio"])}; '
+                        f'{obs["ladder"].get("single_window", "5m")} burn {obs["ladder"]["single_window_burn"]}x; objective {obs["objective"]}; prior period {obs["prior_period"]}',
                         {"rules": [{k: r[k] for k in ("id", "removed")} for r in obs["indicator"]["rules"]], "objective": obs["objective"]}, inc["scenario_now"])
         _transition(conn, inc, "ATTRIBUTING", SYSTEM, None, "correlating metrics, logs, traces and change history")
         store.save_incident(conn, inc)
@@ -311,6 +367,9 @@ def _agent_may_continue(conn, inc: dict, cfg: dict) -> bool:
 def _set_severity(conn, inc: dict, obs: dict) -> None:
     tier1 = obs["ladder"]["tiers"][0]
     sev, reason = impact.severity(obs["ladder"], tier1["short_burn"], tier1["factor"], inc["attribution"], obs["minutes_to_tier1"])
+    if obs.get("sli_summary"):
+        # Part II: say which indicator fires (a gray failure fires the latency SLI while availability stays quiet).
+        reason = f'{reason}; {obs["sli_summary"]}'
     if inc.get("severity_override"):
         override = inc["severity_override"]
         sev, reason = override["severity"], f'set by {override["by"]}: {override["rationale"]} (computed: {sev}, {reason})'
@@ -324,12 +383,40 @@ def _plan(conn, inc: dict, cfg: dict) -> None:
     _transition(conn, inc, "PLANNING", SYSTEM, None, "building the recovery-ladder plan")
     finding = inc["attribution"].get("finding") or {}
     inc["gitops"] = gitops.assess(inc["bundle"], finding, attribution_mod.parse_time(inc["scenario_now"]), cfg["gitops"])
+    _note_flap_range(inc, cfg)
     plan = _recovery_plan(inc, cfg) or safety.build_plan(inc["attribution"], inc["bundle"]["context"], _channel(inc, cfg))
+    _explain_git_revert(inc, plan)
     inc["plan"] = plan
     store.add_event(conn, inc["id"], "plan_proposed", SYSTEM, None,
                     "; ".join(f'{a["id"]} {a["ladder_level"]} {a["target"]} via {a["channel"]} ({a["idempotency_class"]}, {a["reversibility"]})' for a in plan["actions"]),
                     {"actions": plan["actions"]}, inc["scenario_now"])
     _evaluate(conn, inc, cfg)
+
+
+def _explain_git_revert(inc: dict, plan: dict) -> None:
+    """A Git roll-back that is not a plain revert says why in its rationale (a later commit must be kept, or the
+    same field was changed again). The rationale is not part of the action hash, so approvals are unaffected."""
+    revert = inc["gitops"].get("revert") or {}
+    if revert.get("mode") not in ("field_patch", "conflict"):
+        return
+    for action in plan.get("actions", []):
+        if action.get("action") == "roll_back" and action.get("channel") == "git_pr":
+            action["rationale"] = f'{action["rationale"]}; {revert["reason"]}'
+
+
+def _note_flap_range(inc: dict, cfg: dict) -> None:
+    """Say what a direct fix would flap between when the controller keeps restoring Git's value: the healthy
+    baseline while the fix holds, and the failure rate measured now each time the bad value comes back."""
+    out_of_band = inc["gitops"]["out_of_band"]
+    observed = ((inc.get("observe") or {}).get("indicator") or {}).get("error_ratio")
+    if not out_of_band.get("will_regress") or out_of_band.get("silent") or observed is None:
+        return
+    healthy = cfg["simulator"]["baseline_error_ratio"]
+    backoff = inc["gitops"]["owner"].get("backoff_seconds") or []
+    pace = f', with the controller backing off {", ".join(str(b) for b in backoff)} s between restores' if backoff else ""
+    out_of_band["flap_range"] = {"healthy": healthy, "failing": observed}
+    out_of_band["reason"] += (f": the failure rate would swing between about {healthy:.2%} (fix in place) and "
+                              f"{observed:.1%} (Git's value restored){pace}")
 
 
 def _channel(inc: dict, cfg: dict) -> str:
@@ -350,6 +437,8 @@ def _recovery_plan(inc: dict, cfg: dict) -> dict | None:
     result = recovery.verify_after_revert(advanced.load_doc(inc["fixture"]), inc["bundle"], finding, inc["service"],
                                           cfg["slo"]["objective"], cfg["recovery"]["hold_minutes"], cfg["remediation"]["default_channel"])
     inc["recovery"] = result
+    if not result.get("next_step"):
+        return None  # the measurement found nothing to shed (or no revert): fall back to the normal ladder plan
     step = dict(result["next_step"])
     step["args"] = dict(step["args"]) | {"set": {"local_rate_limit.shed_fraction": str(step["args"]["local_rate_limit"]["shed_fraction"])}}
     escalate = {"id": "ACT-ESC-1", "ladder_level": "escalate", "ladder_position": 5, "action": "escalate", "target": "human on call",
@@ -417,6 +506,8 @@ def decide_attribution(incident_id: str, decision: str, actor: str, role: str, r
         inc = _load(conn, incident_id)
         if decision == "confirm":
             _authorise(cfg, role, "confirm_attribution")
+            if not (rationale or "").strip():
+                raise ApiError(422, "RATIONALE_REQUIRED", "a rationale is required to confirm a cause", "field: rationale")
             inc["attribution_decision"] = {"state": "human_confirmed", "by": actor, "role": role, "rationale": rationale}
             store.add_event(conn, inc["id"], "attribution_confirmed", actor, role, f"cause confirmed: {rationale}", {}, inc["scenario_now"])
             finding = inc["attribution"].get("finding") or {}
@@ -481,6 +572,28 @@ def _validate_edit(action: dict, edited_args: dict) -> None:
     if not edited or not edited <= original:
         raise ApiError(422, "INVALID_EDIT", "an edit may only change the values of fields this action already sets",
                        "allowed fields: " + ", ".join(sorted(original)))
+    failing = action["args"].get("expect_current") or {}
+    for field, value in edited_args["set"].items():
+        problem = _find_edit_problem(action["args"]["set"][field], value, failing.get(field))
+        if problem:
+            raise ApiError(422, "INVALID_EDIT", f"{field}: {problem}", f"field: edited_args.set.{field}")
+
+
+def _find_edit_problem(planned, value, failing) -> str | None:
+    """Return why an edited value is not acceptable, or None. A numeric field keeps a usable number; an edit can
+    never put back the value that is failing now."""
+    if value is None or isinstance(value, (dict, list, bool)) or not str(value).strip():
+        return "a value is required"
+    planned_number = attribution_mod._num(planned)
+    if planned_number is not None:
+        number = attribution_mod._num(value)
+        if number is None or number != number or number in (float("inf"), float("-inf")):
+            return f"must be a number like the planned value {planned}"
+        if number < 0 or (number == 0 and planned_number > 0):
+            return f"must be greater than 0 (the planned value is {planned})"
+    if failing is not None and str(value).strip() == str(failing).strip():
+        return f"{value} is the value that is failing now"
+    return None
 
 
 def approve(incident_id: str, action_id: str, decision: str, actor: str, role: str, rationale: str, edited_args: dict | None) -> dict:
@@ -492,6 +605,8 @@ def approve(incident_id: str, action_id: str, decision: str, actor: str, role: s
         action = next((a for a in (inc.get("plan") or {}).get("actions", []) if a["id"] == action_id), None)
         if not action:
             raise ApiError(404, "UNKNOWN_ACTION", f"action {action_id} not found on {incident_id}", "no identifier was substituted")
+        if decision not in ("approve", "reject"):
+            raise ApiError(422, "INVALID_DECISION", "decision must be approve or reject", "field: decision")
         _authorise(cfg, role, "approve" if decision == "approve" else "reject")
         if inc["status"] not in ("AWAITING_APPROVAL", "ESCALATED"):
             raise ApiError(409, "WRONG_STATUS", f"incident is {inc['status']}; approvals are taken in AWAITING_APPROVAL or ESCALATED", f"current status: {inc['status']}")
@@ -549,6 +664,11 @@ def execute(incident_id: str, action_id: str, idempotency_key: str, actor: str, 
             return 200, {"replayed": True, "original_outcome": prior["outcome"], "incident": None}
         if role not in cfg["roles"] or "execute" not in cfg["roles"][role]:
             _authorise(cfg, role, "execute")
+        if role == "auto-agent" and inc.get("taken_over_by"):
+            # After a human takes over, only humans act on the incident (R15): the agent's request is refused outright.
+            owner = inc["taken_over_by"].get("actor")
+            store.add_event(conn, inc["id"], "action_refused", actor, role, f"{action_id} refused: {owner} took the incident over; the agent may not act on it", {}, inc["scenario_now"])
+            raise ApiError(409, "TAKEN_OVER", f"{owner} took this incident over; the agent may not execute {action_id}", "a human role must execute it")
         verdict = safety.run_chain(action, inc["attribution"].get("finding") or {}, _env(inc, cfg), inc["approvals"])
         if verdict["verdict"] != "allowed":
             store.add_event(conn, inc["id"], "action_refused", actor, role,
@@ -564,6 +684,13 @@ def execute(incident_id: str, action_id: str, idempotency_key: str, actor: str, 
                            f'approver role: sre or platform; incident stays {inc["status"]}; reasons: ' + " | ".join(verdict.get("reasons", [])))
         if inc["status"] != "AWAITING_APPROVAL" and inc["status"] != "PLANNING":
             raise ApiError(409, "WRONG_STATUS", f"cannot execute from {inc['status']}", f"current status: {inc['status']}")
+        if action["action"] == "escalate":
+            # Handing over to a human changes nothing in the cluster: the incident escalates, it is not "verifying".
+            _transition(conn, inc, "ESCALATED", actor, role, f"{action_id}: handed to the human on call by {actor}; no change was applied")
+            outcome = {"escalated": True, "action_id": action_id}
+            store.put_key(conn, idempotency_key, request_hash, inc["id"], action_id, outcome)
+            store.save_incident(conn, inc)
+            return 200, {"replayed": False, "outcome": outcome, "incident": None}
         _transition(conn, inc, "EXECUTING", actor, role, f"{action_id} approved and queued")
         outcome = _dispatch(conn, inc, action, actor, role)
         store.put_key(conn, idempotency_key, request_hash, inc["id"], action_id, outcome)
@@ -610,7 +737,15 @@ def apply_queued_action(conn, job: dict) -> dict:
         store.save_incident(conn, inc)
         return {"skipped": "kill switch"}
     if action["channel"] == "git_pr":
-        outcome = _run_git_saga(conn, inc, action, job)
+        try:
+            outcome = _run_git_saga(conn, inc, action, job)
+        except (KeyError, TypeError, ValueError, AttributeError, OSError, RuntimeError) as exc:
+            # The change record cannot be turned into a Git revert (a field, value or path is missing or unreadable).
+            # Nothing was applied: say so and hand the incident to a human instead of leaving it in EXECUTING.
+            reason = f"Git remediation could not be prepared ({type(exc).__name__}: {str(exc)[:200]}); nothing was applied"
+            store.add_event(conn, inc["id"], "action_failed", SYSTEM, None, f'{action["id"]}: {reason}', {"action_id": action["id"]}, inc["scenario_now"])
+            _transition(conn, inc, "ESCALATED", SYSTEM, None, f"{reason}; a human owns the outcome")
+            outcome = {"failed": True, "reason": reason}
     else:
         outcome = _execute_effect(conn, inc, action, payload["actor"], payload["role"])
     store.save_incident(conn, inc)
@@ -782,8 +917,7 @@ def change_config(key: str, value, actor: str, role: str) -> dict:
     allowed = set(config_mod.RUNTIME_KEYS) | {f'exclusion:{e["id"]}' for e in cfg["exclusions"]}
     if key not in allowed:
         raise ApiError(422, "UNKNOWN_SETTING", f"{key} cannot be changed at runtime", "allowed: " + ", ".join(sorted(allowed)))
-    if key == "objective" and not (0.5 < float(value) < 1):
-        raise ApiError(422, "INVALID_OBJECTIVE", "objective must be between 0.5 and 1 (e.g. 0.999)", "field: value")
+    value = _check_setting(key, value, cfg)
     with store.transaction() as conn:
         store.put_setting(conn, key, value)
         store.add_event(conn, "platform", "config_changed", actor, role, f"{key} set to {value}", {"key": key, "value": value})
@@ -795,6 +929,50 @@ def change_config(key: str, value, actor: str, role: str) -> dict:
         _record_objective_change(actor, role)
     run_inline_jobs()
     return config_mod.effective()
+
+
+def _check_setting(key: str, value, cfg: dict):
+    """Return the value to store for a runtime setting, or raise 422 naming what is allowed. A bad value is refused
+    here, before it is stored, because a stored bad value would break every later read of the configuration."""
+    def refuse(code: str, message: str):
+        raise ApiError(422, code, message, "field: value")
+
+    def number(low: float, high: float) -> float:
+        if isinstance(value, bool) or attribution_mod._num(value) is None:
+            refuse("INVALID_VALUE", f"{key} must be a number")
+        parsed = float(value)
+        if parsed != parsed or parsed < low or parsed > high:
+            refuse("INVALID_VALUE", f"{key} must be between {low} and {high}")
+        return parsed
+
+    def one_of(choices: list[str]) -> str:
+        if value not in choices:
+            refuse("INVALID_VALUE", f"{key} must be one of: " + ", ".join(choices))
+        return value
+
+    if key == "objective":
+        if isinstance(value, bool) or attribution_mod._num(value) is None or not (0.5 < float(value) < 1):
+            refuse("INVALID_OBJECTIVE", "objective must be between 0.5 and 1 (e.g. 0.999)")
+        return float(value)
+    if key == "window_days":
+        days = number(1, 366)
+        if days != int(days):
+            refuse("INVALID_VALUE", "window_days must be a whole number of days")
+        return int(days)
+    if key == "human_change_hold_minutes":
+        return number(0, 1440)
+    if key == "reading":
+        return one_of(sorted(k for k, v in cfg["reading"].items() if isinstance(v, dict)))
+    if key == "autonomy_level":
+        return one_of(safety.LEVELS)
+    if key == "remediation_channel":
+        return one_of(["direct_apply", "git_pr"])
+    if key == "reasoning_adapter":
+        return one_of(["rules", "llm", "fault"])
+    if key == "kill_switch" or key.startswith("exclusion:"):
+        if not isinstance(value, bool):
+            refuse("INVALID_VALUE", f"{key} must be true or false")
+    return value
 
 
 def _reevaluate_waiting(actor: str, role: str) -> None:
@@ -831,13 +1009,17 @@ def _record_objective_change(actor: str, role: str) -> None:
     for row in store.list_incident_rows():
         if row["status"] == "RESOLVED":
             continue
-        inc = store.read_incident(row["id"])
-        obs = observe(inc, cfg)
         with store.transaction() as conn:
+            inc = _load(conn, row["id"])
+            obs = observe(inc, cfg)
             store.add_event(conn, inc["id"], "indicator_computed", actor, role,
-                            f'objective {obs["objective"]}: {obs["indicator"]["error_ratio"]:.3%} failed, '
+                            f'objective {obs["objective"]}: {_percent(obs["indicator"]["error_ratio"], 3)} failed, '
                             f'tier firing: {obs["ladder"]["highest_tier_firing"] or "none"} (recomputed from stored counts)',
                             {"objective": obs["objective"]}, inc["scenario_now"])
+            if inc.get("attribution") and row["status"] != "DETECTED":
+                # Severity is computed from the burn, so it follows the objective; a change is its own audit event.
+                _set_severity(conn, inc, obs)
+                store.save_incident(conn, inc)
 
 
 def _within_action_budget(conn, cfg: dict) -> bool:
@@ -858,7 +1040,7 @@ def view(incident_id: str) -> dict:
         inc["impact"] = {
             "blast_radius": impact.blast_radius(inc["attribution"], inc["observe"]["routes"], inc["bundle"]["context"].get("edge_path", []),
                                                 inc["bundle"]["context"].get("services", [])),
-            "retries": impact.retry_numbers(inc["groups"], inc["bundle"].get("metric_series", [])),
+            "retries": impact.retry_numbers(inc["groups"], inc["bundle"].get("metric_series", []), inc["observe"].get("indicator")),
         }
     inc["autonomy_level"] = config_mod.autonomy_level(cfg)
     inc["history"] = store.history(incident_id)
