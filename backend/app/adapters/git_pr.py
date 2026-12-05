@@ -26,6 +26,7 @@ LABEL = "simulated: local repository"
 SYNC_LABEL = "simulated: controller sync (no cluster)"
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "gitops-repo"
 MAIN = "main"
+GIT_TIMEOUT_SECONDS = 30  # a hung git command fails the saga step instead of hanging the worker
 SEED_FILE = "cha-bagan-seed.json"   # kept inside .git/, so it is never part of the repository content
 PLATFORM_AUTHOR = ("cha-bagan-ops-bot", "cha-bagan-ops-bot@kolapata.example")
 # Isolated from the user's git config: no signing, no hooks, no line-ending rewrites, a fixed branch name.
@@ -137,8 +138,11 @@ class LocalGitRemediation:
     def git(self, *args: str, author: tuple[str, str] | None = None, when: str | None = None) -> str:
         """Run one git command in the repository and return its stdout; raise RuntimeError with stderr on failure."""
         command = ["git", *GIT_OPTIONS, *args]
-        done = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, encoding="utf-8",
-                              env=build_git_env(author, when), check=False)
+        try:
+            done = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, encoding="utf-8",
+                                  env=build_git_env(author, when), check=False, timeout=GIT_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f'git {" ".join(args)} timed out after {GIT_TIMEOUT_SECONDS} s') from exc
         if done.returncode != 0:
             raise RuntimeError(f'git {" ".join(args)} failed: {done.stderr.strip() or done.stdout.strip()}')
         return done.stdout.strip()
@@ -297,7 +301,8 @@ class LocalGitRemediation:
     def merge(self, pr: str) -> dict:
         """Merge the PR into main with a merge commit (idempotent: an already merged branch is not merged again)."""
         already = subprocess.run(["git", "merge-base", "--is-ancestor", pr, MAIN], cwd=self.repo,
-                                 capture_output=True, env=build_git_env(None, None), check=False).returncode == 0
+                                 capture_output=True, env=build_git_env(None, None), check=False,
+                                 timeout=GIT_TIMEOUT_SECONDS).returncode == 0
         if not already:
             self.git("merge", "-q", "--no-ff", "-m", f"Merge PR {pr} (approved)", pr)
         revision = self.head(MAIN)
