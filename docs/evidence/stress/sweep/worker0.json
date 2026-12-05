@@ -196,7 +196,7 @@
    "correct": true,
    "sig": {
     "status": "NEEDS_REVIEW",
-    "severity": "SEV-3",
+    "severity": "SEV-2",
     "ai_status": "ok",
     "actions": []
    }
@@ -395,17 +395,52 @@
  ],
  "trials": [
   {
-   "seed": 6974184,
+   "seed": 2872157,
    "kinds": {
-    "services": true,
-    "people": true,
-    "shuffle": true
+    "services": true
    },
    "correct": 27,
    "n": 27,
    "wrong": [],
    "diffs": [],
-   "seconds": 223.5
+   "seconds": 217.0
+  },
+  {
+   "seed": 6983328,
+   "kinds": {
+    "shuffle": true,
+    "ids": true
+   },
+   "correct": 27,
+   "n": 27,
+   "wrong": [],
+   "diffs": [],
+   "seconds": 124.7
+  },
+  {
+   "seed": 892981,
+   "kinds": {
+    "services": true,
+    "ids": true,
+    "weeks": -1
+   },
+   "correct": 27,
+   "n": 27,
+   "wrong": [],
+   "diffs": [],
+   "seconds": 148.3
+  },
+  {
+   "seed": 7952718,
+   "kinds": {
+    "services": true,
+    "people": true
+   },
+   "correct": 27,
+   "n": 27,
+   "wrong": [],
+   "diffs": [],
+   "seconds": 183.4
   }
  ]
 }

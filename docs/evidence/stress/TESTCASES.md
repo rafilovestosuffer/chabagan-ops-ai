@@ -1,4 +1,4 @@
-# New test cases (written 2026-12-05 07:02 by `uv run python -m app.ai.eval.stress.catalogue`)
+# New test cases (written 2026-12-05 08:24 by `uv run python -m app.ai.eval.stress.catalogue`)
 
 Results are copied from the evidence files on disk at that time; a harness still running shows a partial file. Rules adapter only (no live model). Labels and expectations are the team's own readings of docs/PROBLEM.md.
 
@@ -12,7 +12,7 @@ Results are copied from the evidence files on disk at that time; a harness still
 - entry service comes from the edge path when the configured name is absent
 - renamed part1 a is attributed and held for approval
 
-### `backend/tests/test_hardening.py` (34 tests)
+### `backend/tests/test_hardening.py` (35 tests)
 
 - a burn exactly at the tier factor fires
 - a failing canary does not hide user visible failures outside it
@@ -48,6 +48,7 @@ Results are copied from the evidence files on disk at that time; a harness still
 - the retry summary gives the amplification as a ratio of two rates
 - a message that nearly matches the emergency pattern is held with a question
 - the self heal refusal says what a direct fix would flap between
+- an evidence id cited only by the ai reading can be rechecked
 
 ### `backend/tests/test_intake.py` (11 tests)
 
@@ -78,7 +79,7 @@ Results are copied from the evidence files on disk at that time; a harness still
 - a precedent on a different object is labelled and names stay out of the words
 - retrieval off reports its status and changes nothing
 
-### `backend/tests/test_retrieval.py` (9 tests)
+### `backend/tests/test_retrieval.py` (10 tests)
 
 - vectors round trip and cosine of unit vectors
 - a flag needs both the threshold and the margin
@@ -89,6 +90,7 @@ Results are copied from the evidence files on disk at that time; a harness still
 - every fixture text is cached and none is flagged
 - retrieval off changes nothing
 - playground shows the semantic verdict
+- a provider that never failed is not resting on a freshly booted machine
 
 ### `backend/tests/test_guardrails.py` (18 tests)
 
@@ -1022,15 +1024,12 @@ Each trial applies a random mix of:
 - every evidence and change list shuffled in a random order
 - every timestamp moved by whole weeks (-3, -1, +1, +2, +5, +9)
 
-Clean run (own DB per worker): 7 trials, cause correct 189/189.
+Clean run (own DB per worker): 4 trials, cause correct 108/108.
 
-- seed 4877328 ['people', 'services', 'shas', 'weeks']: 27/27
-- seed 6894184 ['shuffle']: 27/27
-- seed 1152753 ['ids', 'shas', 'shuffle', 'weeks']: 27/27
-- seed 6034124 ['shuffle']: 27/27
-- seed 7887439 ['shas']: 27/27
-- seed 4038537 ['ids', 'services', 'weeks']: 27/27
-- seed 8046260 ['services', 'shuffle', 'weeks']: 27/27
+- seed 2872157 ['services']: 27/27
+- seed 6983328 ['ids', 'shuffle']: 27/27
+- seed 892981 ['ids', 'services', 'weeks']: 27/27
+- seed 7952718 ['people', 'services']: 27/27
 
 ## 3. Ad hoc edge cases (driven through the API, 5 Dec 04:20)
 
