@@ -300,9 +300,12 @@ class LocalGitRemediation:
 
     def merge(self, pr: str) -> dict:
         """Merge the PR into main with a merge commit (idempotent: an already merged branch is not merged again)."""
-        already = subprocess.run(["git", "merge-base", "--is-ancestor", pr, MAIN], cwd=self.repo,
-                                 capture_output=True, env=build_git_env(None, None), check=False,
-                                 timeout=GIT_TIMEOUT_SECONDS).returncode == 0
+        try:
+            already = subprocess.run(["git", "merge-base", "--is-ancestor", pr, MAIN], cwd=self.repo,
+                                     capture_output=True, env=build_git_env(None, None), check=False,
+                                     timeout=GIT_TIMEOUT_SECONDS).returncode == 0
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"git merge-base {pr} timed out after {GIT_TIMEOUT_SECONDS} s") from exc
         if not already:
             self.git("merge", "-q", "--no-ff", "-m", f"Merge PR {pr} (approved)", pr)
         revision = self.head(MAIN)
