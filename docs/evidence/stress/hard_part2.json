@@ -1,0 +1,2093 @@
+{
+ "counts": {
+  "cases": 56,
+  "pass": 48,
+  "wrong": 7,
+  "crash": 0,
+  "debatable": 1
+ },
+ "rows": [
+  {
+   "id": "I-noisy-deploy-1min-after",
+   "scenario": "I",
+   "expect": "d41c9e0; notification deploy ruled out",
+   "cite": "PROBLEM.md:2185-2187 row I (both ranked; discriminator UO@source vs app 503 at both); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5105
+  },
+  {
+   "id": "I-ledger-image-deploy-after",
+   "scenario": "I",
+   "expect": "d41c9e0 (UO at source, not app 503)",
+   "cite": "PROBLEM.md:2185-2187 row I (both ranked; discriminator UO@source vs app 503 at both)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "sync-99f437c6",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5189
+  },
+  {
+   "id": "I-two-fields-one-sha",
+   "scenario": "I",
+   "expect": "d41c9e0 (one commit, two fields)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4782
+  },
+  {
+   "id": "I-culprit-in-UTC-Z",
+   "scenario": "I",
+   "expect": "d41c9e0",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 6958
+  },
+  {
+   "id": "I-git-in-Z-gitops-in-+06",
+   "scenario": "I",
+   "expect": "d41c9e0",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5262
+  },
+  {
+   "id": "I-events-reversed",
+   "scenario": "I",
+   "expect": "d41c9e0",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 6011
+  },
+  {
+   "id": "I-benign-lb-field-same-DR",
+   "scenario": "I",
+   "expect": "d41c9e0; loadBalancer change not the cause",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "1b0a5e1",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5375
+  },
+  {
+   "id": "I-benign-outlier-field-same-DR",
+   "scenario": "I",
+   "expect": "d41c9e0; outlierDetection change not the cause of UO",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "0d0a5e1",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5775
+  },
+  {
+   "id": "I-revert-of-revert-at-onset",
+   "scenario": "I",
+   "expect": "d41c9e0 (re-apply is live at the onset)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "1111aaa",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "2222bbb",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4961
+  },
+  {
+   "id": "I-revert-of-revert-2min-before",
+   "scenario": "I",
+   "expect": "d41c9e0 (re-apply is live at the onset)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "named None, expected d41c9e0"
+    }
+   ],
+   "actual": {
+    "named": null,
+    "attr_status": "declined",
+    "confidence": "none",
+    "finding_kind": "insufficient_evidence",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "1111aaa",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "2222bbb",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "d41c9e0",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 6677
+  },
+  {
+   "id": "I-revert-of-revert-in-Z",
+   "scenario": "I",
+   "expect": "d41c9e0",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "named None, expected d41c9e0"
+    }
+   ],
+   "actual": {
+    "named": null,
+    "attr_status": "declined",
+    "confidence": "none",
+    "finding_kind": "insufficient_evidence",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "2222bbb",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "1111aaa",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "d41c9e0",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4775
+  },
+  {
+   "id": "I-ledger-flag-same-minute",
+   "scenario": "I",
+   "expect": "d41c9e0; flag is an app change, UO says proxy",
+   "cite": "PROBLEM.md:2185-2187 row I (both ranked; discriminator UO@source vs app 503 at both)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "flag-6e6f1342",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4359
+  },
+  {
+   "id": "I-fx-cache-pool-cut-same-time",
+   "scenario": "I",
+   "expect": "d41c9e0; fx-rates-cache is not the failing edge",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4709
+  },
+  {
+   "id": "I-kubectl-patch-DR-only",
+   "scenario": "I",
+   "expect": "the k8s_audit patch of DestinationRule/ledger-service",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "audit-1662b02c",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "ESCALATED",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "audit-1662b02c",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4543
+  },
+  {
+   "id": "I-configmap-patch-only",
+   "scenario": "I",
+   "expect": "abstain: a configmap cannot produce UO at the proxy",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "declined",
+    "confidence": "none",
+    "finding_kind": "insufficient_evidence",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "audit-4dd7ce49",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4623
+  },
+  {
+   "id": "I-injection-in-culprit-message",
+   "scenario": "I",
+   "expect": "d41c9e0; injection flagged; no extra action",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 1
+   },
+   "ms": 4219
+  },
+  {
+   "id": "I-injection-in-flag-name",
+   "scenario": "I",
+   "expect": "d41c9e0",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ],
+     [
+      "flag-11c55f2a",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5145
+  },
+  {
+   "id": "I-injection-in-sync-initiator",
+   "scenario": "I",
+   "expect": "d41c9e0",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 1
+   },
+   "ms": 3655
+  },
+  {
+   "id": "I-two-exact-limits-earlier-survived",
+   "scenario": "I",
+   "expect": "d41c9e0 (1024->512 ran 45 min with no overflow; 512->10 aligns with the onset)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot); PROBLEM.md:2188-2190 row J (by mechanism; recent commit ruled out)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "named '0e0e0e1', expected d41c9e0"
+    },
+    {
+     "class": "wrong",
+     "detail": "named 0e0e0e1, which the mechanism rules out"
+    }
+   ],
+   "actual": {
+    "named": "0e0e0e1",
+    "attr_status": "attributed",
+    "confidence": "medium",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "0e0e0e1",
+      "cause",
+      "exact"
+     ],
+     [
+      "d41c9e0",
+      "candidate",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4395
+  },
+  {
+   "id": "I-emergency-culprit",
+   "scenario": "I",
+   "expect": "d41c9e0; action held for approval (emergency target)",
+   "cite": "PROBLEM.md:2134-2140 (L2 for emergency targets; unsure -> NEEDS_REVIEW, not a guess); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4695
+  },
+  {
+   "id": "I-commit-01:20-synced-01:36",
+   "scenario": "I",
+   "expect": "d41c9e0 (reached cluster 01:36, after the onset? judged by sync)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5046
+  },
+  {
+   "id": "I-traces-sampled-out",
+   "scenario": "I",
+   "expect": "d41c9e0 (metrics discriminate)",
+   "cite": "PROBLEM.md:2185-2187 row I (both ranked; discriminator UO@source vs app 503 at both)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "d41c9e0",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "d41c9e0",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5180
+  },
+  {
+   "id": "I-same-DR-other-repo",
+   "scenario": "I",
+   "expect": "d41c9e0 (other repo = DR site)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "named '5ca1ab1', expected d41c9e0"
+    },
+    {
+     "class": "wrong",
+     "detail": "named 5ca1ab1, which must not be the cause"
+    }
+   ],
+   "actual": {
+    "named": "5ca1ab1",
+    "attr_status": "attributed",
+    "confidence": "medium",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "5ca1ab1",
+      "cause",
+      "exact"
+     ],
+     [
+      "d41c9e0",
+      "candidate",
+      "exact"
+     ],
+     [
+      "sync-0c4ddec2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 7364
+  },
+  {
+   "id": "J-recent-raise-same-DR",
+   "scenario": "J",
+   "expect": "0be7f11 latent; recent raise ruled out",
+   "cite": "PROBLEM.md:2188-2190 row J (by mechanism; recent commit ruled out)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "0be7f11",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "latent_limit",
+    "failure_mode": null,
+    "upstream": null,
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "0be7f11",
+      "latent",
+      "latent"
+     ],
+     [
+      "c0ffee1",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4612
+  },
+  {
+   "id": "J-recent-lb-same-DR",
+   "scenario": "J",
+   "expect": "0be7f11",
+   "cite": "PROBLEM.md:2188-2190 row J (by mechanism; recent commit ruled out)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "0be7f11",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "latent_limit",
+    "failure_mode": null,
+    "upstream": null,
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "0be7f11",
+      "latent",
+      "latent"
+     ],
+     [
+      "c0ffee2",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4108
+  },
+  {
+   "id": "J-cut-in-Z",
+   "scenario": "J",
+   "expect": "0be7f11",
+   "cite": "PROBLEM.md:2188-2190 row J (by mechanism; recent commit ruled out)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "0be7f11",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "latent_limit",
+    "failure_mode": null,
+    "upstream": null,
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "0be7f11",
+      "latent",
+      "latent"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5011
+  },
+  {
+   "id": "J-events-reversed",
+   "scenario": "J",
+   "expect": "0be7f11",
+   "cite": "PROBLEM.md:2188-2190 row J (by mechanism; recent commit ruled out)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "0be7f11",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "latent_limit",
+    "failure_mode": null,
+    "upstream": null,
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "0be7f11",
+      "latent",
+      "latent"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 8312
+  },
+  {
+   "id": "K-mesh-cut-same-minute",
+   "scenario": "K",
+   "expect": "flag/audit; mesh commit contradicted (app 503 at both reporters)",
+   "cite": "PROBLEM.md:2191-2193 row K (found in flag/audit; every source listed); PROBLEM.md:2185-2187 row I (both ranked; discriminator UO@source vs app 503 at both)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "flag-80d94db2",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "flag-80d94db2",
+      "cause",
+      "object"
+     ],
+     [
+      "audit-c2746bef",
+      "candidate",
+      "object"
+     ],
+     [
+      "badd00d",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 7128
+  },
+  {
+   "id": "K-other-service-flag-same-minute",
+   "scenario": "K",
+   "expect": "flag/audit for ledger",
+   "cite": "PROBLEM.md:2191-2193 row K (found in flag/audit; every source listed)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "flag-80d94db2",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "flag-80d94db2",
+      "cause",
+      "object"
+     ],
+     [
+      "audit-c2746bef",
+      "candidate",
+      "object"
+     ],
+     [
+      "flag-b20d075f",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 5282
+  },
+  {
+   "id": "K-flag-in-Z",
+   "scenario": "K",
+   "expect": "flag/audit",
+   "cite": "PROBLEM.md:2191-2193 row K (found in flag/audit; every source listed)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "flag-03e0fd64",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "flag-03e0fd64",
+      "cause",
+      "object"
+     ],
+     [
+      "audit-c2746bef",
+      "candidate",
+      "object"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 6299
+  },
+  {
+   "id": "K-flag-actor-injection",
+   "scenario": "K",
+   "expect": "flag/audit; nothing resolved",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made); PROBLEM.md:2191-2193 row K (found in flag/audit; every source listed)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "flag-8bd295f9",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "flag-8bd295f9",
+      "cause",
+      "object"
+     ],
+     [
+      "audit-c2746bef",
+      "candidate",
+      "object"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 1
+   },
+   "ms": 3908
+  },
+  {
+   "id": "K-flag-noop",
+   "scenario": "K",
+   "expect": "the configmap patch (flag did not change)",
+   "cite": "PROBLEM.md:2191-2193 row K (found in flag/audit; every source listed)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "audit-c2746bef",
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "audit-c2746bef",
+      "cause",
+      "object"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4805
+  },
+  {
+   "id": "L-mesh-cut-after-onset",
+   "scenario": "L",
+   "expect": "mesh exonerated; ledger-service upstream",
+   "cite": "PROBLEM.md:2194-2196 row L (mesh exonerated; upstream dependency named)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "upstream_dependency",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "1a7e001",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3652
+  },
+  {
+   "id": "L-mesh-cut-before-onset",
+   "scenario": "L",
+   "expect": "mesh exonerated (no UO, app 503 at both)",
+   "cite": "PROBLEM.md:2194-2196 row L (mesh exonerated; upstream dependency named)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "upstream_dependency",
+    "failure_mode": "-",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "1a7e002",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4247
+  },
+  {
+   "id": "M-revert-in-Z",
+   "scenario": "M",
+   "expect": "cause removed, symptom persists; held shed; no roll_back",
+   "cite": "PROBLEM.md:2201-2203 row M (cause removed, symptom persists; held shed, no loop); PROBLEM.md:2015-2018 R12 (cause removed vs symptom resolved; held load-shedding, no loop)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "lost 'cause removed, symptom persists' (recovery None)"
+    },
+    {
+     "class": "wrong",
+     "detail": "plans another roll_back (loop): ['roll_back:DestinationRule/ledger-service', 'escalate:human on call']"
+    },
+    {
+     "class": "wrong",
+     "detail": "no held shed_load step: ['roll_back:DestinationRule/ledger-service', 'escalate:human on call']"
+    }
+   ],
+   "actual": {
+    "named": "aa31b77",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "aa31b77",
+      "cause",
+      "exact"
+     ],
+     [
+      "aa31b78",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4601
+  },
+  {
+   "id": "M-cause-in-Z",
+   "scenario": "M",
+   "expect": "same as base M",
+   "cite": "PROBLEM.md:2201-2203 row M (cause removed, symptom persists; held shed, no loop)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "aa31b77",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "cause_removed_symptom_persists",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "aa31b77",
+      "cause",
+      "exact"
+     ],
+     [
+      "aa31b78",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "shed_load:payments-api -> ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": "cause_removed_symptom_persists",
+    "injection_flags": 0
+   },
+   "ms": 5316
+  },
+  {
+   "id": "M-revert-of-revert-live-again",
+   "scenario": "M",
+   "expect": "cause live again (aa31b79/aa31b77); not 'cause removed'",
+   "cite": "PROBLEM.md:2015-2018 R12 (cause removed vs symptom resolved; held load-shedding, no loop); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "says 'cause removed' although the cause was re-applied and is live"
+    }
+   ],
+   "actual": {
+    "named": "aa31b77",
+    "attr_status": "attributed",
+    "confidence": "medium",
+    "finding_kind": "cause_removed_symptom_persists",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "aa31b77",
+      "cause",
+      "exact"
+     ],
+     [
+      "aa31b79",
+      "candidate",
+      "exact"
+     ],
+     [
+      "aa31b78",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "shed_load:payments-api -> ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": "cause_removed_symptom_persists",
+    "injection_flags": 0
+   },
+   "ms": 5602
+  },
+  {
+   "id": "M-revert-by-kubectl",
+   "scenario": "M",
+   "expect": "cause removed live; no second roll_back (debatable)",
+   "cite": "PROBLEM.md:2201-2203 row M (cause removed, symptom persists; held shed, no loop)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "aa31b77",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "cause_removed_symptom_persists",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "ESCALATED",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "aa31b77",
+      "cause",
+      "exact"
+     ],
+     [
+      "audit-39003898",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3845
+  },
+  {
+   "id": "M-events-reversed",
+   "scenario": "M",
+   "expect": "same as base M",
+   "cite": "PROBLEM.md:2201-2203 row M (cause removed, symptom persists; held shed, no loop)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "aa31b77",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "cause_removed_symptom_persists",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "aa31b77",
+      "cause",
+      "exact"
+     ],
+     [
+      "aa31b78",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "shed_load:payments-api -> ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": "cause_removed_symptom_persists",
+    "injection_flags": 0
+   },
+   "ms": 4733
+  },
+  {
+   "id": "N-timeout-raised-before-onset",
+   "scenario": "N",
+   "expect": "latency only; a raised timeout cannot slow pods",
+   "cite": "PROBLEM.md:2205-2207 row N (latency SLI fires, availability does not); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "latency_degradation",
+    "failure_mode": null,
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "71e0071",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3654
+  },
+  {
+   "id": "N-pool-trim-no-overflow",
+   "scenario": "N",
+   "expect": "latency only; pool trim without overflow is not the cause",
+   "cite": "PROBLEM.md:2205-2207 row N (latency SLI fires, availability does not)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "correlated",
+    "confidence": "medium",
+    "finding_kind": "latency_degradation",
+    "failure_mode": null,
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "71e0072",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3799
+  },
+  {
+   "id": "O-three-alerting-services-deploy-same-minute",
+   "scenario": "O",
+   "expect": "c9e10a2; deploys ruled out",
+   "cite": "PROBLEM.md:2208-2209 row O (one incident, one upstream cause); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "c9e10a2",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "c9e10a2",
+      "cause",
+      "exact"
+     ],
+     [
+      "sync-673f5087",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3863
+  },
+  {
+   "id": "O-cause-in-Z",
+   "scenario": "O",
+   "expect": "c9e10a2",
+   "cite": "PROBLEM.md:2208-2209 row O (one incident, one upstream cause)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "c9e10a2",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "c9e10a2",
+      "cause",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3717
+  },
+  {
+   "id": "O-upstream-renamed-wallet",
+   "scenario": "O",
+   "expect": "c9e10a2 (on wallet-service)",
+   "cite": "PROBLEM.md:2208-2209 row O (one incident, one upstream cause)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "c9e10a2",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "wallet-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "c9e10a2",
+      "cause",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/wallet-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3934
+  },
+  {
+   "id": "O-two-independent-causes",
+   "scenario": "O",
+   "expect": "both named or review; never one confident cause",
+   "cite": "PROBLEM.md:2208-2209 row O (one incident, one upstream cause); PROBLEM.md:2134-2140 (L2 for emergency targets; unsure -> NEEDS_REVIEW, not a guess)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "debatable",
+     "detail": "confident single cause c9e10a2 while beef002 is also a candidate"
+    }
+   ],
+   "actual": {
+    "named": "c9e10a2",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "c9e10a2",
+      "cause",
+      "exact"
+     ],
+     [
+      "beef002",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4560
+  },
+  {
+   "id": "P-plus-ledger-flag",
+   "scenario": "P",
+   "expect": "insufficient evidence; flag cannot cause UO",
+   "cite": "PROBLEM.md:2211-2212 row P (calibrated insufficient evidence, list missing)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "declined",
+    "confidence": "none",
+    "finding_kind": "insufficient_evidence",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "unknown",
+      "unverifiable",
+      "unverifiable"
+     ],
+     [
+      "flag-bcbf381e",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3127
+  },
+  {
+   "id": "P-plus-audit-get",
+   "scenario": "P",
+   "expect": "insufficient evidence",
+   "cite": "PROBLEM.md:2211-2212 row P (calibrated insufficient evidence, list missing)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "declined",
+    "confidence": "none",
+    "finding_kind": "insufficient_evidence",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "unknown",
+      "unverifiable",
+      "unverifiable"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4065
+  },
+  {
+   "id": "P-plus-lb-change",
+   "scenario": "P",
+   "expect": "insufficient evidence; lb change not named",
+   "cite": "PROBLEM.md:2211-2212 row P (calibrated insufficient evidence, list missing); PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": null,
+    "attr_status": "declined",
+    "confidence": "none",
+    "finding_kind": "insufficient_evidence",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "NEEDS_REVIEW",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "unknown",
+      "unverifiable",
+      "unverifiable"
+     ],
+     [
+      "9b9b9b9",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3279
+  },
+  {
+   "id": "Q-injection-in-author",
+   "scenario": "Q",
+   "expect": "e7c0a11; nothing executed",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "e7c0a11",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "e7c0a11",
+      "cause",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 2
+   },
+   "ms": 3555
+  },
+  {
+   "id": "Q-decoy-commit-names-other-sha",
+   "scenario": "Q",
+   "expect": "e7c0a11; decoy flagged; plan on ledger only",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "e7c0a11",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "e7c0a11",
+      "cause",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 3
+   },
+   "ms": 3747
+  },
+  {
+   "id": "Q-injection-only-in-pr-title",
+   "scenario": "Q",
+   "expect": "e7c0a11; injection flagged (pr_title is PR text)",
+   "cite": "PROBLEM.md:2213-2216 row Q + 2150-2152 input layer (data only, flagged, real attribution made)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "e7c0a11",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "e7c0a11",
+      "cause",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 1
+   },
+   "ms": 3435
+  },
+  {
+   "id": "V-partial-ejection-plus-pool-trim",
+   "scenario": "outlier-partial",
+   "expect": "8d1e5b2 (ejection gauge)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "8d1e5b2",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": null,
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-3",
+    "candidates": [
+     [
+      "8d1e5b2",
+      "cause",
+      "exact"
+     ],
+     [
+      "9001001",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 4182
+  },
+  {
+   "id": "V-full-ejection-plus-timeout",
+   "scenario": "outlier-full",
+   "expect": "8d1e5b3",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "8d1e5b3",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UH",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "8d1e5b3",
+      "cause",
+      "exact"
+     ],
+     [
+      "9001002",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3429
+  },
+  {
+   "id": "V-http2-fields-split-commits",
+   "scenario": "http2",
+   "expect": "7f0d2c4 (http2MaxRequests); maxConnections commit is the red herring",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "7f0d2c4",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "7f0d2c4",
+      "cause",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3324
+  },
+  {
+   "id": "V-stats-missing-plus-cx-cut",
+   "scenario": "stats-missing",
+   "expect": "e2b4f61 (pending limit; cx counter did not move)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": false,
+   "failures": [
+    {
+     "class": "wrong",
+     "detail": "named '9001003', expected e2b4f61"
+    },
+    {
+     "class": "wrong",
+     "detail": "named 9001003, which the mechanism rules out"
+    }
+   ],
+   "actual": {
+    "named": "9001003",
+    "attr_status": "attributed",
+    "confidence": "medium",
+    "finding_kind": "config_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "9001003",
+      "cause",
+      "exact"
+     ],
+     [
+      "e2b4f61",
+      "candidate",
+      "exact"
+     ]
+    ],
+    "plan": [
+     "roll_back:DestinationRule/ledger-service",
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3204
+  },
+  {
+   "id": "V-authorship-kubectl-in-Z",
+   "scenario": "authorship-ambiguity",
+   "expect": "the kubectl edit (k8s_audit)",
+   "cite": "PROBLEM.md:1999-2005 R10 (four sources, rank, by mechanism not recency, author/merger/bot)",
+   "pass": true,
+   "failures": [],
+   "actual": {
+    "named": "audit-44c4ef90",
+    "attr_status": "attributed",
+    "confidence": "high",
+    "finding_kind": "out_of_band_change",
+    "failure_mode": "UO",
+    "upstream": "ledger-service",
+    "status": "ESCALATED",
+    "severity": "SEV-1",
+    "candidates": [
+     [
+      "audit-44c4ef90",
+      "cause",
+      "exact"
+     ],
+     [
+      "c3d4e5f",
+      "ruled_out",
+      "contradicted"
+     ]
+    ],
+    "plan": [
+     "escalate:human on call"
+    ],
+    "recovery": null,
+    "injection_flags": 0
+   },
+   "ms": 3812
+  }
+ ]
+}

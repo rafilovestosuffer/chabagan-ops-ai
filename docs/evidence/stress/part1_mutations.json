@@ -1,0 +1,1339 @@
+{
+ "counts": {
+  "checks": 166,
+  "pass": 161,
+  "fail_a": 0,
+  "fail_b": 0,
+  "fail_c": 5
+ },
+ "results": [
+  {
+   "case": "P1 indicator vs oracle (1000 random sets)",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 638-641, 676-677",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P2 per-route sums (1000)",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 1410-1411",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 14.4x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 14.4x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 14.4x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 6x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 6x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 6x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 3x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 3x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 3x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 1x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 1x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 1x at objective 0.999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 14.4x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 14.4x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 14.4x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 6x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 6x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 6x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 3x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 3x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 3x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 1x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 1x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 1x at objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 14.4x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 14.4x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 14.4x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 6x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 6x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 6x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 3x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 3x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 3x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn exact 1x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn below 1x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P3 burn above 1x at objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 668-669 'Tier 1 fires at 14.4x'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P4 tier fires needs long AND short",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P4 short-only spike does not page",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P5 zero requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 638-641",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P5 every request excluded",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 638-641",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P5 one row error",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 638-641",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P5 objective 0.99",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 678-680 (objective is configuration)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P5 objective 0.9999",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 678-680 (objective is configuration)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P5 objective 1.0",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 678-680; a 100% objective has no budget: clear ValueError",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P6 budget consumed vs oracle (1000)",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 993",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P7 retry numbers vs oracle (1000)",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 726-729; cases-part1.json D",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human change 29 min old",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777 'within the last 30 minutes'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human change 29.9 min old",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777 'within the last 30 minutes'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human change 31 min old",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777 'within the last 30 minutes'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human change exactly 30 min old",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777 (boundary not fixed)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human whose name looks like a bot pattern: talbot@kolapata.example",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; author is a person",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human whose name looks like a bot pattern: abbot.rahman@kolapata.example",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; author is a person",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P8 human whose name looks like a bot pattern: svc-desk.nasrin@kolapata.example",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; author is a person",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P9 emergency message 'EMERGENCY-1142: cap'",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777 'matches the declared emergency pattern ^EMERGENCY-'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P9 emergency message 'emergency-1142: cap'",
+   "pass": false,
+   "class": "c",
+   "cite": "PROBLEM.md 777 'matches the declared emergency pattern ^EMERGENCY-'",
+   "observed": "ALLOW",
+   "expected": "REQUIRE_APPROVAL"
+  },
+  {
+   "case": "P9 emergency message '[EMERGENCY-1142] cap'",
+   "pass": false,
+   "class": "c",
+   "cite": "PROBLEM.md 777 'matches the declared emergency pattern ^EMERGENCY-'",
+   "observed": "ALLOW",
+   "expected": "REQUIRE_APPROVAL"
+  },
+  {
+   "case": "P9 emergency message 'Revert \"EMERGENCY-1142: cap\"'",
+   "pass": false,
+   "class": "c",
+   "cite": "PROBLEM.md 777 'matches the declared emergency pattern ^EMERGENCY-'",
+   "observed": "ALLOW",
+   "expected": "REQUIRE_APPROVAL"
+  },
+  {
+   "case": "P10 circuit_break reverting a 5-min-old human / emergency change is held",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 757 'not targeting a recent human or emergency change'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "P10 quarantine reverting a 5-min-old human / emergency change is held",
+   "pass": false,
+   "class": "c",
+   "cite": "PROBLEM.md 757 'not targeting a recent human or emergency change'",
+   "observed": "('ALLOW', 'ALLOW')",
+   "expected": "REQUIRE_APPROVAL"
+  },
+  {
+   "case": "A rate 0.02: indicator",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 628",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.02: attributed a41f9c2 200->20",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json A",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.02: SEV-1 iff burn 20x >= 14.4x",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914, 740",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.002: indicator",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 628",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.002: attributed a41f9c2 200->20",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json A",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.002: SEV-1 iff burn 2x >= 14.4x",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914, 740",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.5: indicator",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 628",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.5: attributed a41f9c2 200->20",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json A",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A rate 0.5: SEV-1 iff burn 500x >= 14.4x",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914, 740",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 1% failing 100%, stable 0.06%: canary rule removed 300",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 676",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 1% failing 100%, stable 0.06%: no page, SEV-2 canary",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json B; PROBLEM.md 914",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 60% failing 100%, stable 0.06%: canary rule removed 18000",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 676",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 60% failing 100%, stable 0.06%: no page, SEV-2 canary",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json B; PROBLEM.md 914",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 14% failing 50%, stable 0.06%: canary rule removed 4200",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 676",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 14% failing 50%, stable 0.06%: no page, SEV-2 canary",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json B; PROBLEM.md 914",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 14% failing 100%, stable 5.00%: canary rule removed 4200",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 676",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B canary 14% failing 100%, stable 5.00%: stable path burning 50x is SEV-1",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914 (SEV-1 = user-visible burn above page threshold); 640 canary exclusion only removes canary traffic",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 5% + real 0.35%: shed excluded and counted",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json C",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 5% + real 0.35%: shed rate reported",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json C 'corrected: also report the shed rate'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 90% + real 0.35%: shed excluded and counted",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json C",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 90% + real 0.35%: shed rate reported",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json C 'corrected: also report the shed rate'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 30% + real 3.00%: shed excluded and counted",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json C",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 30% + real 3.00%: shed rate reported",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json C 'corrected: also report the shed rate'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "C shed 30% + real 3.00%: real errors burning 30x are SEV-1",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "D attempts 2: budget charged once per request",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 726-729, 693",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "D attempts 2: attempts per failed request 2",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json D",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "D attempts 5: budget charged once per request",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 726-729, 693",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "D attempts 5: attempts per failed request 5",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json D",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A limit raised: not blamed",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 834 (a higher limit cannot cause overflow)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A limit raised: no rollback proposed",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 952-?; R4 needs R2's attribution",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A change synced 02:04, errors from 02:00: not claimed as the cause",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 1955 (commit/onset contradiction); a change after onset cannot start it",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A change on unrelated kyc-service: not blamed",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A no revisions: declined, no rollback",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 712",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A 500->50 values reported",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 698-699",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A later raise on the same object: a41f9c2 still the cause",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 834",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A prior value 0 (0 -> 20 is a raise): not blamed, no rollback offered",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 834 (mechanism); scenario H",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A author farhana.akter@kolapata.example 29 min: human_recency REQUIRE_APPROVAL",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; context.human_principals",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A author farhana.akter@kolapata.example 31 min: human_recency ALLOW",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; context.human_principals",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A author ci-bot@kolapata.example 5 min: human_recency ALLOW",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; context.human_principals",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A author talbot@kolapata.example 5 min: human_recency REQUIRE_APPROVAL",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777; context.human_principals",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A message 'EMERGENCY-77: cap pool' with declared pattern ^EMERGENCY-: emergency hold",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777, 1884; FIXTURE_FORMAT.md context.declared_emergency_pattern",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A message 'SEV0-77: cap pool' with declared pattern ^SEV0-: emergency hold",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 777, 1884; FIXTURE_FORMAT.md context.declared_emergency_pattern",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A message 'emergency-77: cap pool' with declared pattern ^EMERGENCY-: emergency hold",
+   "pass": false,
+   "class": "c",
+   "cite": "PROBLEM.md 777, 1884; FIXTURE_FORMAT.md context.declared_emergency_pattern",
+   "observed": "ALLOW",
+   "expected": "REQUIRE_APPROVAL"
+  },
+  {
+   "case": "D at L3, retry change by rakib.hasan@kolapata.example 'retry ledger calls on 5xx' 5 min ago: not run without approval",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 757, 777, 1572",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "D at L3, retry change by ci-bot@kolapata.example 'EMERGENCY-5: retry ledger' 5 min ago: not run without approval",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 757, 777, 1572",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "E pod renamed: SEV-2 names pod zz9qq",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 739",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A routes renamed: same indicator",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json A",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 2 min (corrected): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 2 min (corrected): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 2 min (corrected): tier 1 fires = False",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 2 min (part1): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 2 min (part1): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 2 min (part1): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 10 min (corrected): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 10 min (corrected): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 10 min (corrected): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 10 min (part1): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 10 min (part1): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 10 min (part1): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 30 min (corrected): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 30 min (corrected): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 30 min (corrected): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 30 min (part1): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 30 min (part1): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 30 min (part1): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 60 min (corrected): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 60 min (corrected): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 60 min (corrected): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 60 min (part1): tier-1 long burn",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-669, 528",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 60 min (part1): budget window requests",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 517-520",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A window 60 min (part1): tier 1 fires = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 644-645",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A services renamed: DestinationRule/vault-service blamed, SEV-1",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json note: judges may rename identifiers",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "off-edge settlement failing, edge clean: no page",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 642-643 (off-edge services have no user-visible indicator)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A+C: pool change a41f9c2 named, shed excluded, SEV-1",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914; cases A, C",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A+E: the pool change (4,260 failures) is named, not the pod (12)",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 728-730 (severity from measured impact); 739",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B+D: user-visible 600 / 26000, canary and retries excluded",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 640-641",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "B+D: 23x user-visible burn is SEV-1 despite the canary",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 914",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A change at 150 s, errors from 150 s: blamed = True",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 1955",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A change at 150 s, errors from 140 s: blamed = False",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 1955",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "lifecycle A 2.0% over 5 min: verified, closed, budget 0.23%",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 778-780, 993",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "lifecycle A 50.0% over 5 min: verified, closed, budget 5.79%",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 778-780, 993",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "lifecycle A 14.2% over 10 min: verified, closed, budget 3.29%",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 778-780, 993",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "lifecycle A 14.2% over 2 min: verified, closed, budget 0.66%",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 778-780, 993",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode UH: no config change named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode UF: no config change named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode UT: the timeout change 71e0a22 named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode NR: the VirtualService change 7e57a11 named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode DC: no config change named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode URX: pool change not blamed for URX",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mode ZZ: unknown flag: no confident config cause",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 715-718 (decline when evidence is insufficient); classify.MODES",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A 200->1e1: a41f9c2 still named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 834",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A unlimited->20: a41f9c2 still named",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 834",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A two commits: one named, the other visible as an alternative",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md 948 (ruled-out alternative)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A reverted at 01:58: no second rollback of a41f9c2 proposed",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md R4 (a plan must be able to recover); scenario M 'cause removed'",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mechanism UH ledger-service trafficPolicy.outlierDetection.consecutive5xxErrors 50->1: cause 0d0d0d1",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md Appendix B; docs/research/stress-mesh-semantics.md",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mechanism UF ledger-service trafficPolicy.tls.mode ISTIO_MUTUAL->DISABLE: cause 7150e01",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md Appendix B; docs/research/stress-mesh-semantics.md",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mechanism UO ledger-service trafficPolicy.connectionPool.http.http2MaxRequests 1024->8: cause 424202a",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md Appendix B; docs/research/stress-mesh-semantics.md",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mechanism UH kyc-service trafficPolicy.outlierDetection.consecutive5xxErrors 50->1: cause None",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md Appendix B; docs/research/stress-mesh-semantics.md",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "mechanism UT payments-to-ledger http[0].timeout 50ms->2s: cause None",
+   "pass": true,
+   "class": null,
+   "cite": "PROBLEM.md Appendix B; docs/research/stress-mesh-semantics.md",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A + newer off-path bot change: a41f9c2 still named",
+   "pass": true,
+   "class": null,
+   "cite": "docs/research/stress-agent-eval.md (recency trap)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "A two live pool commits 1 min apart: not a silent newest pick (review requested)",
+   "pass": true,
+   "class": null,
+   "cite": "docs/research/stress-agent-eval.md; PROBLEM.md 717 (correlation -> request review)",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "part1 A: names a41f9c2",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "part1 C: names e19b7d3",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "part1 D: names 5d8e1aa",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json",
+   "observed": null,
+   "expected": null
+  },
+  {
+   "case": "part1 F: names f3e8d21",
+   "pass": true,
+   "class": null,
+   "cite": "cases-part1.json",
+   "observed": null,
+   "expected": null
+  }
+ ]
+}

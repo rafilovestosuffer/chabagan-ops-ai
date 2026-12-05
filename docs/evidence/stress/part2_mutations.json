@@ -1,0 +1,71 @@
+{
+ "counts": {
+  "cases": 6,
+  "pass": 6,
+  "wrong": 0,
+  "crash": 0,
+  "debatable": 0
+ },
+ "rows": [
+  {
+   "id": "O-5-of-22",
+   "scenario": "O",
+   "cite": "PROBLEM.md Sec 21 row O",
+   "pass": true,
+   "failures": [],
+   "named": "c9e10a2",
+   "status": "AWAITING_APPROVAL",
+   "ms": 4938
+  },
+  {
+   "id": "O-21-of-22",
+   "scenario": "O",
+   "cite": "PROBLEM.md Sec 21 row O",
+   "pass": true,
+   "failures": [],
+   "named": "c9e10a2",
+   "status": "AWAITING_APPROVAL",
+   "ms": 6399
+  },
+  {
+   "id": "O-spread-10min",
+   "scenario": "O",
+   "cite": "PROBLEM.md Sec 21 row O",
+   "pass": true,
+   "failures": [],
+   "named": "c9e10a2",
+   "status": "AWAITING_APPROVAL",
+   "ms": 4944
+  },
+  {
+   "id": "O-two-upstream-causes",
+   "scenario": "O",
+   "cite": "PROBLEM.md Sec 21 row O; never one cause for both",
+   "pass": true,
+   "failures": [],
+   "named": "c9e10a2",
+   "status": "AWAITING_APPROVAL",
+   "ms": 7939
+  },
+  {
+   "id": "O-upstream-not-alerting",
+   "scenario": "O",
+   "cite": "PROBLEM.md Sec 21 row O; call direction, not alert count",
+   "pass": true,
+   "failures": [],
+   "named": "c9e10a2",
+   "status": "AWAITING_APPROVAL",
+   "ms": 9571
+  },
+  {
+   "id": "O-loudest-is-root",
+   "scenario": "O",
+   "cite": "PROBLEM.md Sec 21 row O; call direction, not alert count",
+   "pass": true,
+   "failures": [],
+   "named": "c9e10a2",
+   "status": "AWAITING_APPROVAL",
+   "ms": 8196
+  }
+ ]
+}

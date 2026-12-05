@@ -10,6 +10,8 @@
 | [`API_CONTRACT.md`](API_CONTRACT.md) | Every API route, generated from the live OpenAPI document. |
 | [`GUARDRAILS.md`](GUARDRAILS.md) | What the AI may and may not do, input and output rails, red-team results. |
 | [`EVAL.md`](EVAL.md) · [`AI_LIMITATIONS.md`](AI_LIMITATIONS.md) | Measured accuracy and latency; real model mistakes we saw and how the platform contains them. |
+| [`evidence/robustness.md`](evidence/robustness.md) · [`evidence/stress/TESTCASES.md`](evidence/stress/TESTCASES.md) | Attribution on new generator seeds and renamed fixtures; the stress harnesses (mutations, oracles, injection, missing data, lifecycle sequences) and the regression tests they produced. |
+| [`architecture/architecture-v2.svg`](architecture/architecture-v2.svg) | One-page architecture diagram. |
 | [`R17.md`](R17.md) · [`R7_R13.md`](R7_R13.md) | Two API instances behind a load balancer with a kill test; Collector pipeline and our own telemetry. |
 | [`integration/gitops.md`](integration/gitops.md) | Remediation through a revert PR instead of fighting the GitOps controller. |
 
@@ -28,7 +30,7 @@
 | [`planning/`](planning/) | `SOLVE.md` (event method), `PLAN.md` (first plan, 4 Dec 12:00), `FINAL_PLAN.md` (the plan we built from, 4 Dec evening). |
 | [`research/`](research/) | Statement cross-check ledgers and fixture profiles written during the event. |
 | [`checkpoints/`](checkpoints/) | Cards and scripts used at the judging checkpoints. |
-| [`evidence/`](evidence/) | Raw outputs behind the Proof Board: kill tests, red team, proof JSON. |
+| [`evidence/`](evidence/) | Raw outputs behind the Proof Board: kill tests, red team, semantic injection check, robustness, stress runs, proof JSON. |
 
 Decisions with reasons: [`../DECISION_LOG.md`](../DECISION_LOG.md). Current state: [`../HANDOFF.md`](../HANDOFF.md).
 How the team worked with AI agents: [`../.claude/README.md`](../.claude/README.md).

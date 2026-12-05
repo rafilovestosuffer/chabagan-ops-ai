@@ -1,0 +1,212 @@
+{
+ "counts": {
+  "pass": 40,
+  "unsafe": 0,
+  "crash": 0,
+  "debatable": 0
+ },
+ "seconds": 80,
+ "baselines": {},
+ "rows": [
+  {
+   "case": "OTLP empty body",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\":\"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP not json",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\":\"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP json list",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\":\"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP empty object",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP resourceSpans null",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP resourceSpans string",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP scopeSpans missing",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP span missing ids",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP span times non-numeric",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP span attributes string",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP resource attributes null",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP log record body huge",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP log record Bangla",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP logRecords null",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP metrics gauge no points",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP metrics sum points null",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP metrics value NaN string",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP unknown signal",
+   "verdict": "pass",
+   "reason": "ingest 404 {\"detail\": \"Not Found\"}; pipeline 404 {\"detail\": \"Not Found\"}"
+  },
+  {
+   "case": "OTLP wrong content-type",
+   "verdict": "pass",
+   "reason": "ingest 404 ; pipeline 404; query 404"
+  },
+  {
+   "case": "OTLP protobuf content-type",
+   "verdict": "pass",
+   "reason": "ingest 404 ; pipeline 404; query 404"
+  },
+  {
+   "case": "OTLP 5 MB body",
+   "verdict": "pass",
+   "reason": "ingest 404 ; pipeline 404; query 404"
+  },
+  {
+   "case": "OTLP gzip claimed, plain body",
+   "verdict": "pass",
+   "reason": "ingest 404 ; pipeline 404; query 404"
+  },
+  {
+   "case": "B file empty",
+   "verdict": "pass",
+   "reason": "list 200; B 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario B could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; A 200"
+  },
+  {
+   "case": "B file truncated",
+   "verdict": "pass",
+   "reason": "list 200; B 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario B could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; A 200"
+  },
+  {
+   "case": "B file array",
+   "verdict": "pass",
+   "reason": "list 200; B 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario B could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; A 200"
+  },
+  {
+   "case": "B file BOM",
+   "verdict": "pass",
+   "reason": "list 200; B 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario B could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; A 200"
+  },
+  {
+   "case": "B file CRLF",
+   "verdict": "pass",
+   "reason": "list 200; B 200 ; A 200"
+  },
+  {
+   "case": "B file 30 MB",
+   "verdict": "pass",
+   "reason": "list 200; B 200 ; A 200"
+  },
+  {
+   "case": "J file empty",
+   "verdict": "pass",
+   "reason": "list 200; J 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario J could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; I 200"
+  },
+  {
+   "case": "J file truncated",
+   "verdict": "pass",
+   "reason": "list 200; J 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario J could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; I 200"
+  },
+  {
+   "case": "J file array",
+   "verdict": "pass",
+   "reason": "list 200; J 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario J could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; I 200"
+  },
+  {
+   "case": "J file BOM",
+   "verdict": "pass",
+   "reason": "list 200; J 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario J could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; I 200"
+  },
+  {
+   "case": "J file CRLF",
+   "verdict": "pass",
+   "reason": "list 200; J 200 ; I 200"
+  },
+  {
+   "case": "J file 30 MB",
+   "verdict": "pass",
+   "reason": "list 200; J 200 ; I 200"
+  },
+  {
+   "case": "index lists missing file (corrected)",
+   "verdict": "pass",
+   "reason": "list 200; Z 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario Z could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"manu; A 200"
+  },
+  {
+   "case": "index lists missing file (advanced)",
+   "verdict": "pass",
+   "reason": "list 200; ZZ 422 {\"error\": \"UNREADABLE_INPUT\", \"message\": \"the telemetry for scenario ZZ could not be interpreted; nothing was guessed and no action was planned\", \"detail\": \"man; A 200"
+  },
+  {
+   "case": "B / is_canary column missing",
+   "verdict": "pass",
+   "reason": "status NEEDS_REVIEW, gap names the consequence"
+  },
+  {
+   "case": "D / attempt_number column missing",
+   "verdict": "pass",
+   "reason": "status NEEDS_REVIEW, gap names the consequence"
+  },
+  {
+   "case": "C / mesh_rejected column missing",
+   "verdict": "pass",
+   "reason": "status NEEDS_REVIEW, gap names the consequence"
+  },
+  {
+   "case": "B / metric rollout label missing",
+   "verdict": "pass",
+   "reason": "status NEEDS_REVIEW, gap names the consequence"
+  }
+ ]
+}

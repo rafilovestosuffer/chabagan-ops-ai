@@ -1,0 +1,108 @@
+{
+  "cases": 10,
+  "failed": 0,
+  "by_class": {
+    "a": 0,
+    "b": 0,
+    "c": 0
+  },
+  "results": [
+    {
+      "case": "postmortem on RESOLVED",
+      "pass": true,
+      "class": null,
+      "observed": 200,
+      "expected": "no 500",
+      "cite": "PROBLEM.md Section 12 error table (lines 1214-1248)",
+      "calls": ""
+    },
+    {
+      "case": "postmortem on ESCALATED",
+      "pass": true,
+      "class": null,
+      "observed": 200,
+      "expected": "no 500",
+      "cite": "PROBLEM.md Section 12 error table (lines 1214-1248)",
+      "calls": ""
+    },
+    {
+      "case": "postmortem on NEEDS_REVIEW",
+      "pass": true,
+      "class": null,
+      "observed": 200,
+      "expected": "no 500",
+      "cite": "PROBLEM.md Section 12 error table (lines 1214-1248)",
+      "calls": ""
+    },
+    {
+      "case": "postmortem on AWAITING_APPROVAL",
+      "pass": true,
+      "class": null,
+      "observed": 200,
+      "expected": "no 500",
+      "cite": "PROBLEM.md Section 12 error table (lines 1214-1248)",
+      "calls": ""
+    },
+    {
+      "case": "reopen twice",
+      "pass": true,
+      "class": null,
+      "observed": 409,
+      "expected": "409 (no longer RESOLVED)",
+      "cite": "PROBLEM.md Section 12 error table (lines 1214-1248)",
+      "calls": ""
+    },
+    {
+      "case": "evidence re-run A",
+      "pass": true,
+      "class": null,
+      "observed": [],
+      "expected": "every cited id found again",
+      "cite": "PROBLEM.md Section 8",
+      "calls": ""
+    },
+    {
+      "case": "evidence re-run I",
+      "pass": true,
+      "class": null,
+      "observed": [],
+      "expected": "every cited id found again",
+      "cite": "PROBLEM.md Section 8",
+      "calls": ""
+    },
+    {
+      "case": "history of unknown id",
+      "pass": true,
+      "class": null,
+      "observed": 200,
+      "expected": "404 or empty list",
+      "cite": "PROBLEM.md Section 12 error table (lines 1214-1248)",
+      "calls": ""
+    },
+    {
+      "case": "M evidence with metrics dropped: every cited id answers",
+      "pass": true,
+      "class": null,
+      "observed": [],
+      "expected": "200 for every cited id",
+      "cite": "PROBLEM.md Section 8",
+      "calls": ""
+    },
+    {
+      "case": "M change evidence still found without metrics",
+      "pass": true,
+      "class": null,
+      "observed": {
+        "changes": [
+          "CHG-aa31b77"
+        ],
+        "found": [
+          "CHG-aa31b77"
+        ]
+      },
+      "expected": "change records resolve",
+      "cite": "PROBLEM.md Section 8",
+      "calls": ""
+    }
+  ]
+}

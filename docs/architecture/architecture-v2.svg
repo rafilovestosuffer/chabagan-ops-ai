@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <style>
+      .t{font-size:13px;fill:#222;text-anchor:middle}
+      .s{font-size:12px;fill:#333;text-anchor:middle}
+      .h{font-size:15px;font-weight:700;fill:#111;text-anchor:middle}
+      .g{font-size:17px;font-weight:700;fill:#111}
+      .l{font-size:12px;fill:#333;text-anchor:start}
+      .ln{stroke:#333;stroke-width:1.6;fill:none}
+      .lbl{font-size:11px;fill:#444;font-style:italic}
+    </style>
+  </defs>
+  <rect width="1600" height="1080" fill="#fff"/>
+  <text x="800" y="48" font-size="30" font-weight="800" fill="#1a2433" text-anchor="middle">CHA-BAGAN OPS AI — Full System Architecture (v2)</text>
+
+  <!-- ===== Top: console + HA ===== -->
+  <text class="g" x="40" y="110">Operator Console &amp;</text>
+  <text class="g" x="40" y="132">High Availability (R17)</text>
+  <rect x="390" y="72" width="820" height="262" rx="14" fill="#7d8ea3" fill-opacity=".55" stroke="#5b6b80" stroke-width="1.5"/>
+  <rect x="440" y="88" width="720" height="78" rx="8" fill="#eef2f7" stroke="#8a9bb0"/>
+  <text class="h" x="800" y="111">Next.js Operator Console (:3000)</text>
+  <text class="s" x="800" y="133">Observe • Attribute • Decide • Verify • Activity • Controls (kill switch, autonomy L0–L3)</text>
+  <text class="s" x="800" y="153">/observability • /proof • /guardrails</text>
+  <rect x="630" y="190" width="340" height="40" rx="8" fill="#eef2f7" stroke="#8a9bb0"/>
+  <text class="t" x="800" y="215">Nginx load balancer :8080</text>
+  <rect x="440" y="262" width="310" height="44" rx="8" fill="#eef2f7" stroke="#8a9bb0"/>
+  <text class="t" x="595" y="289">FastAPI api-1 :8001</text>
+  <rect x="850" y="262" width="310" height="44" rx="8" fill="#eef2f7" stroke="#8a9bb0"/>
+  <text class="t" x="1005" y="289">FastAPI api-2 :8002</text>
+  <path class="ln" d="M800,166 V188" marker-end="url(#a)"/>
+  <path class="ln" d="M800,230 V244 H595 V260" marker-end="url(#a)"/>
+  <path class="ln" d="M800,244 H1005 V260" marker-end="url(#a)"/>
+
+  <!-- ===== Application layer (new) ===== -->
+  <path class="ln" d="M595,306 V350" marker-end="url(#a)"/>
+  <path class="ln" d="M1005,306 V350" marker-end="url(#a)"/>
+  <rect x="390" y="352" width="820" height="50" rx="10" fill="#fdf3d8" stroke="#c9a84a" stroke-width="1.5"/>
+  <text class="h" x="800" y="373">Application layer (application/service.py, runner.py)</text>
+  <text class="s" x="800" y="392">Orchestrates each incident; reaches adapters only through ports.py</text>
+  <path class="ln" d="M800,402 V420" marker-end="url(#a)"/>
+
+  <!-- ===== Left: telemetry + change sources ===== -->
+  <rect x="30" y="420" width="330" height="345" rx="14" fill="#c9ece9" stroke="#4fb3a9" stroke-width="1.5"/>
+  <text class="h" x="195" y="446">Telemetry &amp; Change Sources</text>
+  <text class="h" x="195" y="465">(R7, R9, R10)</text>
+  <rect x="48" y="478" width="294" height="128" rx="8" fill="#e6f6f4" stroke="#4fb3a9"/>
+  <text class="h" x="195" y="499">OpenTelemetry Collector</text>
+  <text class="s" x="195" y="520">OTLP in + Prometheus scrape of our own API</text>
+  <text class="s" x="195" y="539">memory_limiter → resource → transform</text>
+  <text class="s" x="195" y="558">→ tail_sampling (traces) → batch</text>
+  <text class="s" x="195" y="580">exports OTLP/HTTP to /api/otlp/v1/*</text>
+  <text class="s" x="195" y="597">→ OTel tables (R9 evidence queries)</text>
+  <rect x="48" y="622" width="294" height="128" rx="8" fill="#e6f6f4" stroke="#4fb3a9"/>
+  <text class="h" x="195" y="645">4 Change Sources</text>
+  <text class="s" x="195" y="667">Git • GitOps • K8s audit • Feature flags</text>
+  <text class="s" x="195" y="688">Ranked by the four-source ranking (R10)</text>
+  <text class="s" x="195" y="709">Replayed from the organizers' fixtures</text>
+  <text class="s" x="195" y="728">(fixtures adapter; no live cluster)</text>
+  <!-- collector -> FastAPI -->
+  <path class="ln" d="M48,540 H16 V284 H438" marker-end="url(#a)"/>
+  <text class="lbl" x="24" y="276">OTLP/HTTP into the API (not the core)</text>
+  <!-- change sources -> application -->
+  <path class="ln" d="M342,686 H374 V377 H388" marker-end="url(#a)"/>
+
+  <!-- ===== Domain core ===== -->
+  <rect x="390" y="420" width="820" height="345" rx="14" fill="#ecebfb" stroke="#6b66c9" stroke-width="1.5"/>
+  <text class="h" x="800" y="443">Hexagonal Domain Core (R1–R6, R8)</text>
+  <text class="s" x="800" y="461">Python stdlib only: tests/test_architecture.py fails the build if the core imports an adapter</text>
+  <g font-size="12" text-anchor="middle" fill="#222">
+    <rect x="404" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="449" y="493">1. Collect</text>
+    <rect x="503" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="548" y="487">2. Observe</text><text x="548" y="500" font-size="10">(72 h SLO, R8)</text>
+    <rect x="602" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="647" y="493">3. Correlate</text>
+    <rect x="701" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="746" y="493">4. Attribute</text>
+    <rect x="800" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="845" y="493">5. Decide</text>
+    <rect x="899" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="944" y="493">6. Remediate</text>
+    <rect x="998" y="472" width="90" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="1043" y="493">7. Verify</text>
+    <rect x="1097" y="472" width="98" height="32" rx="16" fill="#fff" stroke="#6b66c9"/><text x="1146" y="493">8. Learn</text>
+  </g>
+  <!-- guards -->
+  <rect x="404" y="516" width="258" height="238" rx="8" fill="#fff3d6" stroke="#d4a440"/>
+  <text class="h" x="533" y="537">10-Guard Safety Chain</text>
+  <text class="l" x="418" y="558">1 prior_value_valid</text><text class="l" x="540" y="558">2 human_recency</text>
+  <text class="l" x="418" y="577">3 emergency</text><text class="l" x="540" y="577">4 ai_intent (hold only)</text>
+  <text class="l" x="418" y="596">5 self_heal</text><text class="l" x="540" y="596">6 sync_window</text>
+  <text class="l" x="418" y="615">7 idempotency</text><text class="l" x="540" y="615">8 blast_radius</text>
+  <text class="l" x="418" y="634">9 autonomy (L0–L3)</text>
+  <text class="l" x="418" y="653">10 approval (bound to the exact action)</text>
+  <text class="s" x="533" y="681">Verdict: refused | needs approval | allowed</text>
+  <text class="s" x="533" y="701">Escalate is always allowed</text>
+  <text class="s" x="533" y="727" font-size="11">config/platform.toml [safety] guards</text>
+  <!-- lifecycle -->
+  <rect x="671" y="516" width="258" height="238" rx="8" fill="#dcecfb" stroke="#4a8fd4"/>
+  <text class="h" x="800" y="537">Lifecycle State Machine</text>
+  <text class="s" x="800" y="557">DETECTED → ATTRIBUTING → ATTRIBUTED</text>
+  <text class="s" x="800" y="575">→ PLANNING → AWAITING_APPROVAL</text>
+  <text class="s" x="800" y="593">→ EXECUTING → VERIFYING → RESOLVED</text>
+  <line x1="685" y1="604" x2="915" y2="604" stroke="#9cc0e6"/>
+  <text class="s" x="800" y="622"><tspan font-weight="700">NEEDS_REVIEW</tspan>: cause declined or</text>
+  <text class="s" x="800" y="639">corrected, approval rejected</text>
+  <text class="s" x="800" y="660"><tspan font-weight="700">ESCALATED</tspan>: guard refusal, approval</text>
+  <text class="s" x="800" y="677">timeout, kill switch (scenarios G, H)</text>
+  <text class="s" x="800" y="698">Verify fails → PLANNING again</text>
+  <text class="s" x="800" y="716">Human resumes ESCALATED → PLANNING</text>
+  <text class="s" x="800" y="734">RESOLVED can be reopened</text>
+  <!-- saga -->
+  <rect x="938" y="516" width="258" height="238" rx="8" fill="#ddf3e2" stroke="#4fae66"/>
+  <text class="h" x="1067" y="537">Git Remediation Saga (R11, R12)</text>
+  <text class="s" x="1067" y="560">Revert PR → Approval + CI</text>
+  <text class="s" x="1067" y="579">→ Merge → GitOps sync → Verify</text>
+  <line x1="952" y1="592" x2="1182" y2="592" stroke="#9fd3ab"/>
+  <text class="s" x="1067" y="612">On failure: compensate completed</text>
+  <text class="s" x="1067" y="629">steps in reverse order</text>
+  <text class="s" x="1067" y="652">Sync window closed → pause, escalate</text>
+  <text class="s" x="1067" y="673">Revert conflict → field patch</text>
+  <text class="s" x="1067" y="694">Already reverted → "cause removed,</text>
+  <text class="s" x="1067" y="711">symptom persists" (scenario M)</text>
+  <text class="s" x="1067" y="734" font-size="11">local repo backend/data/gitops-repo*</text>
+
+  <!-- ===== Right: AI ===== -->
+  <rect x="1240" y="352" width="330" height="413" rx="14" fill="#e4d6f3" stroke="#9467c9" stroke-width="1.5"/>
+  <text class="h" x="1405" y="377">Bounded AI Agent &amp;</text>
+  <text class="h" x="1405" y="396">Guardrails (R15, R16)</text>
+  <rect x="1256" y="408" width="298" height="122" rx="8" fill="#f4ecfb" stroke="#9467c9"/>
+  <text class="h" x="1405" y="428">Bounded AI Agent</text>
+  <text class="s" x="1405" y="448">4 read-only tools: query_metrics,</text>
+  <text class="s" x="1405" y="465">query_logs, get_trace, list_changes</text>
+  <text class="s" x="1405" y="483">2 propose tools: propose_attribution, propose_plan</text>
+  <text class="s" x="1405" y="501">Budget: 12 steps, 3 tool calls, 24k tokens, 28 s</text>
+  <text class="s" x="1405" y="519">Proposals still pass the 10-guard chain</text>
+  <rect x="1256" y="540" width="298" height="94" rx="8" fill="#f4ecfb" stroke="#9467c9"/>
+  <text class="h" x="1405" y="560">Guardrails: 8 layers, 33 checks</text>
+  <text class="s" x="1405" y="580">input • tool • output • policy</text>
+  <text class="s" x="1405" y="598">budget • human • resilience • audit</text>
+  <text class="s" x="1405" y="620">ai/registry.py • /guardrails • 37 red-team cases</text>
+  <path d="M1405,636 V644" stroke="#b9a0dc" stroke-width="1.5"/>
+  <rect x="1256" y="646" width="298" height="108" rx="8" fill="#f4ecfb" stroke="#9467c9"/>
+  <text class="h" x="1405" y="666">Circuit Breaker &amp; Fallback</text>
+  <text class="s" x="1405" y="686">Gemini (5 models) → Groq (only if</text>
+  <text class="s" x="1405" y="703">GROQ_API_KEY is set) → deterministic rules</text>
+  <text class="s" x="1405" y="723">12 s per model, 25 s per chain</text>
+  <text class="s" x="1405" y="741">429 → model rests 10 min; timeout → 2 min</text>
+  <!-- app <-> AI -->
+  <path class="ln" d="M1212,377 H1238" marker-start="url(#a)" marker-end="url(#a)"/>
+
+  <!-- ===== Bottom ===== -->
+  <path class="ln" d="M800,765 V800" marker-end="url(#a)"/>
+  <text class="lbl" x="810" y="788">reads and writes through ports (adapters/store.py)</text>
+  <rect x="30" y="802" width="1540" height="232" rx="14" fill="#a9cdb0" fill-opacity=".6" stroke="#5f9b6c" stroke-width="1.5"/>
+  <text class="g" x="50" y="830">Persistence, Async Worker &amp; Learn (R5, R13, R14)</text>
+  <rect x="60" y="848" width="440" height="160" rx="8" fill="#e7f3e9" stroke="#5f9b6c"/>
+  <text class="h" x="280" y="872">Shared SQLite (WAL): backend/data/platform.db</text>
+  <text class="s" x="280" y="897">Event store • lifecycle table</text>
+  <text class="s" x="280" y="919">Transactional outbox • idempotency keys</text>
+  <text class="s" x="280" y="941">OTel tables: spans, logs, metric points</text>
+  <text class="s" x="280" y="963">Two identical executes at once → 1 effect, 1 replay</text>
+  <rect x="580" y="848" width="440" height="160" rx="8" fill="#e7f3e9" stroke="#5f9b6c"/>
+  <text class="h" x="800" y="872">Async Worker (worker-1)</text>
+  <text class="s" x="800" y="897">Runs outbox jobs (CHA_PROCESSING=worker)</text>
+  <text class="s" x="800" y="919">Git PR adapter • simulated cluster actions</text>
+  <text class="s" x="800" y="941">Notify on ESCALATED • approval timeout</text>
+  <text class="s" x="800" y="963">Crash mid-job rolls back; next worker applies once</text>
+  <rect x="1100" y="848" width="440" height="160" rx="8" fill="#e7f3e9" stroke="#5f9b6c"/>
+  <text class="h" x="1320" y="872">Learn &amp; Self-Observability</text>
+  <text class="s" x="1320" y="897">Operator correction reuse • post-incident review</text>
+  <text class="s" x="1320" y="919">Own telemetry (R13) • 3 own alerts (2 = worker stall)</text>
+  <text class="s" x="1320" y="941">/observability page</text>
+  <text class="s" x="1320" y="963">Proof Board (/proof) • eval (R14, docs/EVAL.md)</text>
+  <path class="ln" d="M500,928 H578" marker-end="url(#a)"/>
+  <path class="ln" d="M1020,928 H1098" marker-end="url(#a)"/>
+
+  <text x="800" y="1062" font-size="12" fill="#666" text-anchor="middle">v2 — every label checked against the code on 5 Dec 2026 (Asia/Dhaka). Simulated cluster and replayed fixtures; no live Kubernetes.</text>
+</svg>
