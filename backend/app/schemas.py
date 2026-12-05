@@ -236,7 +236,7 @@ class GuardrailBoard(BaseModel):
 
 
 class GuardrailCheckRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=4000)
+    text: str = Field(..., min_length=1, max_length=200_000)  # longer text is cut to the pipeline cap and checked, not refused
     kind: Literal["untrusted", "model_output"] = "untrusted"
 
 
@@ -256,11 +256,62 @@ class OutputVerdict(BaseModel):
     reason: str | None
 
 
+class SemanticCheck(BaseModel):
+    status: str                      # ok | unavailable | off | not run
+    flagged: bool
+    similarity: float | None         # to the closest attack example (a similarity, not a confidence)
+    example_id: str | None
+    example: str | None
+    part: str | None = None          # the whole text or the one sentence that decided
+    closest_normal: str | None
+    gap: float | None                # attack similarity minus closest normal similarity
+    threshold: float | None
+    margin: float | None
+    model: str | None
+    error: str | None
+
+
 class GuardrailCheck(BaseModel):
     kind: str
     normalised: str
     changed_by_normalising: bool
     instruction: InstructionHit | None
+    semantic: SemanticCheck | None = None
     redactions: list[str]
     prompt_copy: PromptCopy | None
     output_verdict: OutputVerdict | None
+
+
+class PrecedentSuggestion(BaseModel):
+    intent_reading: str
+    by: str | None
+    rationale: str | None
+    from_incident: str
+    already_applied: bool            # this incident already carries that reading (exact-match reuse or a human)
+
+
+class PrecedentItem(BaseModel):
+    incident: str
+    scenario: str | None
+    title: str | None
+    status: str | None
+    severity: str | None
+    similarity: float                # cosine of the two descriptions: a similarity, not a confidence
+    description: str
+    object: str | None
+    same_object: bool
+    failure_mode: str | None
+    suggestion: PrecedentSuggestion | None
+    repeats: int                     # closed incidents with this same cause (the human-corrected or newest is shown)
+
+
+class Precedents(BaseModel):
+    incident: str
+    status: str                      # ok | partial | unavailable | off | no structural match
+    query: str
+    corpus_size: int
+    structural_matches: int
+    model: str | None
+    note: str
+    error: str | None
+    items: list[PrecedentItem]

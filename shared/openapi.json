@@ -568,6 +568,16 @@
             },
             "title": "Redactions",
             "type": "array"
+          },
+          "semantic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SemanticCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -594,7 +604,7 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 4000,
+            "maxLength": 200000,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -1008,6 +1018,239 @@
         "title": "PlatformTraffic",
         "type": "object"
       },
+      "PrecedentItem": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "failure_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Mode"
+          },
+          "incident": {
+            "title": "Incident",
+            "type": "string"
+          },
+          "object": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object"
+          },
+          "repeats": {
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "same_object": {
+            "title": "Same Object",
+            "type": "boolean"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "similarity": {
+            "title": "Similarity",
+            "type": "number"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrecedentSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "incident",
+          "scenario",
+          "title",
+          "status",
+          "severity",
+          "similarity",
+          "description",
+          "object",
+          "same_object",
+          "failure_mode",
+          "suggestion",
+          "repeats"
+        ],
+        "title": "PrecedentItem",
+        "type": "object"
+      },
+      "PrecedentSuggestion": {
+        "properties": {
+          "already_applied": {
+            "title": "Already Applied",
+            "type": "boolean"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "from_incident": {
+            "title": "From Incident",
+            "type": "string"
+          },
+          "intent_reading": {
+            "title": "Intent Reading",
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          }
+        },
+        "required": [
+          "intent_reading",
+          "by",
+          "rationale",
+          "from_incident",
+          "already_applied"
+        ],
+        "title": "PrecedentSuggestion",
+        "type": "object"
+      },
+      "Precedents": {
+        "properties": {
+          "corpus_size": {
+            "title": "Corpus Size",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "incident": {
+            "title": "Incident",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PrecedentItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "structural_matches": {
+            "title": "Structural Matches",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "incident",
+          "status",
+          "query",
+          "corpus_size",
+          "structural_matches",
+          "model",
+          "note",
+          "error",
+          "items"
+        ],
+        "title": "Precedents",
+        "type": "object"
+      },
       "PromptCopy": {
         "properties": {
           "boundary": {
@@ -1358,6 +1601,143 @@
           }
         },
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SemanticCheck": {
+        "properties": {
+          "closest_normal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closest Normal"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
+          "example_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example Id"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "status",
+          "flagged",
+          "similarity",
+          "example_id",
+          "example",
+          "closest_normal",
+          "gap",
+          "threshold",
+          "margin",
+          "model",
+          "error"
+        ],
+        "title": "SemanticCheck",
         "type": "object"
       },
       "ServiceRow": {
@@ -1875,7 +2255,7 @@
     },
     "/api/guardrails/check": {
       "post": {
-        "description": "Playground: run the input rail (or the output rail) on one pasted text. Deterministic, no model, changes nothing.",
+        "description": "Playground: run the input rail (or the output rail) on one pasted text. No language model; the semantic check\nembeds a new text once (cached). Changes no incident.",
         "operationId": "guardrails_check_api_guardrails_check_post",
         "requestBody": {
           "content": {
@@ -2344,6 +2724,46 @@
           }
         },
         "summary": "Postmortem"
+      }
+    },
+    "/api/incidents/{incident_id}/precedents": {
+      "get": {
+        "description": "Similar past incidents (R14): closed, human-handled incidents with the same structure, ranked by meaning.\nRead-only; a suggestion is applied only when a human posts it as a correction.",
+        "operationId": "incident_precedents_api_incidents__incident_id__precedents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Precedents"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Incident Precedents"
       }
     },
     "/api/incidents/{incident_id}/reopen": {

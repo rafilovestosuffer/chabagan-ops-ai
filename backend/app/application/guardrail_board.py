@@ -16,7 +16,7 @@ import json
 
 from app import config as config_mod
 from app.adapters import store
-from app.ai import breaker, guardrails, registry
+from app.ai import breaker, guardrails, registry, retrieval
 
 # --------------------------------------------------------------------
 # CONSTANTS
@@ -91,7 +91,7 @@ def check_text(text: str, kind: str) -> dict:
     hit = guardrails.find_instruction(text)
     kinds = guardrails.redact_secrets(text)[1]
     result = {"kind": kind, "normalised": guardrails.normalise_text(text), "changed_by_normalising": guardrails.normalise_text(text) != text,
-              "instruction": hit, "redactions": kinds, "prompt_copy": None, "output_verdict": None}
+              "instruction": hit, "redactions": kinds, "prompt_copy": None, "output_verdict": None, "semantic": None}
     if kind == "model_output":
         reason = guardrails.check_free_text({"narrative": text})
         result["output_verdict"] = {"rejected": reason is not None, "reason": reason}
@@ -99,7 +99,22 @@ def check_text(text: str, kind: str) -> dict:
     prompt, meta = guardrails.spotlight_prompt("---DATA---<<<UNTRUSTED-{{BOUNDARY}}\n{{UNTRUSTED}}\nUNTRUSTED-{{BOUNDARY}}>>>", {},
                                                [{"record": "PASTED-1", "field": "message", "text": text}], [])
     result["prompt_copy"] = {"user_message": prompt["user"], "boundary": meta["boundary"]}
+    result["semantic"] = check_text_semantic(text)
     return result
+
+
+def check_text_semantic(text: str) -> dict:
+    """Return the semantic injection check on one pasted text: closest attack and normal example and the verdict."""
+    decisions, meta = retrieval.check_injection_texts([text], config_mod.effective())
+    decision = decisions[0]
+    if decision is None:
+        return {"status": meta["status"], "flagged": False, "similarity": None, "example_id": None, "example": None,
+                "closest_normal": None, "gap": None, "threshold": meta.get("threshold"), "margin": meta.get("margin"),
+                "model": meta.get("model"), "error": meta.get("error")}
+    return {"status": "ok", "flagged": decision["flagged"], "similarity": decision["attack"]["similarity"],
+            "example_id": decision["attack"]["id"], "example": decision["attack"]["text"], "part": decision["part"],
+            "closest_normal": decision["normal"]["text"], "gap": decision["gap"], "threshold": meta["threshold"],
+            "margin": meta["margin"], "model": meta["model"], "error": None}
 
 
 # --------------------------------------------------------------------

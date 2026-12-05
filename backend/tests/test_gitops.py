@@ -292,3 +292,33 @@ def test_emergency_guard_names_the_change_record():
 def test_gitops_defaults_match_platform_toml():
     assert CFG["gitops"] == gitops.DEFAULTS
     assert CFG["safety"]["sync_window_decision"] == "REQUIRE_APPROVAL"
+
+
+def _argo_owner() -> dict:
+    """An Argo CD owner of infra/mesh, as find_owner returns it."""
+    context = {"controllers": [{"name": "argocd", "app": "infra-mesh", "path": "infra/mesh", "self_heal": True}]}
+    return gitops.find_owner(context, {"repository": "infra/mesh"})
+
+
+def test_active_deny_window_overrides_an_active_allow_window():
+    owner = _argo_owner()
+    allow = {"kind": "allow", "applications": ["infra-mesh"], "active_at_end": True, "manual_sync": True}
+    deny = {"kind": "deny", "applications": ["infra-mesh"], "active_at_end": True, "manual_sync": False}
+    result = gitops.find_sync_window({"sync_windows": [allow, deny]}, owner, None)
+    assert result["blocks_sync"] is True and result["kind"] == "deny" and result["windows_checked"] == 2
+
+
+def test_allow_windows_none_active_block_sync_and_inactive_deny_does_not():
+    owner = _argo_owner()
+    allow = {"kind": "allow", "applications": ["infra-mesh"], "active_at_end": False}
+    deny = {"kind": "deny", "applications": ["infra-mesh"], "active_at_end": False}
+    assert gitops.find_sync_window({"sync_windows": [deny, allow]}, owner, None)["blocks_sync"] is True
+    assert gitops.find_sync_window({"sync_windows": [deny]}, owner, None)["blocks_sync"] is False
+
+
+def test_suspended_flux_kustomization_reverts_nothing_and_says_so():
+    flux = {"name": "flux", "kind": "Kustomization", "path": "infra/mesh", "interval": "10m", "suspend": True}
+    owner = gitops.find_owner({"controllers": [flux]}, {"repository": "infra/mesh"})
+    assert owner["reverts_out_of_band"] is False and "suspend" in owner["reason"]
+    running = gitops.find_owner({"controllers": [dict(flux, suspend=False)]}, {"repository": "infra/mesh"})
+    assert running["reverts_out_of_band"] is True

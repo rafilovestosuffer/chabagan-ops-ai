@@ -37,6 +37,8 @@ STEP_MINUTES = 5
 MIN_STEP_RATE = 1.0
 STEP_FACTOR = 10.0
 RATE_FLOOR = 0.1
+BACKGROUND_SHARE = 0.05  # a failure class under 5% of the busiest class's per-minute rate is background noise
+SUSTAINED_FACTOR = 3.0  # a real step: the rate after the onset is at least 3x the rate before it
 # A failing class that is silent this many minutes and then grows again paused; it did not recover.
 QUIET_MINUTES = 3
 
@@ -99,9 +101,27 @@ def find_step_onset(totals: list[float]) -> int | None:
     return None
 
 
+def is_steady_background(totals: list[float], onset: int) -> bool:
+    """Return True when a series ran at about the same rate before its step onset as after it.
+
+    Steady background errors (a few application 500s a minute for all 72 h) can show a 5-minute burst after a quiet
+    hour by chance; that is noise, not an incident: the rate after the onset must be SUSTAINED_FACTOR times the rate
+    before it."""
+    last = len(totals) - 1
+    if onset <= 1 or onset > last:
+        return False
+    before = increase_between(totals, 1, onset - 1) / (onset - 1)
+    after = increase_between(totals, onset, last) / (last - onset + 1)
+    return before > 0 and after < SUSTAINED_FACTOR * before
+
+
 def increase_between(totals: list[float], first: int, last: int) -> float:
-    """Return how much a running total grew over minutes [first, last]."""
-    return totals[last] - totals[max(first, 1) - 1]
+    """Return how much a running total grew over minutes [first, last] (indexes clipped to the series)."""
+    if not totals:
+        return 0.0
+    last = min(max(last, 0), len(totals) - 1)
+    first = min(max(first, 1), len(totals))
+    return totals[last] - totals[first - 1]
 
 
 def gauge_max_between(values: list, first: int, last: int) -> float:
@@ -172,6 +192,22 @@ def read_class_order(entry: dict) -> tuple[int, float, str]:
     return (entry["onset"], -entry["total"], entry["flag"])
 
 
+def read_class_rate(entry: dict, points: int) -> float:
+    """Return a class's errors per minute since its onset."""
+    return entry["total"] / max(1, points - entry["onset"])
+
+
+def order_failure_classes(classes: list[dict], points: int) -> list[dict]:
+    """Return the classes earliest onset first, background classes last.
+
+    A class whose error rate since its onset is under BACKGROUND_SHARE of the busiest class's rate is background
+    noise (a few application errors over hours), not the incident, so an early but tiny class cannot hide it."""
+    if not classes:
+        return []
+    top = max(read_class_rate(c, points) for c in classes)
+    return sorted(classes, key=lambda c: (read_class_rate(c, points) < BACKGROUND_SHARE * top, *read_class_order(c)))
+
+
 def new_failure_class(key: tuple) -> dict:
     """Return an empty failure class for (code, flags, destination)."""
     return {
@@ -181,20 +217,23 @@ def new_failure_class(key: tuple) -> dict:
 
 
 def find_failure_classes(table: list[dict]) -> list[dict]:
-    """Return the failing (code, flags, destination) classes whose rate stepped up, earliest onset first."""
+    """Return the failing (code, flags, destination) classes whose rate stepped up, earliest onset first,
+    background-rate classes last."""
     classes: dict[tuple, dict] = {}
+    points = 0
     for series in table:
         if not is_edge_error_series(series):
             continue
         onset = find_step_onset(series["totals"])
-        if onset is None:
+        if onset is None or is_steady_background(series["totals"], onset):
             continue
         labels = series["labels"]
         key = (str(labels.get("response_code")), labels.get("response_flags", "-"), labels.get("destination_service"))
         if key not in classes:
             classes[key] = new_failure_class(key)
         add_series_to_class(classes[key], series, onset)
-    return sorted(classes.values(), key=read_class_order)
+        points = max(points, len(series["totals"]))
+    return order_failure_classes(list(classes.values()), points)
 
 
 def sum_class_totals(table: list[dict], entry: dict) -> list[float]:

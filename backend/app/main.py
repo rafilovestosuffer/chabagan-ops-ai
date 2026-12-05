@@ -16,12 +16,12 @@ from pydantic import BaseModel, Field
 from app import config as config_mod
 from app.adapters import fixtures, selfmetrics, store
 from app.ai import breaker
-from app.application import advanced, controls, guardrail_board, observability, service
+from app.application import advanced, controls, guardrail_board, observability, precedents, service
 from app.application.service import ApiError
 from app.domain.lifecycle import InvalidTransition
 from app.routers import health as health_router
 from app.routers import otlp
-from app.schemas import GuardrailBoard, GuardrailCheck, GuardrailCheckRequest, Observability
+from app.schemas import GuardrailBoard, GuardrailCheck, GuardrailCheckRequest, Observability, Precedents
 
 def load_dotenv(path: str = os.path.join(os.path.dirname(__file__), "..", ".env")) -> None:
     """Read backend/.env (git-ignored) into the environment without overriding variables already set.
@@ -201,6 +201,13 @@ def incident(incident_id: str) -> dict:
     return service.view(incident_id)
 
 
+@app.get("/api/incidents/{incident_id}/precedents", response_model=Precedents)
+def incident_precedents(incident_id: str) -> dict:
+    """Similar past incidents (R14): closed, human-handled incidents with the same structure, ranked by meaning.
+    Read-only; a suggestion is applied only when a human posts it as a correction."""
+    return precedents.find_precedents(incident_id)
+
+
 @app.post("/api/incidents/{incident_id}/attribution")
 def attribution(incident_id: str, body: AttributionDecision) -> dict:
     return service.decide_attribution(incident_id, body.decision, body.actor, body.role, body.rationale, body.correction)
@@ -289,7 +296,8 @@ def guardrails_view() -> dict:
 
 @app.post("/api/guardrails/check", response_model=GuardrailCheck)
 def guardrails_check(body: GuardrailCheckRequest) -> dict:
-    """Playground: run the input rail (or the output rail) on one pasted text. Deterministic, no model, changes nothing."""
+    """Playground: run the input rail (or the output rail) on one pasted text. No language model; the semantic check
+    embeds a new text once (cached). Changes no incident."""
     return guardrail_board.check_text(body.text, body.kind)
 
 

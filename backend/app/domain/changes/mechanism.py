@@ -295,7 +295,7 @@ def find_reverted(group: dict, entry: dict, ctx: dict) -> str:
             same_field = old["field"] == entry["field"]
             same_values = old["current_value"] == entry["previous_value"]
             swapped = same_values and old["previous_value"] == entry["current_value"]
-            if same_field and swapped and (other.get("at") or "") < (group.get("at") or ""):
+            if same_field and swapped and common.instant(other.get("at")) < common.instant(group.get("at")):
                 return f"; it reverts {other['change_event']}"
     return ""
 

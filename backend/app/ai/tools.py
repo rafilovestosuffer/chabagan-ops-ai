@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 READ_TOOLS = ("query_metrics", "query_logs", "get_trace", "list_changes")
 OUTPUT_TOOLS = ("propose_attribution", "propose_plan")
 ALLOWLIST = READ_TOOLS + OUTPUT_TOOLS
+MAX_RECORDS = 50  # a read tool never hands the model more records than this, however large the store's answer
 INTENTS = ("mistake", "deliberate_mitigation", "ambiguous", "unknown")
 PLAN_ACTIONS_EXTRA = ("open_revert_pr",)
 TEXT_LIMIT = 300
@@ -263,6 +264,24 @@ def propose_attribution(args: ProposeAttributionArgs) -> tuple[dict | None, str 
 # MAIN ENTRYPOINT
 # --------------------------------------------------------------------
 
+def cap_records(result: dict) -> dict:
+    """Return a read result with at most MAX_RECORDS records; a longer list is cut and the cut is said in a note."""
+    records = result.get("records")
+    if isinstance(records, list) and len(records) > MAX_RECORDS:
+        return result | {"records": records[:MAX_RECORDS], "truncated": f"{len(records)} records, first {MAX_RECORDS} shown"}
+    return result
+
+
+def run_read_tool(name: str, bundle: dict, args: object) -> tuple[dict | None, str | None]:
+    """Run one read tool. A tool that fails (a broken backend, a bug) becomes a tool-layer rejection with the error,
+    so the agent's trajectory records it and the incident goes on to a human; it never becomes an HTTP 500."""
+    readers = {"query_metrics": query_metrics, "query_logs": query_logs, "get_trace": get_trace, "list_changes": list_changes}
+    try:
+        return cap_records(readers[name](bundle, args)), None
+    except Exception as exc:  # noqa: BLE001 - every tool failure is reported in the trajectory, never swallowed
+        return None, f"tool {name} failed: {type(exc).__name__}: {str(exc)[:120]}"
+
+
 def run_tool(name: object, raw_args: object, bundle: dict, plan_actions: list[str],
              idempotency: dict) -> tuple[dict | None, str | None]:
     """Run one tool call. Returns (result, None) or (None, tool-layer rejection reason).
@@ -283,14 +302,8 @@ def run_tool(name: object, raw_args: object, bundle: dict, plan_actions: list[st
         if seen is not None and seen != canonical_args(raw_args):
             return None, f"idempotency key {key!r} was already used with different arguments"
         idempotency[key] = canonical_args(raw_args)
-    if name == "query_metrics":
-        return query_metrics(bundle, args), None
-    if name == "query_logs":
-        return query_logs(bundle, args), None
-    if name == "get_trace":
-        return get_trace(bundle, args), None
-    if name == "list_changes":
-        return list_changes(bundle, args), None
+    if name in READ_TOOLS:
+        return run_read_tool(name, bundle, args)
     if name == "propose_plan":
         return propose_plan(args, plan_actions)
     return propose_attribution(args)

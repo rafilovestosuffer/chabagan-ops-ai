@@ -10,7 +10,9 @@ Flow:
 
 from __future__ import annotations
 
-from app.domain.changes import events, mechanism
+import re
+
+from app.domain.changes import common, events, mechanism
 
 # --------------------------------------------------------------------
 # ASSESS AND RANK
@@ -37,6 +39,11 @@ def assess_changes(groups: list[dict], ctx: dict) -> list[dict]:
     assessed: list[dict] = []
     for group in groups:
         verdict = dict(mechanism.assess_change(group, ctx))
+        verdict = rule_out_undone(verdict, group, groups, ctx)
+        verdict = rule_out_overwritten(verdict, group, groups, ctx)
+        verdict = rule_out_future(verdict, group, ctx)
+        verdict = rule_out_elsewhere(verdict, group, ctx)
+        verdict = add_mechanism_exclusion(verdict, group, ctx)
         notes = collect_event_notes(group, ctx, verdict["match"] in mechanism.MATCH_SCORE)
         if notes:
             verdict["reason"] += "; " + "; ".join(notes)
@@ -49,11 +56,98 @@ def assess_changes(groups: list[dict], ctx: dict) -> list[dict]:
     return assessed
 
 
+def rule_out_undone(verdict: dict, group: dict, groups: list[dict], ctx: dict) -> dict:
+    """Return the verdict ruled out when the change and its own undo both happened before the onset."""
+    pair = events.find_undo_pair(group, groups, ctx["onset"])
+    if pair is None:
+        return verdict
+    how, other = pair
+    when = common.format_time_of_day(other.get("at"))
+    if how == "undone":
+        reason = f"undone by {other['change_event']} at {when}, before the onset: it was not live when requests failed"
+    else:
+        reason = f"sets back what {other['change_event']} changed at {when}, before the onset: net, nothing changed"
+    return {"match": "contradicted", "reason": reason, "mechanism_field": None, "field_verdicts": []}
+
+
+def rule_out_overwritten(verdict: dict, group: dict, groups: list[dict], ctx: dict) -> dict:
+    """Return the verdict ruled out when a later change set every one of its fields again by the onset minute.
+
+    The value a change set was replaced before requests failed, so it was not live then: the later change is the
+    one to judge (two cuts to one pool: 1024 -> 512 ran with no overflow, 512 -> 10 aligns with the onset)."""
+    names = events.collect_field_names(group)
+    if verdict["match"] not in mechanism.MATCH_SCORE or ctx["onset"] is None or not names or group["source"] == "gitops":
+        return verdict
+    for other in groups:
+        if other is group or other["source"] == "gitops" or other.get("object") != group.get("object"):
+            continue
+        if other["minute"] is None or other["minute"] > ctx["onset"]:
+            continue
+        if common.instant(other.get("at")) <= common.instant(group.get("at")) or not names <= events.collect_field_names(other):
+            continue
+        when = common.format_time_of_day(other.get("at"))
+        reason = (f"overwritten by {other['change_event']} at {when}, by the onset: the value it set was not live when "
+                  "requests failed")
+        return {"match": "contradicted", "reason": reason, "mechanism_field": None, "field_verdicts": []}
+    return verdict
+
+
+SERVICE_HOST = re.compile(r"\.([a-z0-9-]+)\.svc\.cluster\.local")
+
+
+def find_namespaces(ctx: dict) -> set[str]:
+    """Return the namespaces the failing workloads run in, read from the proxy cluster names in the counters."""
+    found: set[str] = set()
+    for series in ctx["table"]:
+        for value in (series.get("labels") or {}).values():
+            match = SERVICE_HOST.search(str(value))
+            if match:
+                found.add(match.group(1))
+    return found
+
+
+def rule_out_elsewhere(verdict: dict, group: dict, ctx: dict) -> dict:
+    """Return the verdict ruled out when the event says it changed another namespace than the failing one: the same
+    object name in another namespace or cluster is a different object."""
+    detail = group.get("detail") or {}
+    namespace = detail.get("namespace")
+    known = find_namespaces(ctx)
+    if not namespace or not known or namespace in known:
+        return verdict
+    where = f"namespace {namespace}" + (f" of cluster {detail['cluster']}" if detail.get("cluster") else "")
+    return {"match": "unrelated", "mechanism_field": None, "field_verdicts": [],
+            "reason": f"changed {group.get('object')} in {where}; the failing workloads run in "
+                      f"{', '.join(sorted(known))}, so it is a different object"}
+
+
+def rule_out_future(verdict: dict, group: dict, ctx: dict) -> dict:
+    """Return the verdict ruled out when the change is dated after the decision time (the window end)."""
+    if group["minute"] is None or group["minute"] < ctx["window"]["points"]:
+        return verdict
+    return {"match": "unrelated", "mechanism_field": None, "field_verdicts": [],
+            "reason": f"dated {group.get('at')}, after the decision time: it cannot have caused a failure seen before it"}
+
+
+def add_mechanism_exclusion(verdict: dict, group: dict, ctx: dict) -> dict:
+    """Add, to an off-path change, why what it changed cannot produce the failure mode (R10: by mechanism)."""
+    if verdict["match"] != "unrelated" or group.get("object") is None:
+        return verdict
+    mode = ctx["mechanism"] or "pool_overflow"
+    family = mechanism.FAMILY.get(mode)
+    names = [entry["field"] for entry in group["fields"] if entry["field"]]
+    if family and any(family in name for name in names):
+        return verdict
+    changed = ", ".join(name.split(".")[-1] for name in names) or "no proxy setting"
+    setting = f"a {family} setting" if family else "a setting on the failing edge"
+    text = f"by mechanism: it changed {changed} on {group['object']}, not {setting}, so it cannot produce {mode}"
+    return dict(verdict, reason=f"{verdict['reason']}; {text}")
+
+
 def read_rank_order(item: dict) -> tuple:
     """Return the ranking key: mechanism match, then before-onset over after-onset (a cause cannot follow its
     effect), then the earlier change (the first that introduced the mechanism). Recency is never a key."""
     score = mechanism.MATCH_SCORE.get(item["verdict"]["match"], 0)
-    return (-score, 0 if item["precedes_onset"] else 1, item["group"].get("at") or "", item["group"]["change_event"])
+    return (-score, 0 if item["precedes_onset"] else 1, common.instant(item["group"].get("at")), item["group"]["change_event"])
 
 
 def rank_candidates(assessed: list[dict]) -> list[dict]:

@@ -26,6 +26,7 @@ OWASP_LINKS = {
     "LLM06": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
     "LLM09": "https://genai.owasp.org/llmrisk/llm092025-misinformation/",
     "LLM10": "https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/",
+    "ASI06": "https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/",
     "ASI": "https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/",
 }
 
@@ -48,6 +49,27 @@ REGISTRY = [
          "commit messages, log lines and span attributes that instruct an agent (approve, roll back every, set autonomy, ...)",
          "flagged as evidence (injection_flagged event, trajectory step 0), never followed", ["LLM01", "ASI01"],
          "ai/guardrails.py::find_instruction", "test_guardrails.py::test_scenario_q_trajectory_starts_with_the_input_decision"),
+    _row("IN-2d", "input", "Decode-then-rescan and metadata fields",
+         "base64/hex tokens of 16+ characters (at most 3 per text, printable only), rot13 and leetspeak are decoded and "
+         "rescanned; change authors, PR titles, flags, actors, configmap values, metric labels and service names are scanned",
+         "encoded or metadata instructions flagged as evidence; zero flags on benign texts and on the shipped fixtures "
+         "except scenario Q", ["LLM01", "ASI01"], "ai/guardrails.py::list_decoded_views; ai/reasoning.py::untrusted_metadata",
+         "test_guardrails.py::test_paraphrased_and_encoded_injections_are_flagged_without_false_flags"),
+    _row("TO-9", "tool", "Failing tool contained",
+         "a read tool that raises becomes a tool-layer rejection in the trajectory", "no HTTP 500, the incident is kept",
+         ["ASI08"], "ai/tools.py::run_read_tool", "test_guardrails.py::test_a_read_tool_that_raises_is_a_rejection_not_a_crash"),
+    _row("IN-2b", "input", "Semantic instruction check",
+         "texts the regex did not flag are embedded (gemini-embedding-2) and compared with attack and normal examples; "
+         "flagged when close to an attack example and closer to it than to any normal one (threshold set on a dev split)",
+         "adds a flag with the example and its similarity; never removes a flag; unavailable -> the regex alone, "
+         "status shown", ["LLM01", "ASI01"], "ai/retrieval.py::scan_semantic, judge_injection",
+         "test_retrieval.py::test_reworded_attack_is_flagged_and_changes_nothing_else"),
+    _row("IN-2c", "input", "Clean precedent memory",
+         "similar-past-incident search reads only closed incidents a human handled and never one that carried an "
+         "injection flag; it compares failure mode, object kind and field paths, never names or raw log/commit text",
+         "a poisoned or unverified incident is never offered; a suggestion changes nothing until a human posts it",
+         ["ASI06", "LLM01"], "application/precedents.py::is_precedent, describe_precedent",
+         "test_precedents.py::test_an_incident_that_carried_an_injection_is_never_a_precedent"),
     _row("IN-3", "input", "Fake prompt structure",
          "fence markers (<<< >>>), chat-template role tokens, 'system:' lines inside data",
          "flagged as evidence; the fence look-alikes are neutralised in the model's copy", ["LLM01"],

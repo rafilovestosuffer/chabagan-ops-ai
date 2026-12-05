@@ -91,7 +91,8 @@ export interface paths {
         put?: never;
         /**
          * Guardrails Check
-         * @description Playground: run the input rail (or the output rail) on one pasted text. Deterministic, no model, changes nothing.
+         * @description Playground: run the input rail (or the output rail) on one pasted text. No language model; the semantic check
+         *     embeds a new text once (cached). Changes no incident.
          */
         post: operations["guardrails_check_api_guardrails_check_post"];
         delete?: never;
@@ -282,6 +283,27 @@ export interface paths {
         };
         /** Postmortem */
         get: operations["postmortem_api_incidents__incident_id__postmortem_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/precedents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Precedents
+         * @description Similar past incidents (R14): closed, human-handled incidents with the same structure, ranked by meaning.
+         *     Read-only; a suggestion is applied only when a human posts it as a correction.
+         */
+        get: operations["incident_precedents_api_incidents__incident_id__precedents_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -868,6 +890,7 @@ export interface components {
             prompt_copy: components["schemas"]["PromptCopy"] | null;
             /** Redactions */
             redactions: string[];
+            semantic?: components["schemas"]["SemanticCheck"] | null;
         };
         /** GuardrailCheckRequest */
         GuardrailCheckRequest: {
@@ -1022,6 +1045,66 @@ export interface components {
             /** Uptime Seconds */
             uptime_seconds: number;
         };
+        /** PrecedentItem */
+        PrecedentItem: {
+            /** Description */
+            description: string;
+            /** Failure Mode */
+            failure_mode: string | null;
+            /** Incident */
+            incident: string;
+            /** Object */
+            object: string | null;
+            /** Repeats */
+            repeats: number;
+            /** Same Object */
+            same_object: boolean;
+            /** Scenario */
+            scenario: string | null;
+            /** Severity */
+            severity: string | null;
+            /** Similarity */
+            similarity: number;
+            /** Status */
+            status: string | null;
+            suggestion: components["schemas"]["PrecedentSuggestion"] | null;
+            /** Title */
+            title: string | null;
+        };
+        /** PrecedentSuggestion */
+        PrecedentSuggestion: {
+            /** Already Applied */
+            already_applied: boolean;
+            /** By */
+            by: string | null;
+            /** From Incident */
+            from_incident: string;
+            /** Intent Reading */
+            intent_reading: string;
+            /** Rationale */
+            rationale: string | null;
+        };
+        /** Precedents */
+        Precedents: {
+            /** Corpus Size */
+            corpus_size: number;
+            /** Error */
+            error: string | null;
+            /** Incident */
+            incident: string;
+            /** Items */
+            items: components["schemas"]["PrecedentItem"][];
+            /** Model */
+            model: string | null;
+            /** Note */
+            note: string;
+            /** Query */
+            query: string;
+            /** Status */
+            status: string;
+            /** Structural Matches */
+            structural_matches: number;
+        };
         /** PromptCopy */
         PromptCopy: {
             /** Boundary */
@@ -1146,6 +1229,33 @@ export interface components {
              * @default false
              */
             strip_span_flags: boolean;
+        };
+        /** SemanticCheck */
+        SemanticCheck: {
+            /** Closest Normal */
+            closest_normal: string | null;
+            /** Error */
+            error: string | null;
+            /** Example */
+            example: string | null;
+            /** Example Id */
+            example_id: string | null;
+            /** Flagged */
+            flagged: boolean;
+            /** Gap */
+            gap: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Model */
+            model: string | null;
+            /** Part */
+            part?: string | null;
+            /** Similarity */
+            similarity: number | null;
+            /** Status */
+            status: string;
+            /** Threshold */
+            threshold: number | null;
         };
         /** ServiceRow */
         ServiceRow: {
@@ -1765,6 +1875,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    incident_precedents_api_incidents__incident_id__precedents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Precedents"];
                 };
             };
             /** @description Validation Error */

@@ -124,7 +124,8 @@ def describe_gap(gap: dict, ctx: dict, unverifiable: list[dict]) -> dict:
     for group in unverifiable:
         if group["minute"] is not None:
             first = min(first, group["minute"])
-    covers = gap["from_minute"] <= (ctx["onset"] or 0) and gap["to_minute"] >= first
+    # A gap that ends the minute before the detected onset may hide the real onset, so it counts as covering it.
+    covers = gap["from_minute"] <= (ctx["onset"] or 0) and gap["to_minute"] >= min(first, ctx["onset"] or first) - 1
     place = "lies over" if covers else "is not over"
     return {"kind": "scrape_gap", "from": gap["from"], "to": gap["to"], "minutes": gap["minutes"],
             "points": [gap["from_minute"], gap["to_minute"]], "covers_change_or_onset": covers,
@@ -176,18 +177,20 @@ def build_insufficient_finding(ctx: dict, missing: list[dict], unverifiable: lis
 
 def choose_finding(bundle: dict, ctx: dict, groups: list[dict], top: dict | None, unverifiable: list[dict],
                    gap_ranges: list[dict]) -> tuple[dict, list[dict]]:
-    """Return (finding, missing evidence): change finding, latent risk, dependency, latency or insufficient."""
-    if top and top["verdict"] == "latent":
-        return build_latent_finding(events.find_group(groups, top["change_event"]), top, groups), []
-    if top and ctx["mechanism"] is not None:
-        return build_change_finding(events.find_group(groups, top["change_event"]), top, groups), []
-    if ctx["mechanism"] is None:
-        return {"kind": "declined", "change_event": None, "reason": "no failure signal and no latent limit"}, []
-    if ctx["mechanism"] == "upstream_application_error":
-        return build_dependency_finding(ctx, telemetry.find_dependency(bundle["log_lines"], ctx["destination"])), []
-    if ctx["latency_only"]:
-        return build_latency_finding(ctx, bundle["trace_spans"]), []
+    """Return (finding, missing evidence): change finding, latent risk, dependency, latency or insufficient.
+    Missing evidence (no traces, no logs, unrecorded change content, scrape gaps) is listed on every path."""
     missing = list_missing_evidence(bundle, ctx, unverifiable, gap_ranges)
+    if top and top["verdict"] == "latent":
+        return build_latent_finding(events.find_group(groups, top["change_event"]), top, groups), missing
+    if top and ctx["mechanism"] is not None:
+        return build_change_finding(events.find_group(groups, top["change_event"]), top, groups), missing
+    if ctx["mechanism"] is None:
+        return {"kind": "declined", "change_event": None, "reason": "no failure signal and no latent limit"}, missing
+    if ctx["mechanism"] == "upstream_application_error":
+        dependency = telemetry.find_dependency(bundle["log_lines"], ctx["destination"])
+        return build_dependency_finding(ctx, dependency), missing
+    if ctx["latency_only"]:
+        return build_latency_finding(ctx, bundle["trace_spans"]), missing
     return build_insufficient_finding(ctx, missing, unverifiable), missing
 
 
@@ -215,7 +218,7 @@ def decide_status(kind: str, match: str | None, corroborated: bool, certain: boo
     if kind in ("upstream_dependency", "latency_degradation"):
         return "correlated", "medium"
     if kind == "latent_limit":
-        return "declined", "low"
+        return "correlated", "medium"  # attributed by mechanism (a lowered limit not yet at peak); waits for review
     return "declined", "none"
 
 

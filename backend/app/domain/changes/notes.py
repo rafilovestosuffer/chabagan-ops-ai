@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from app.domain.changes import common, signals
 
+MAX_PAUSE_NOTES = 3  # more pauses are one counted line, so a noisy class cannot flood the console
+
 # --------------------------------------------------------------------
 # PHASES AND LATENCY LEAD
 # --------------------------------------------------------------------
@@ -111,6 +113,9 @@ def describe_pauses(ctx: dict) -> list[str]:
                      f"{list_events_near(ctx['groups'], start)} at the pause, "
                      f"{list_events_near(ctx['groups'], end + 1)} at the return{describe_controller_interval(ctx)}; "
                      f"errors that stop and come back are one incident, so a quiet period is not proof of a fix")
+    if len(notes) > MAX_PAUSE_NOTES:
+        extra = len(notes) - MAX_PAUSE_NOTES
+        notes = notes[:MAX_PAUSE_NOTES] + [f"response_flags={primary['flag']} paused {extra} more time(s) after these"]
     return notes
 
 
