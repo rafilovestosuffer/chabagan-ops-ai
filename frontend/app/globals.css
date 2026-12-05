@@ -146,6 +146,11 @@
     mask-image: radial-gradient(120% 90% at 50% 0%, #000 40%, transparent 100%);
     animation: slide-lines 4.5s linear infinite;
   }
+  /* Slow drift for the watercolour washes on the start card. */
+  @keyframes wash {
+    from { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    to { transform: translate3d(40px, 18px, 0) scale(1.12) rotate(8deg); }
+  }
   @keyframes slide-lines {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(39.6px, 0, 0); }
