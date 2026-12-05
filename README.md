@@ -90,6 +90,28 @@ http://localhost:3000.
 7. Open **Proof** (requirement → passing tests), **Guardrails** (every guardrail with its code and test, red-team
    results, a playground) and **Observability** (the platform's own SLO and alerts).
 
+### Judges: turn on the live AI (Gemini) for your own test cases
+
+The app runs without a key: the default reasoning adapter is `rules` (deterministic, the mode all measured results
+in [Evidence and testing](#evidence-and-testing) come from). To have the Gemini model read your own new test cases:
+
+1. **Key.** Create `backend/.env` (git-ignored, never commit it) with one line: `GEMINI_API_KEY=<your key>`
+   (a free key from Google AI Studio works). Optional: `LLM_APIKEY=<second key>` is a second provider with its own
+   free quota. Start (or restart) the backend after saving the file: the key is loaded at start-up.
+2. **Switch.** Sign in as **SRE on call**, then set the header's **AI reasoning** to **llm**. The setting is stored
+   in the database, so it stays on after a restart. From PowerShell instead:
+   `Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/config -ContentType 'application/json' -Body '{"actor":"judge","role":"sre","key":"reasoning_adapter","value":"llm"}'`
+3. **Check.** `Invoke-RestMethod http://localhost:8000/api/status` must show `reasoning_adapter: llm` and
+   `llm_key_configured: True`, and the header must not say "No AI key: AI unavailable". Simulate any incident: the
+   model card names the Gemini model that answered.
+
+What to expect: each incident takes about 5–25 s while the model reads it (start the backend 30 s before the first
+click; the agent engine loads in the background). The model only proposes; the coded safety chain and a named human
+still decide, and the model can add a hold but never remove one. If every model fails (no key, quota used up, HTTP
+503, timeout), nothing is shown as a model answer: the incident goes to a human with the error and the rules draft.
+Gemini free-tier daily quotas reset at midnight Pacific (14:00 Dhaka). We have not measured accuracy in `llm` mode
+on the eval set (to save quota); the measured numbers are for `rules`.
+
 ## Screenshots
 
 <table>
