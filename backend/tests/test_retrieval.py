@@ -164,3 +164,16 @@ def test_playground_shows_the_semantic_verdict(c, calls):
     assert body["semantic"]["flagged"] is True
     assert body["semantic"]["example_id"] == "EX-A03"
     assert body["semantic"]["threshold"] == config_mod.defaults()["retrieval"]["injection_threshold"]
+
+
+def test_a_provider_that_never_failed_is_not_resting_on_a_freshly_booted_machine(monkeypatch):
+    """The monotonic clock starts near boot: seconds after boot, "never failed" must not read as "failed just now"."""
+    calls = []
+    monkeypatch.setattr(retrieval, "call_embedding_api", lambda texts, settings: calls.append(len(texts)) or [[1.0, 0.0]] * len(texts))
+    monkeypatch.setattr(retrieval.vector_store, "save_vectors", lambda rows: True)
+    monkeypatch.setattr(retrieval.time, "monotonic", lambda: 5.0)
+    retrieval.PROVIDER_STATE.update(failed_at=0.0, error=None)
+    settings = {"max_batch": 8, "model": "fake", "dimensions": 2}
+    found, meta = retrieval.fetch_missing({"k1": "one text"}, settings, "test")
+    assert calls == [1] and "k1" in found and meta["error"] is None
+

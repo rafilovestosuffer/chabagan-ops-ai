@@ -155,7 +155,10 @@ def fetch_missing(texts: dict[str, str], settings: dict, kind: str) -> tuple[dic
     """Embed {key: text} with the provider in batches and save the result. Returns ({key: vector}, call meta)."""
     found: dict[str, list[float]] = {}
     meta = {"calls": 0, "ms": 0.0, "error": None, "cache_write": "ok"}
-    resting = time.monotonic() - PROVIDER_STATE["failed_at"] < REST_AFTER_FAILURE_SECONDS
+    # failed_at 0.0 means "never failed". The monotonic clock starts near machine boot, so without this check a
+    # freshly booted machine (a CI runner, the demo laptop) would rest a provider that has not failed at all.
+    failed_at = PROVIDER_STATE["failed_at"]
+    resting = failed_at > 0 and time.monotonic() - failed_at < REST_AFTER_FAILURE_SECONDS
     if resting:
         meta["error"] = f'provider resting after a failure: {PROVIDER_STATE["error"]}'
         return found, meta
